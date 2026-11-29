@@ -46,6 +46,7 @@ class GovReportResource extends JsonResource
                 'document_hash' => $approval->document_hash,
                 'signed_at' => $approval->signed_at,
             ],
+            'schedule' => $this->resource->schedule === null ? null : new ScheduleResource($this->resource->schedule),
             'created_at' => $report->created_at,
             'updated_at' => $report->updated_at,
         ];

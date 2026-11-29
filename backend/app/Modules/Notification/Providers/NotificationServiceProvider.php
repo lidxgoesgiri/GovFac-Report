@@ -6,6 +6,7 @@ use App\Modules\Auth\Events\UserLoggedIn;
 use App\Modules\Notification\Listeners\NotifyAdminsOfReportAwaitingReview;
 use App\Modules\Notification\Listeners\NotifyGovernmentOfForwardedReport;
 use App\Modules\Notification\Listeners\NotifyReporterOfDecision;
+use App\Modules\Notification\Listeners\NotifyReporterOfSchedule;
 use App\Modules\Notification\Listeners\SendLoginNotification;
 use App\Modules\Report\Events\ReportStatusChanged;
 use App\Modules\Shared\Providers\ModuleServiceProvider;
@@ -28,5 +29,6 @@ class NotificationServiceProvider extends ModuleServiceProvider
         Event::listen(ReportStatusChanged::class, NotifyReporterOfDecision::class);
         Event::listen(ReportStatusChanged::class, NotifyAdminsOfReportAwaitingReview::class);
         Event::listen(ReportStatusChanged::class, NotifyGovernmentOfForwardedReport::class);
+        Event::listen(ReportStatusChanged::class, NotifyReporterOfSchedule::class);
     }
 }
