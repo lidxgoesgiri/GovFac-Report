@@ -23,6 +23,7 @@ class ScheduleResource extends JsonResource
             'target_end_date' => $this->target_end_date->toDateString(),
             'executor_name' => $this->executor_name,
             'note' => $this->note,
+            'changes' => ScheduleChangeResource::collection($this->whenLoaded('changes')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
