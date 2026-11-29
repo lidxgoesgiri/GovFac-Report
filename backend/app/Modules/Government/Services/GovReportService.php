@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Modules\Government\Services;
+
+use App\Modules\Report\Contracts\GovernmentReports;
+use App\Modules\Report\Models\Report;
+use App\Modules\Shared\Enums\ReportStatus;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+
+class GovReportService
+{
+    public function __construct(private readonly GovernmentReports $reports) {}
+
+    /**
+     * @return LengthAwarePaginator<int, Report>
+     */
+    public function list(?ReportStatus $status, int $perPage): LengthAwarePaginator
+    {
+        return $this->reports->paginate($status, $perPage);
+    }
+
+    /**
+     * Reports the government may not see get the same 404 as missing ones.
+     *
+     * @throws ModelNotFoundException
+     */
+    public function detail(int $reportId): Report
+    {
+        return $this->reports->findVisible($reportId)
+            ?? throw (new ModelNotFoundException)->setModel(Report::class, [$reportId]);
+    }
+}
