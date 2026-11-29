@@ -119,8 +119,13 @@ class DownloadReportPdfTest extends TestCase
 
         $this->getJson("/api/v1/reports/{$report->id}/pdf")->assertUnauthorized();
 
+        // A report in the community feed is visible to other users, so they get 403 rather than 404.
         $this->actingAs(User::factory()->create(), 'api')
-            ->getJson("/api/v1/reports/{$report->id}/pdf")->assertNotFound();
+            ->getJson("/api/v1/reports/{$report->id}/pdf")->assertForbidden();
+
+        $hidden = Report::factory()->status(ReportStatus::AiValidation)->create(['reporter_id' => $this->owner->id]);
+        $this->actingAs(User::factory()->create(), 'api')
+            ->getJson("/api/v1/reports/{$hidden->id}/pdf")->assertNotFound();
 
         $this->actingAs($this->owner, 'api')
             ->getJson('/api/v1/reports/999999/pdf')->assertNotFound();
