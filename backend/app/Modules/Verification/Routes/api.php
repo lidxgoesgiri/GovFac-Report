@@ -2,6 +2,7 @@
 
 use App\Modules\Verification\Http\Controllers\AdminReportController;
 use App\Modules\Verification\Http\Controllers\AdminReviewListController;
+use App\Modules\Verification\Http\Controllers\ForwardReportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,4 +21,9 @@ Route::middleware(['auth:api', 'role:admin'])->prefix('admin/reports')->group(fu
 Route::middleware(['auth:api', 'role:admin'])->prefix('admin/reports')->group(function (): void {
     Route::get('queue', [AdminReviewListController::class, 'queue'])->name('admin.reports.queue');
     Route::get('history', [AdminReviewListController::class, 'history'])->name('admin.reports.history');
+});
+
+// PBI-17
+Route::middleware(['auth:api', 'role:admin'])->prefix('admin/reports')->group(function (): void {
+    Route::post('{id}/forward', ForwardReportController::class)->whereNumber('id')->name('admin.reports.forward');
 });
