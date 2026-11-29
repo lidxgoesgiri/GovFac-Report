@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Government\Http\Controllers\GovQueueController;
 use App\Modules\Government\Http\Controllers\GovReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,4 +13,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:api', 'role:government'])->prefix('gov/reports')->group(function (): void {
     Route::get('/', [GovReportController::class, 'index'])->name('gov.reports.index');
     Route::get('{id}', [GovReportController::class, 'show'])->whereNumber('id')->name('gov.reports.show');
+});
+
+// PBI-19
+Route::middleware(['auth:api', 'role:government'])->prefix('gov/reports')->group(function (): void {
+    Route::get('queue', GovQueueController::class)->name('gov.reports.queue');
 });
