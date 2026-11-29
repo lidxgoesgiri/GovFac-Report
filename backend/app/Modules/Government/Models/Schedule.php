@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 #[Fillable(['report_id', 'start_date', 'target_end_date', 'executor_name', 'note', 'created_by'])]
@@ -38,6 +39,12 @@ class Schedule extends Model
     public function report(): BelongsTo
     {
         return $this->belongsTo(Report::class);
+    }
+
+    /** @return HasMany<ScheduleChange, $this> */
+    public function changes(): HasMany
+    {
+        return $this->hasMany(ScheduleChange::class)->orderBy('created_at')->orderBy('id');
     }
 
     /** @return BelongsTo<User, $this> */

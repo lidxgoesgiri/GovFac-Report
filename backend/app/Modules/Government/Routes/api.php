@@ -35,3 +35,8 @@ Route::middleware(['auth:api', 'role:government'])->prefix('gov/reports')->group
 Route::middleware('auth:api')->group(function (): void {
     Route::get('reports/{id}/schedule', ReportScheduleController::class)->whereNumber('id')->name('reports.schedule');
 });
+
+// PBI-22: no DELETE route on purpose, so deleting a schedule answers 405.
+Route::middleware(['auth:api', 'role:government'])->prefix('gov/reports')->group(function (): void {
+    Route::patch('{id}/schedule', [GovScheduleController::class, 'update'])->whereNumber('id')->name('gov.reports.schedule.update');
+});
