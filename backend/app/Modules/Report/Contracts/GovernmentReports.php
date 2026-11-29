@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Modules\Report\Contracts;
+
+use App\Modules\Report\Models\Report;
+use App\Modules\Shared\Enums\ReportStatus;
+use App\Modules\Shared\Support\Pagination;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+/**
+ * Read access to reports for the Government module.
+ *
+ * The government only ever sees reports the admin forwarded: anything else is invisible,
+ * even when asked for by ID. Status changes still go through ReportStatusService.
+ */
+interface GovernmentReports
+{
+    public const VISIBLE_STATUSES = [
+        ReportStatus::Forwarded,
+        ReportStatus::GovApproved,
+        ReportStatus::Scheduled,
+    ];
+
+    /**
+     * Visible reports, most recently changed first.
+     *
+     * @param  ReportStatus|null  $status  one of VISIBLE_STATUSES, or null for all of them
+     * @return LengthAwarePaginator<int, Report> with photos, tags and reporter loaded
+     */
+    public function paginate(?ReportStatus $status = null, int $perPage = Pagination::DEFAULT_PER_PAGE): LengthAwarePaginator;
+
+    /**
+     * The report when the government may see it; null when it is missing or not visible.
+     *
+     * @return Report|null with photos, tags and reporter loaded
+     */
+    public function findVisible(int $reportId): ?Report;
+}
