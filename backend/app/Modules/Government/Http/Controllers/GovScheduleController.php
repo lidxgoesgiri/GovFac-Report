@@ -3,6 +3,7 @@
 namespace App\Modules\Government\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Government\Http\Requests\AdjustScheduleRequest;
 use App\Modules\Government\Http\Requests\CreateScheduleRequest;
 use App\Modules\Government\Http\Resources\GovReportResource;
 use App\Modules\Government\Services\ScheduleService;
@@ -27,5 +28,20 @@ class GovScheduleController extends Controller
         );
 
         return (new GovReportResource($detail))->response()->setStatusCode(201);
+    }
+
+    /**
+     * PATCH /api/v1/gov/reports/{id}/schedule
+     */
+    public function update(AdjustScheduleRequest $request, int $id): GovReportResource
+    {
+        return new GovReportResource($this->schedules->adjust(
+            $request->user(),
+            $id,
+            $request->startDate(),
+            $request->targetEndDate(),
+            $request->reason(),
+            $request->today(),
+        ));
     }
 }

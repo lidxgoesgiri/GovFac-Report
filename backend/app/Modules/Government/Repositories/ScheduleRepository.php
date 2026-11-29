@@ -3,6 +3,7 @@
 namespace App\Modules\Government\Repositories;
 
 use App\Modules\Government\Models\Schedule;
+use App\Modules\Government\Models\ScheduleChange;
 use Illuminate\Database\Eloquent\Collection;
 
 class ScheduleRepository
@@ -19,9 +20,38 @@ class ScheduleRepository
         ]);
     }
 
+    /**
+     * @return Schedule|null with its audit log (changes and their changer) loaded
+     */
     public function findForReport(int $reportId): ?Schedule
     {
-        return Schedule::query()->where('report_id', $reportId)->first();
+        return Schedule::query()
+            ->with('changes.changer:id,name')
+            ->where('report_id', $reportId)
+            ->first();
+    }
+
+    public function lockForReport(int $reportId): ?Schedule
+    {
+        return Schedule::query()->where('report_id', $reportId)->lockForUpdate()->first();
+    }
+
+    /**
+     * Moves the dates and appends one audit entry with the old and new values.
+     */
+    public function adjust(Schedule $schedule, string $startDate, string $targetEndDate, string $reason, int $changerId): void
+    {
+        ScheduleChange::query()->create([
+            'schedule_id' => $schedule->getKey(),
+            'old_start_date' => $schedule->start_date->toDateString(),
+            'old_target_end_date' => $schedule->target_end_date->toDateString(),
+            'new_start_date' => $startDate,
+            'new_target_end_date' => $targetEndDate,
+            'reason' => $reason,
+            'changed_by' => $changerId,
+        ]);
+
+        $schedule->forceFill(['start_date' => $startDate, 'target_end_date' => $targetEndDate])->save();
     }
 
     /**
