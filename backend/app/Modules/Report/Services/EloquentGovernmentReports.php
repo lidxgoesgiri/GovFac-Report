@@ -18,6 +18,11 @@ class EloquentGovernmentReports implements GovernmentReports
         return $this->reports->paginate($status, $perPage);
     }
 
+    public function paginateAwaitingApproval(int $perPage = Pagination::DEFAULT_PER_PAGE): LengthAwarePaginator
+    {
+        return $this->reports->paginateAwaitingApproval($perPage);
+    }
+
     public function findVisible(int $reportId): ?Report
     {
         return $this->reports->findVisible($reportId);

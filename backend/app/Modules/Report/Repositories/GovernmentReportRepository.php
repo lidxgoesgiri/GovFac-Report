@@ -4,6 +4,8 @@ namespace App\Modules\Report\Repositories;
 
 use App\Modules\Report\Contracts\GovernmentReports;
 use App\Modules\Report\Models\Report;
+use App\Modules\Report\Models\ReportStatusHistory;
+use App\Modules\Shared\Enums\Criticality;
 use App\Modules\Shared\Enums\ReportStatus;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,6 +22,32 @@ class GovernmentReportRepository
             ->when($status !== null, fn (Builder $query) => $query->where('status', $status))
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, Report>
+     */
+    public function paginateAwaitingApproval(int $perPage): LengthAwarePaginator
+    {
+        $forwardedAt = ReportStatusHistory::query()
+            ->selectRaw('max(created_at)')
+            ->whereColumn('report_id', 'reports.id')
+            ->where('to_status', ReportStatus::Forwarded);
+
+        return Report::query()
+            ->select('reports.*')
+            ->selectSub($forwardedAt, 'forwarded_at')
+            ->with(['photos', 'tags', 'reporter:id,name'])
+            ->where('status', ReportStatus::Forwarded)
+            ->orderByRaw(
+                'case criticality when ? then 0 when ? then 1 when ? then 2 else 3 end',
+                [Criticality::High->value, Criticality::Medium->value, Criticality::Low->value],
+            )
+            ->orderByDesc('likes_count')
+            ->orderBy('forwarded_at')
+            ->orderBy('id')
             ->paginate($perPage)
             ->withQueryString();
     }

@@ -30,6 +30,14 @@ interface GovernmentReports
     public function paginate(?ReportStatus $status = null, int $perPage = Pagination::DEFAULT_PER_PAGE): LengthAwarePaginator;
 
     /**
+     * The government's work queue: `forwarded` reports waiting for approval, highest
+     * criticality first (unknown criticality last), then most liked, then longest waiting.
+     *
+     * @return LengthAwarePaginator<int, Report> with photos, tags and reporter loaded
+     */
+    public function paginateAwaitingApproval(int $perPage = Pagination::DEFAULT_PER_PAGE): LengthAwarePaginator;
+
+    /**
      * The report when the government may see it; null when it is missing or not visible.
      *
      * @return Report|null with photos, tags and reporter loaded
