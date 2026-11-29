@@ -18,6 +18,8 @@
         .photo { margin: 0 0 8px; text-align: center; }
         .photo img { max-width: 100%; max-height: 95mm; }
         .description { white-space: pre-line; }
+        .approval { margin-top: 18px; border: 1px solid #d1d5db; padding: 8px 10px; page-break-inside: avoid; }
+        .approval img { max-height: 25mm; max-width: 60mm; }
     </style>
 </head>
 <body>
@@ -77,5 +79,16 @@
             @endforeach
         </tbody>
     </table>
+
+    @if ($approval)
+        <div class="approval">
+            <h2 style="margin-top: 0">Pengesahan pemerintah</h2>
+            <p>Laporan ini disetujui untuk ditindaklanjuti pada {{ $formatDate($approval->signedAt) }}.</p>
+            @if ($signature)
+                <img src="{{ $signature }}" alt="Tanda tangan">
+            @endif
+            <p><strong>{{ $approval->signerName }}</strong><br>{{ $approval->signerTitle }}</p>
+        </div>
+    @endif
 </body>
 </html>
