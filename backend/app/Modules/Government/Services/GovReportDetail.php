@@ -3,6 +3,7 @@
 namespace App\Modules\Government\Services;
 
 use App\Modules\Government\Models\GovApproval;
+use App\Modules\Government\Models\Schedule;
 use App\Modules\Report\Models\Report;
 
 /**
@@ -13,5 +14,6 @@ final readonly class GovReportDetail
     public function __construct(
         public Report $report,
         public ?GovApproval $approval,
+        public ?Schedule $schedule = null,
     ) {}
 }

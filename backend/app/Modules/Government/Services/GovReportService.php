@@ -3,6 +3,7 @@
 namespace App\Modules\Government\Services;
 
 use App\Modules\Government\Repositories\GovApprovalRepository;
+use App\Modules\Government\Repositories\ScheduleRepository;
 use App\Modules\Report\Contracts\GovernmentReports;
 use App\Modules\Report\Models\Report;
 use App\Modules\Shared\Enums\ReportStatus;
@@ -14,6 +15,7 @@ class GovReportService
     public function __construct(
         private readonly GovernmentReports $reports,
         private readonly GovApprovalRepository $approvals,
+        private readonly ScheduleRepository $schedules,
     ) {}
 
     /**
@@ -42,7 +44,11 @@ class GovReportService
     {
         $report = $this->findVisibleOrFail($reportId);
 
-        return new GovReportDetail($report, $this->approvals->findForReport($reportId));
+        return new GovReportDetail(
+            $report,
+            $this->approvals->findForReport($reportId),
+            $this->schedules->findForReport($reportId),
+        );
     }
 
     /**

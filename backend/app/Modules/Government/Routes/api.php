@@ -3,6 +3,8 @@
 use App\Modules\Government\Http\Controllers\GovApprovalController;
 use App\Modules\Government\Http\Controllers\GovQueueController;
 use App\Modules\Government\Http\Controllers\GovReportController;
+use App\Modules\Government\Http\Controllers\GovScheduleController;
+use App\Modules\Government\Http\Controllers\ReportScheduleController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,4 +26,12 @@ Route::middleware(['auth:api', 'role:government'])->prefix('gov/reports')->group
 // PBI-20
 Route::middleware(['auth:api', 'role:government'])->prefix('gov/reports')->group(function (): void {
     Route::post('{id}/approve', GovApprovalController::class)->whereNumber('id')->name('gov.reports.approve');
+});
+
+// PBI-21
+Route::middleware(['auth:api', 'role:government'])->prefix('gov/reports')->group(function (): void {
+    Route::post('{id}/schedule', [GovScheduleController::class, 'store'])->whereNumber('id')->name('gov.reports.schedule.store');
+});
+Route::middleware('auth:api')->group(function (): void {
+    Route::get('reports/{id}/schedule', ReportScheduleController::class)->whereNumber('id')->name('reports.schedule');
 });
