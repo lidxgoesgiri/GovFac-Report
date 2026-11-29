@@ -21,6 +21,17 @@ class GovReportService
     }
 
     /**
+     * Forwarded reports waiting for approval. Approving takes a report out of `forwarded`,
+     * so it leaves the queue on the next request without any manual move.
+     *
+     * @return LengthAwarePaginator<int, Report>
+     */
+    public function queue(int $perPage): LengthAwarePaginator
+    {
+        return $this->reports->paginateAwaitingApproval($perPage);
+    }
+
+    /**
      * Reports the government may not see get the same 404 as missing ones.
      *
      * @throws ModelNotFoundException

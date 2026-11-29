@@ -35,6 +35,7 @@ class GovReportResource extends JsonResource
             ])->values(),
             'likes_count' => $this->likes_count,
             'reporter' => ['id' => $this->reporter->id, 'name' => $this->reporter->name],
+            'pdf_url' => route('reports.pdf', ['id' => $this->id]),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
