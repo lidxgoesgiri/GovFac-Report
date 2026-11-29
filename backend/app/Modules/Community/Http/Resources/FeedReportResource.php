@@ -33,7 +33,7 @@ class FeedReportResource extends JsonResource
             'likes_count' => $this->likes_count,
             'liked_by_me' => (bool) $this->liked_by_me,
             'reporter' => ['id' => $this->reporter->id, 'name' => $this->reporter->name],
-            'schedule' => null,
+            'schedule' => $this->schedule?->toArray(),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
