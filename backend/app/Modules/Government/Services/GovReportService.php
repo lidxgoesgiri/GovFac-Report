@@ -2,6 +2,7 @@
 
 namespace App\Modules\Government\Services;
 
+use App\Modules\Government\Repositories\GovApprovalRepository;
 use App\Modules\Report\Contracts\GovernmentReports;
 use App\Modules\Report\Models\Report;
 use App\Modules\Shared\Enums\ReportStatus;
@@ -10,7 +11,10 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class GovReportService
 {
-    public function __construct(private readonly GovernmentReports $reports) {}
+    public function __construct(
+        private readonly GovernmentReports $reports,
+        private readonly GovApprovalRepository $approvals,
+    ) {}
 
     /**
      * @return LengthAwarePaginator<int, Report>
@@ -32,11 +36,21 @@ class GovReportService
     }
 
     /**
+     * @throws ModelNotFoundException
+     */
+    public function detail(int $reportId): GovReportDetail
+    {
+        $report = $this->findVisibleOrFail($reportId);
+
+        return new GovReportDetail($report, $this->approvals->findForReport($reportId));
+    }
+
+    /**
      * Reports the government may not see get the same 404 as missing ones.
      *
      * @throws ModelNotFoundException
      */
-    public function detail(int $reportId): Report
+    public function findVisibleOrFail(int $reportId): Report
     {
         return $this->reports->findVisible($reportId)
             ?? throw (new ModelNotFoundException)->setModel(Report::class, [$reportId]);

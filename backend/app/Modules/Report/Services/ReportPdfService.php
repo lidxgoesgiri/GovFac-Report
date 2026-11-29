@@ -2,13 +2,15 @@
 
 namespace App\Modules\Report\Services;
 
+use App\Modules\Report\Contracts\ReportApprovalLookup;
+use App\Modules\Report\Contracts\ReportPdfRenderer;
 use App\Modules\Report\Models\Report;
 use App\Modules\Report\Models\ReportPhoto;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Storage;
 
-class ReportPdfService
+class ReportPdfService implements ReportPdfRenderer
 {
     // Same wording as STATUS_LABEL and REASON_LABEL in the frontend.
     private const STATUS_LABELS = [
@@ -36,7 +38,10 @@ class ReportPdfService
         'high' => 'Tinggi',
     ];
 
-    public function __construct(private readonly ReportQueryService $queries) {}
+    public function __construct(
+        private readonly ReportQueryService $queries,
+        private readonly ReportApprovalLookup $approvals,
+    ) {}
 
     /**
      * Expects the report with photos, tags and reporter loaded, as findDetailOrFail() returns it.
@@ -52,6 +57,8 @@ class ReportPdfService
 
     public function html(Report $report): string
     {
+        $approval = $this->approvals->approvalFor($report->getKey());
+
         return view('report.pdf', [
             'report' => $report,
             'timeline' => $this->queries->timeline($report),
@@ -62,6 +69,8 @@ class ReportPdfService
             'formatDate' => fn (?CarbonInterface $at): string => $at === null ? '-'
                 : $at->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H:i').' WIB',
             'printedAt' => now(),
+            'approval' => $approval,
+            'signature' => $approval === null ? null : $this->embeddedFile($approval->signaturePath, 'image/png'),
         ])->render();
     }
 
@@ -79,5 +88,12 @@ class ReportPdfService
             ->map(fn (ReportPhoto $photo): string => 'data:'.$photo->mime.';base64,'.base64_encode($disk->get($photo->path)))
             ->values()
             ->all();
+    }
+
+    private function embeddedFile(string $path, string $mime): ?string
+    {
+        $disk = Storage::disk(config('filesystems.default'));
+
+        return $disk->exists($path) ? 'data:'.$mime.';base64,'.base64_encode($disk->get($path)) : null;
     }
 }
