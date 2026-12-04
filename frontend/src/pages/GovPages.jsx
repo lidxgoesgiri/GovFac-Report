@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, CalendarCheck, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, CalendarCheck, ShieldCheck, Send } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAsync, Async, Button, Card, Empty, Field, Filters, Modal, PageHeader, ReportList, StatCard, StatusBadge, StatusDonut, fmtDate } from '../components/ui'
 import { getAudit, getReports, updateReport } from '../services'
@@ -10,7 +10,8 @@ export function GovDashboard() {
   const s = useAsync(() => getReports({ statuses: GOV_STATUSES }), [])
   return (
     <>
-      <PageHeader title="Dashboard Pemerintah" sub="Laporan yang sudah diverifikasi Admin dan menunggu tindak lanjut." />
+      <PageHeader title="Dashboard Pemerintah" sub="Ringkasan laporan terverifikasi Admin yang siap disahkan dan dijadwalkan."
+        action={<Link to="/government/verified-reports"><Button><BadgeCheck size={16} />Laporan terverifikasi</Button></Link>} />
       <Async state={s}>{list => {
         const by = {}
         list.forEach(r => { by[r.status] = (by[r.status] || 0) + 1 })
@@ -18,22 +19,23 @@ export function GovDashboard() {
         const upcoming = list.filter(r => r.schedule).sort((a, b) => a.schedule.date.localeCompare(b.schedule.date))
         return (
           <div className="space-y-5">
-            <div className="grid grid-cols-3 gap-3">
-              <StatCard icon={ShieldCheck} label="Menunggu persetujuan" value={by.forwarded || 0} alert={!!by.forwarded} />
-              <StatCard icon={BadgeCheck} label="Disetujui" value={by.gov_approved || 0} />
-              <StatCard icon={CalendarCheck} label="Terjadwal" value={by.scheduled || 0} />
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <StatCard icon={Send} label="Diteruskan" value={list.length} />
+              <StatCard icon={ShieldCheck} label="Perlu pengesahan" value={by.forwarded || 0} alert={!!by.forwarded} />
+              <StatCard icon={BadgeCheck} label="Disetujui" value={by.gov_approved || 0} tone="brand" />
+              <StatCard icon={CalendarCheck} label="Terjadwal" value={by.scheduled || 0} tone="brand" />
             </div>
             <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
               <div className="space-y-5">
                 <section>
-                  <h2 className="mb-3 text-base font-semibold text-ink">Menunggu persetujuan</h2>
+                  <h2 className="mb-3 text-base font-semibold text-ink">Perlu pengesahan</h2>
                   {queue.length ? <ReportList items={queue} base="/government/reports" showAuthor /> : <Empty text="Tidak ada laporan yang menunggu persetujuan." />}
                 </section>
                 <section>
                   <h2 className="mb-3 text-base font-semibold text-ink">Jadwal pekerjaan</h2>
-                  {upcoming.length ? <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-white shadow-card">{upcoming.map(r => {
+                  {upcoming.length ? <div className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-line lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white lg:shadow-card">{upcoming.map(r => {
                     const d = new Date(r.schedule.date + 'T00:00:00')
-                    return <Link key={r.id} to={`/government/reports/${r.id}`} className="flex items-center gap-4 p-4 transition hover:bg-brand-50/60">
+                    return <Link key={r.id} to={`/government/reports/${r.id}`} className="flex items-center gap-4 rounded-card border border-line bg-white p-4 shadow-card transition hover:bg-brand-50/60 lg:rounded-none lg:border-0 lg:shadow-none">
                       <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-ctl bg-brand-50 text-brand"><span className="text-base font-bold leading-none">{d.getDate()}</span><span className="text-[11px] font-semibold">{d.toLocaleDateString('id-ID', { month: 'short' })}</span></div>
                       <div className="min-w-0"><p className="truncate text-sm font-semibold text-ink">{r.title}</p><p className="truncate text-xs text-muted">{r.schedule.note}</p></div>
                     </Link>
@@ -54,9 +56,9 @@ export function GovVerified() {
   const [q, setQ] = useState('')
   return (
     <>
-      <PageHeader title="Laporan terverifikasi" sub="Buka laporan untuk menyetujuinya dengan tanda tangan digital." />
-      <Filters q={q} setQ={setQ} />
-      <Async state={s}>{list => <ReportList showAuthor base="/government/reports" items={list.filter(r => r.title.toLowerCase().includes(q.toLowerCase()))} />}</Async>
+      <PageHeader compact title="Laporan terverifikasi" sub="Buka laporan untuk mengesahkannya dengan tanda tangan digital." />
+      <Filters placeholder="Cari judul atau kode laporan..." q={q} setQ={setQ} />
+      <Async state={s}>{list => <ReportList showAuthor base="/government/reports" items={list.filter(r => `${r.title} ${r.code || ''}`.toLowerCase().includes(q.toLowerCase()))} />}</Async>
     </>
   )
 }
@@ -83,15 +85,17 @@ export function Schedules() {
 
   return (
     <>
-      <PageHeader title="Penjadwalan pekerjaan" sub="Jadwalkan laporan yang disetujui. Setiap perubahan jadwal tercatat di audit log." />
+      <PageHeader compact title="Penjadwalan pekerjaan" sub="Jadwalkan laporan yang disetujui. Jadwal tidak dapat dihapus dan setiap perubahan tercatat di audit log." />
       <Async state={s}>{list => !list.length ? <Empty text="Belum ada laporan yang disetujui." /> : (
-        <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-white shadow-card">
+        <div className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-line lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white lg:shadow-card">
           {list.map(r => (
-            <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="min-w-0"><p className="font-medium">{r.title}</p>
-                <p className="text-xs text-slate-500">{r.schedule ? `Jadwal: ${fmtDate(r.schedule.date)}. ${r.schedule.note}` : 'Belum dijadwalkan'}</p></div>
-              <div className="flex items-center gap-2"><StatusBadge status={r.status} />
-                <Button variant="outline" onClick={() => open(r)}>{r.schedule ? 'Ubah jadwal' : 'Jadwalkan'}</Button></div>
+            <div key={r.id} className="rounded-card border border-line bg-white p-4 shadow-card lg:flex lg:items-center lg:justify-between lg:gap-4 lg:rounded-none lg:border-0 lg:shadow-none">
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-3 lg:justify-start"><StatusBadge status={r.status} />{r.schedule && <span className="text-[13px] font-medium text-muted">{fmtDate(r.schedule.date)}</span>}</div>
+                <Link to={`/government/reports/${r.id}`} className="mt-2 block text-[15px] font-semibold text-ink hover:text-brand lg:text-sm">{r.title}</Link>
+                <p className="mt-1 text-sm text-muted">{r.schedule ? r.schedule.note : 'Belum dijadwalkan'}</p>
+              </div>
+              <Button variant={r.schedule ? 'outline' : 'primary'} className="mt-3 w-full shrink-0 lg:mt-0 lg:w-auto" onClick={() => open(r)}>{r.schedule ? 'Ubah jadwal' : 'Tetapkan jadwal'}</Button>
             </div>
           ))}
         </div>
@@ -111,17 +115,22 @@ export function AuditLog() {
   const s = useAsync(() => getAudit(), [])
   return (
     <>
-      <PageHeader title="Audit log" sub="Riwayat tindakan Pemerintah. Log bersifat permanen dan tidak dapat dihapus." />
-      <Async state={s}>{list => !list.length ? <Empty text="Belum ada aktivitas tercatat. Setujui atau jadwalkan laporan untuk melihat log di sini." /> : (
-        <Card className="overflow-x-auto !p-0">
+      <PageHeader compact title="Audit log" sub="Riwayat tindakan Pemerintah. Log bersifat permanen dan tidak dapat dihapus." />
+      <Async state={s}>{list => !list.length ? <Empty text="Belum ada aktivitas tercatat. Setujui atau jadwalkan laporan untuk melihat log di sini." /> : (<>
+        <Card title="Riwayat audit" className="lg:hidden">
+          <ul className="space-y-2">{list.map(a => (
+            <li key={a.id} className="rounded-ctl bg-subtle p-3 text-sm"><p className="text-[13px] font-semibold text-ink">{a.at} · {a.actor}</p><p className="mt-0.5 text-ink">#{a.reportId} {a.title}</p><p className="mt-0.5 text-muted">{a.action}</p></li>
+          ))}</ul>
+        </Card>
+        <Card className="hidden overflow-x-auto !p-0 lg:block">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-600"><tr><th className="p-3">Waktu</th><th className="p-3">Petugas</th><th className="p-3">Laporan</th><th className="p-3">Tindakan</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">{list.map(a => (
+            <thead className="bg-subtle text-muted"><tr><th className="p-3">Waktu</th><th className="p-3">Petugas</th><th className="p-3">Laporan</th><th className="p-3">Tindakan</th></tr></thead>
+            <tbody className="divide-y divide-line">{list.map(a => (
               <tr key={a.id}><td className="whitespace-nowrap p-3">{a.at}</td><td className="p-3">{a.actor}</td><td className="p-3">#{a.reportId} {a.title}</td><td className="p-3">{a.action}</td></tr>
             ))}</tbody>
           </table>
         </Card>
-      )}</Async>
+      </>)}</Async>
     </>
   )
 }

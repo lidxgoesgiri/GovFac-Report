@@ -1,11 +1,15 @@
 @import "tailwindcss";
+/* Token mengikuti desain mobile Google Stitch (tailwind.config pada tiap layar). */
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #087E75; --color-brand-hover: #066A63; --color-brand-2: #10A88A; --color-brand-50: #E6F4F1;
-  --color-ink: #153D3B; --color-muted: #5F7773; --color-line: #E4EEEB; --color-canvas: #F5FAF9;
-  --radius-ctl: 10px; --radius-card: 14px; --radius-sheet: 20px;
-  --shadow-card: 0 1px 2px rgb(21 61 59 / .04), 0 4px 16px rgb(21 61 59 / .05);
-  --shadow-pop: 0 24px 64px rgb(21 61 59 / .22);
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --color-brand: #0D7A6F; --color-brand-hover: #0B685E; --color-brand-2: #2BB6A3; --color-brand-50: #E6F4F1; --color-on-brand-50: #003732;
+  --color-panel: #123530; --color-panel-muted: #9EC0BA; --color-panel-line: #26534C;
+  --color-ink: #111827; --color-muted: #6B7280; --color-line: #E5E7EB; --color-canvas: #F8FAF9; --color-subtle: #F1F5F4;
+  --color-danger: #BA1A1A;
+  --radius-ctl: 8px; --radius-card: 16px; --radius-sheet: 20px;
+  --shadow-card: 0 1px 2px rgb(17 24 39 / .04);
+  --shadow-pop: 0 24px 64px rgb(18 53 48 / .22);
 }
 @layer base {
   body { @apply bg-canvas text-ink antialiased; }
@@ -14,6 +18,8 @@
 }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 @keyframes fade { from { opacity: 0; } }
+@keyframes sheet { from { transform: translateY(100%); } }
 .anim-pop { animation: pop .2s ease-out; }
 .anim-fade { animation: fade .15s ease-out; }
-@media (prefers-reduced-motion: reduce) { .anim-pop, .anim-fade { animation: none; } }
+.anim-sheet { animation: sheet .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .anim-pop, .anim-fade, .anim-sheet { animation: none; } }

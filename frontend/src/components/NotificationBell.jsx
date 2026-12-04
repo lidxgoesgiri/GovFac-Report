@@ -45,9 +45,9 @@ export default function NotificationBell() {
 
   return (
     <div className="relative" ref={box}>
-      <button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={count ? `Notifikasi, ${count} belum dibaca` : 'Notifikasi'} className="relative rounded-ctl border border-line bg-white p-2 text-muted transition hover:text-brand">
+      <button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={count ? `Notifikasi, ${count} belum dibaca` : 'Notifikasi'} className="relative flex h-11 w-11 items-center justify-center rounded-ctl border border-line bg-white text-ink transition hover:text-brand lg:h-9 lg:w-9 lg:text-muted">
         <Bell size={17} />
-        {count > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-rose-500 px-1 text-center text-[10px] font-bold leading-4 text-white">{count > 99 ? '99+' : count}</span>}
+        {count > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-bold leading-4 text-white">{count > 99 ? '99+' : count}</span>}
       </button>
       {open && (
         <div role="dialog" aria-label="Notifikasi" className="anim-pop absolute right-0 top-full z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-card border border-line bg-white shadow-pop">

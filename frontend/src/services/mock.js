@@ -113,8 +113,9 @@ export const suggestTags = q => wait(TAGS.filter(t => t.startsWith((q || '').toL
 export const updateReport = (id, patch, note, actor) => {
   const r = reports.find(x => x.id === Number(id))
   if (!r) return fail('Laporan tidak ditemukan.', 404)
-  Object.assign(r, patch)
-  r.history.push(h(r.status, note, actor?.name ?? null))
+  const { reason = null, ...rest } = patch
+  Object.assign(r, rest)
+  r.history.push({ ...h(r.status, note, actor?.name ?? null), reason })
   if (actor) audit.unshift({ id: Date.now() + Math.random(), at: stamp(), actor: actor.name, action: note, reportId: r.id, title: r.title })
   return wait(r, 300)
 }
@@ -129,6 +130,14 @@ export const toggleLike = (id, userId) => {
 
 // ---------- AUDIT LOG: hanya baca, tidak ada fungsi hapus ----------
 export const getAudit = () => wait(audit, 300)
+
+// ---------- RIWAYAT KEPUTUSAN ADMIN (PBI-16) ----------
+export const getAdminHistory = ({ decision, page = 1, perPage = 10 } = {}) => wait(paginate(
+  reports.flatMap(r => r.history.filter(x => ['approved', 'rejected'].includes(x.status)).map((x, i) => ({
+    id: `${r.id}-${i}`, decision: x.status, reason: x.reason, note: x.note, actor: x.actor, at: x.at,
+    report: { id: r.id, code: r.code, title: r.title, status: r.status, author: r.author },
+  }))).filter(d => !decision || d.decision === decision).sort((a, b) => b.at.localeCompare(a.at)),
+  page, perPage))
 
 // ---------- NOTIFIKASI ----------
 const notifications = [{ id: 'demo-1', type: 'login', title: 'Login berhasil', message: 'Akun Anda baru saja masuk (mode demo).', readAt: null, at: now() }]

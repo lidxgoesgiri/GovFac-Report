@@ -10,17 +10,18 @@ export const STATUS_LABEL = {
   rejected: 'Ditolak',
   cancelled: 'Dibatalkan',
 }
+// Warna badge mengikuti token status pada desain Stitch (status-warning, -info, -forwarded, -approved, -success).
 export const STATUS_STYLE = {
   ai_validation: 'bg-violet-50 text-violet-800 ring-1 ring-violet-200',
-  admin_review: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
-  approved: 'bg-sky-50 text-sky-800 ring-1 ring-sky-200',
-  forwarded: 'bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200',
-  gov_approved: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200',
-  scheduled: 'bg-emerald-700 text-white',
-  rejected: 'bg-rose-50 text-rose-800 ring-1 ring-rose-200',
+  admin_review: 'bg-[#FEF3C7] text-[#B45309] ring-1 ring-[#FDE68A]',
+  approved: 'bg-[#E0F2FE] text-[#0369A1] ring-1 ring-[#BAE6FD]',
+  forwarded: 'bg-[#EEF2FF] text-[#4F46E5] ring-1 ring-[#C7D2FE]',
+  gov_approved: 'bg-[#ECFDF5] text-[#047857] ring-1 ring-[#A7F3D0]',
+  scheduled: 'bg-brand text-white',
+  rejected: 'bg-white text-danger ring-1 ring-danger',
   cancelled: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200',
 }
-export const STATUS_HEX = { ai_validation: '#7C3AED', admin_review: '#D97706', approved: '#0284C7', forwarded: '#4F46E5', gov_approved: '#10B981', scheduled: '#047857', rejected: '#E11D48', cancelled: '#94A3B8' }
+export const STATUS_HEX = { ai_validation: '#7C3AED', admin_review: '#D97706', approved: '#0284C7', forwarded: '#4F46E5', gov_approved: '#10B981', scheduled: '#0D7A6F', rejected: '#BA1A1A', cancelled: '#94A3B8' }
 // Alur normal sesuai tabel transisi backend (ReportStatusTransitions). rejected dan cancelled keluar dari alur.
 export const PIPELINE = ['ai_validation', 'admin_review', 'approved', 'forwarded', 'gov_approved', 'scheduled']
 export const STEP_INFO = {
