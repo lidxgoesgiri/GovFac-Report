@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, Menu, LogOut, Construction, X, ChevronRight } from 'lucide-react'
+import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, Menu, LogOut, Construction, X, ChevronRight, PhoneCall, ListChecks } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { getReports } from '../services'
 import { cx } from '../components/ui'
@@ -12,16 +12,18 @@ const NAV = {
   admin: [['/admin/dashboard', 'Dashboard', LayoutDashboard], ['/admin/reports', 'Laporan masuk', Inbox]],
   government: [['/government/dashboard', 'Dashboard', LayoutDashboard], ['/government/verified-reports', 'Laporan terverifikasi', BadgeCheck], ['/government/schedules', 'Penjadwalan', CalendarClock], ['/government/audit-log', 'Audit log', ScrollText]],
 }
+// Hanya muncul untuk pemilik dashboard transkrip panggilan.
+const CALL_NAV = [['/calls', 'Transkrip panggilan', PhoneCall], ['/calls/action-items', 'Tugas panggilan', ListChecks]]
 const initials = n => (n || '').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase()
 const Avatar = ({ name, cls = 'h-9 w-9' }) => <div className={cx('flex shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand', cls)}>{initials(name)}</div>
 
 export default function Layout() {
-  const { user, signOut } = useApp()
+  const { user, callOwner, signOut } = useApp()
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(0)
   const { pathname } = useLocation()
   const nav = useNavigate()
-  const items = NAV[user.role]
+  const items = callOwner ? [...NAV[user.role], ...CALL_NAV] : NAV[user.role]
 
   useEffect(() => {
     setOpen(false)
@@ -31,8 +33,8 @@ export default function Layout() {
   // Breadcrumb kontekstual: halaman utama, atau "Menu induk > #id" untuk detail/edit
   const cur = items.find(([to]) => to === pathname)
   const parent = cur ? null : items.filter(([to]) => pathname.startsWith(to + '/')).sort((a, b) => b[0].length - a[0].length)[0]
-  const id = pathname.split('/')[3]
-  const crumb = cur ? [cur[1]] : parent ? [parent[1], pathname.endsWith('/edit') ? `Edit #${id}` : `#${id}`] : ['Detail laporan']
+  const id = pathname.split('/')[pathname.startsWith('/calls/') ? 2 : 3]
+  const crumb = cur ? [cur[1]] : parent ? [parent[1], pathname.endsWith('/edit') ? `Edit #${id}` : `#${id}`] : [pathname.startsWith('/calls/') ? 'Detail panggilan' : 'Detail laporan']
 
   return (
     <div className="min-h-screen bg-canvas lg:flex">

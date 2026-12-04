@@ -24,6 +24,10 @@ export const { getNotifications, getUnreadCount, markNotificationRead, markAllNo
 // jadi hanya pelapor (role user) yang membaca detail dari API.
 export const getReport = (id, role) => (!USE_MOCK && role === 'user' ? api.getReport(id) : mock.getReport(id))
 
+// Transkrip panggilan (Sprint 6): selalu API asli. Di mode mock menunya disembunyikan.
+export const getCallAccess = USE_MOCK ? () => Promise.resolve(false) : api.getCallAccess
+export const { getCalls, getCall, callAudioUrl, retryCall, swapCallSpeakers, deleteCall, getCallActionItems, setCallActionItemDone } = api
+
 // ---------- Masih mock: endpoint belum ada di backend ----------
 export const { getReports, getStats, updateReport, updateMyReport, toggleLike, getAudit } = mock
 

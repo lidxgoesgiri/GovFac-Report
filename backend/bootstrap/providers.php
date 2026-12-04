@@ -3,6 +3,7 @@
 use App\Modules\AiValidation\Providers\AiValidationServiceProvider;
 use App\Modules\Analytics\Providers\AnalyticsServiceProvider;
 use App\Modules\Auth\Providers\AuthServiceProvider;
+use App\Modules\CallTranscript\Providers\CallTranscriptServiceProvider;
 use App\Modules\Community\Providers\CommunityServiceProvider;
 use App\Modules\Government\Providers\GovernmentServiceProvider;
 use App\Modules\Notification\Providers\NotificationServiceProvider;
@@ -22,4 +23,5 @@ return [
     VerificationServiceProvider::class,
     GovernmentServiceProvider::class,
     AnalyticsServiceProvider::class,
+    CallTranscriptServiceProvider::class,
 ];

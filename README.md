@@ -6,7 +6,6 @@ Aplikasi pelaporan kerusakan fasilitas umum.
 | --- | --- | --- |
 | [`backend/`](backend) | API Laravel 13 (modular monolith), PostgreSQL, Redis, Docker | [backend/README.md](backend/README.md) |
 | [`frontend/`](frontend) | Aplikasi web React + Vite + Tailwind | [frontend/README.md](frontend/README.md) |
-| [`call-transcript/`](call-transcript) | Dashboard pribadi transkrip telepon (Laravel + Inertia React), Sprint 6 | [call-transcript/README.md](call-transcript/README.md) |
 
 ## Menjalankan keduanya
 
@@ -36,6 +35,7 @@ npm run dev
 | Dokumen | Isi |
 | --- | --- |
 | [PRD Backend](backend/docs/PRD.md) | Lingkup, peran, [user flow](backend/docs/PRD.md#user-flow-per-peran), [ERD](backend/docs/PRD.md#model-data-erd), [API contract](backend/docs/PRD.md#api-contract), transisi status |
+| [Call Transcript](backend/docs/CALL-TRANSCRIPT.md) | Dashboard pribadi transkrip telepon (Sprint 6): setup Drive, Gemini, Telegram, dan ponsel |
 | [Aturan tim backend](backend/docs/ATURAN-TIM.md) | Pembagian berkas, arsitektur, dan alur kerja PR |
 | [Panduan Sprint 1](backend/docs/sprint-1/README.md) | Pembagian PBI per developer |
 | [Sambungan frontend ke API](frontend/README.md#sambungan-ke-backend) | Fitur mana yang sudah memakai API asli |

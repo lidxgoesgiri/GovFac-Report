@@ -73,6 +73,18 @@ return [
             'after_commit' => false,
         ],
 
+        // Transkripsi panggilan (modul CallTranscript) bisa berjalan sampai 10 menit.
+        // retry_after harus lebih lama dari timeout job agar job yang masih berjalan
+        // tidak diambil worker lain.
+        'redis-calls' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'calls',
+            'retry_after' => 660,
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

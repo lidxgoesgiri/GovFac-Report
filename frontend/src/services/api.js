@@ -78,3 +78,37 @@ export const getNotifications = ({ page = 1, perPage = 10 } = {}) =>
 export const getUnreadCount = () => http.get('/notifications/unread-count').then(r => r.data.data.count)
 export const markNotificationRead = id => http.patch(`/notifications/${id}/read`).then(() => null)
 export const markAllNotificationsRead = () => http.patch('/notifications/read-all').then(() => null)
+
+// ---------- TRANSKRIP PANGGILAN (Sprint 6, hanya pemilik / OWNER_EMAIL) ----------
+const toCall = c => ({
+  id: c.id,
+  label: c.label,
+  phoneNumber: c.phone_number,
+  calledAt: c.called_at,
+  durationSeconds: c.duration_seconds,
+  status: c.status,
+  tags: c.tags ?? [],
+  excerpt: c.excerpt ?? null,
+  match: c.match ?? null,
+  summary: c.summary ?? null,
+  error: c.error ?? null,
+  oneSided: !!c.one_sided,
+  audioAvailable: !!c.audio_available,
+  audioDeleted: !!c.audio_deleted,
+  segments: (c.segments ?? []).map(s => ({ id: s.id, mine: s.mine, startMs: s.start_ms, endMs: s.end_ms, text: s.text })),
+  actionItems: c.action_items ?? [],
+})
+const toCallActionItem = i => ({ id: i.id, description: i.description, done: i.done, call: i.call ? { id: i.call.id, label: i.call.label, calledAt: i.call.called_at } : null })
+
+export const getCallAccess = () => http.get('/calls/access').then(r => r.data.data.owner)
+export const getCalls = ({ q, tag, status, page = 1, perPage = 20 } = {}) =>
+  http.get('/calls', { params: { q: q || undefined, tag: tag || undefined, status: status || undefined, page, per_page: perPage } })
+    .then(r => ({ items: r.data.data.map(toCall), meta: toMeta(r.data.meta) }))
+export const getCall = id => http.get(`/calls/${id}`).then(r => toCall(r.data.data))
+// Audio dialirkan dengan cookie sesi yang sama, jadi bisa dipakai langsung sebagai src <audio>.
+export const callAudioUrl = id => `${http.defaults.baseURL}/calls/${id}/audio`
+export const retryCall = id => http.post(`/calls/${id}/retry`).then(r => toCall(r.data.data))
+export const swapCallSpeakers = id => http.patch(`/calls/${id}/speakers`).then(r => toCall(r.data.data))
+export const deleteCall = id => http.delete(`/calls/${id}`).then(() => null)
+export const getCallActionItems = () => http.get('/calls/action-items').then(r => r.data.data.map(toCallActionItem))
+export const setCallActionItemDone = (id, done) => http.patch(`/calls/action-items/${id}`, { done }).then(r => toCallActionItem(r.data.data))

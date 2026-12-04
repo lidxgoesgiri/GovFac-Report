@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { me, logout } from '../services'
+import { me, logout, getCallAccess } from '../services'
 import { setSessionExpiredHandler } from '../services/http'
 
 const Ctx = createContext(null)
@@ -13,11 +13,18 @@ export function AppProvider({ children }) {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
   const [toasts, setToasts] = useState([])
+  // Menu transkrip panggilan hanya untuk pemilik (OWNER_EMAIL). null = belum diketahui.
+  const [callOwner, setCallOwner] = useState(null)
 
   useEffect(() => {
     setSessionExpiredHandler(() => setUser(null))
     me().then(setUser).catch(() => setUser(null)).finally(() => setReady(true))
   }, [])
+
+  useEffect(() => {
+    if (!user) { setCallOwner(null); return }
+    getCallAccess().then(setCallOwner).catch(() => setCallOwner(false))
+  }, [user?.id])
 
   const toast = (msg, type = 'success') => {
     const id = Math.random()
@@ -32,7 +39,7 @@ export function AppProvider({ children }) {
   }
 
   return (
-    <Ctx.Provider value={{ user, ready, signIn, signOut, toast }}>
+    <Ctx.Provider value={{ user, ready, callOwner, signIn, signOut, toast }}>
       {children}
       <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-4 z-[60] space-y-2 sm:left-auto sm:right-6 sm:w-80">
         {toasts.map(t => (
