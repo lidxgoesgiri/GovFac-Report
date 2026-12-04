@@ -34,7 +34,7 @@ export function CallFeed() {
   return (
     <>
       <PageHeader title="Transkrip panggilan" sub="Rekaman telepon dari folder Drive, ditranskripsi dan diringkas oleh Gemini." />
-      <form onSubmit={e => { e.preventDefault(); apply({ q: keyword.trim() }) }} className="mb-4 flex flex-col gap-2.5 rounded-card border border-line bg-white p-3 shadow-card sm:flex-row">
+      <form onSubmit={e => { e.preventDefault(); apply({ q: keyword.trim() }) }} className="mb-4 flex flex-col gap-2.5 rounded-card bg-white p-3 shadow-card sm:flex-row">
         <label className="relative flex-1">
           <span className="sr-only">Cari kata di semua transkrip</span>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
@@ -51,7 +51,7 @@ export function CallFeed() {
         <Button type="submit">Cari</Button>
       </form>
       <Async state={s}>{({ items, meta }) => items.length === 0 ? <Empty text="Belum ada panggilan yang cocok." /> : <>
-        <ul className="overflow-hidden rounded-card border border-line bg-white shadow-card">
+        <ul className="overflow-hidden rounded-card bg-white shadow-card">
           {items.map((c, i) => <li key={c.id} className={cx(i > 0 && 'border-t border-line')}>
             <Link to={`/calls/${c.id}`} className="group block px-4 py-3.5 transition hover:bg-brand-50/60 sm:px-5">
               <div className="flex flex-wrap items-center gap-2">
@@ -218,7 +218,7 @@ export function CallActionItems() {
       <Async state={s}>{items => {
         const open = items.filter(i => !doneIds.includes(i.id))
         if (!open.length) return <Empty text="Semua tugas sudah selesai." />
-        return <ul className="overflow-hidden rounded-card border border-line bg-white shadow-card">
+        return <ul className="overflow-hidden rounded-card bg-white shadow-card">
           {open.map((item, i) => <li key={item.id} className={cx('flex items-start gap-3 px-4 py-3.5 sm:px-5', i > 0 && 'border-t border-line')}>
             <input type="checkbox" onChange={() => complete(item)} aria-label={`Tandai selesai: ${item.description}`} className="mt-0.5 h-4 w-4 accent-brand" />
             <div className="min-w-0">

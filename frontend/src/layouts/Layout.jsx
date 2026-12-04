@@ -62,32 +62,33 @@ export default function Layout() {
   const out = async () => { await signOut(); nav('/login') }
 
   return (
-    <div className="min-h-screen bg-canvas lg:flex">
-      <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-line bg-white lg:flex print:hidden">
-        <div className="flex h-16 items-center gap-2.5 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-ctl bg-brand text-white"><Construction size={19} /></div>
-          <p className="text-[15px] font-bold tracking-tight text-ink">Lapor Infrastruktur</p>
+    <div className="min-h-screen bg-canvas lg:flex lg:gap-4 lg:p-4">
+      <aside className="sticky top-4 hidden h-[calc(100vh-2rem)] w-[252px] shrink-0 flex-col rounded-sheet bg-white shadow-card lg:flex print:hidden">
+        <div className="flex h-20 items-center gap-3 px-6">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white"><Construction size={19} /></div>
+          <p className="text-[15px] font-bold leading-tight tracking-tight text-ink">Lapor<br />Infrastruktur</p>
         </div>
-        <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Navigasi utama">
+        <p className="px-6 pt-2 text-xs font-medium text-muted">Menu</p>
+        <nav className="flex-1 space-y-1 px-3 py-2" aria-label="Navigasi utama">
           {items.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to} end className={({ isActive }) => cx('flex items-center gap-3 rounded-ctl px-3 py-2.5 text-sm font-semibold transition', isActive ? 'bg-brand-50 text-brand' : 'text-muted hover:bg-canvas hover:text-ink')}>
-              <Icon size={18} /><span className="flex-1">{label}</span>
-              {badge(to) > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-bold text-white">{badge(to)}</span>}
+            <NavLink key={to} to={to} end className={({ isActive }) => cx('relative flex items-center gap-3 rounded-ctl px-3 py-2.5 text-sm transition', isActive ? 'font-semibold text-ink before:absolute before:-left-3 before:top-1/2 before:h-7 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-brand [&_svg]:text-brand' : 'font-medium text-muted hover:bg-subtle hover:text-ink')}>
+              <Icon size={19} /><span className="flex-1">{label}</span>
+              {badge(to) > 0 && <span className="rounded-full bg-panel px-2 py-0.5 text-[11px] font-bold text-white">{badge(to)}</span>}
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-line p-3">
-          <div className="flex items-center gap-3 px-2 py-2"><Avatar name={user.name} /><div className="min-w-0"><p className="truncate text-[13px] font-semibold text-ink">{user.name}</p><p className="text-xs text-muted">{ROLE_LABEL[user.role]}</p></div></div>
-          <button onClick={out} className="flex w-full items-center gap-2.5 rounded-ctl px-3 py-2 text-[13px] font-semibold text-muted transition hover:bg-rose-50 hover:text-rose-600"><LogOut size={16} />Keluar</button>
+        <div className="m-3 rounded-card bg-subtle p-3">
+          <div className="flex items-center gap-3 px-1 py-1"><Avatar name={user.name} /><div className="min-w-0"><p className="truncate text-[13px] font-semibold text-ink">{user.name}</p><p className="text-xs text-muted">{ROLE_LABEL[user.role]}</p></div></div>
+          <button onClick={out} className="mt-2 flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-[13px] font-semibold text-muted transition hover:bg-white hover:text-danger"><LogOut size={16} />Keluar</button>
         </div>
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-white px-4 sm:px-6 lg:bg-white/85 lg:px-8 lg:backdrop-blur print:hidden">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 bg-canvas/85 px-4 backdrop-blur sm:px-6 lg:top-4 lg:h-[72px] lg:rounded-sheet lg:bg-white lg:px-6 lg:shadow-card print:hidden">
           <div className="flex min-w-0 items-center gap-3 lg:hidden">
             {cur
-              ? <Link to={HOME[user.role]} aria-label="Ke dashboard" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ctl bg-panel text-white"><Construction size={18} /></Link>
-              : <button onClick={back} aria-label="Kembali" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl border border-line bg-white text-ink"><ArrowLeft size={18} /></button>}
+              ? <Link to={HOME[user.role]} aria-label="Ke dashboard" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white"><Construction size={18} /></Link>
+              : <button onClick={back} aria-label="Kembali" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink"><ArrowLeft size={18} /></button>}
             <p className="truncate text-[17px] font-semibold text-ink">{title}</p>
           </div>
           <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-sm lg:flex">
@@ -96,13 +97,13 @@ export default function Layout() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <NotificationBell />
             <button onClick={() => setSheet(true)} aria-label="Akun dan menu lainnya" aria-haspopup="dialog" className="rounded-full lg:hidden"><Avatar name={user.name} cls="h-11 w-11" /></button>
-            <span className="hidden lg:block"><Avatar name={user.name} cls="h-8 w-8" /></span>
+            <div className="hidden items-center gap-3 lg:flex"><Avatar name={user.name} cls="h-10 w-10" /><div className="leading-tight"><p className="text-sm font-semibold text-ink">{user.name}</p><p className="text-xs text-muted">{user.email || ROLE_LABEL[user.role]}</p></div></div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1200px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8"><Outlet /></main>
+        <main className="mx-auto w-full max-w-[1200px] p-4 pb-28 sm:p-6 sm:pb-28 lg:px-2 lg:pb-8 lg:pt-7"><Outlet /></main>
       </div>
 
-      <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
+      <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 rounded-t-sheet bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(18_26_22/.06)] lg:hidden print:hidden">
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(([to, , Icon]) => {
             const on = to === activeTab

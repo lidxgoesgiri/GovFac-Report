@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { Loader2, X, Inbox, AlertTriangle, Search, MapPin, CalendarDays, Clock, Loader, ShieldCheck, BadgeCheck, CalendarCheck, XCircle, Ban, Check, Send, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Loader2, X, Inbox, AlertTriangle, Search, MapPin, CalendarDays, Clock, Loader, ShieldCheck, BadgeCheck, CalendarCheck, XCircle, Ban, Check, Send, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react'
 import { STATUS_STYLE, STATUS_HEX, STATUS_LABEL, PIPELINE } from '../constants'
 
 export const cx = (...a) => a.filter(Boolean).join(' ')
@@ -23,11 +23,11 @@ export function useAsync(fn, deps = []) {
 export function Button({ variant = 'primary', loading, className, children, ...p }) {
   const v = {
     primary: 'bg-brand text-white hover:bg-brand-hover',
-    outline: 'border border-line bg-white text-ink hover:border-brand/40 hover:bg-brand-50 hover:text-brand',
+    outline: 'border border-brand/30 bg-white text-ink hover:border-brand hover:bg-brand-50 hover:text-brand',
     danger: 'bg-danger text-white hover:bg-[#9A1515]',
     'danger-outline': 'border border-danger bg-white text-danger hover:bg-rose-50',
   }[variant]
-  return <button {...p} disabled={loading || p.disabled} className={cx('inline-flex min-h-11 items-center justify-center gap-2 rounded-ctl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50', v, className)}>{loading && <Loader2 className="h-4 w-4 animate-spin" />}{children}</button>
+  return <button {...p} disabled={loading || p.disabled} className={cx('inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50', v, className)}>{loading && <Loader2 className="h-4 w-4 animate-spin" />}{children}</button>
 }
 
 export function Field({ label, error, hint, required, icon: Icon, right, as: T = 'input', className, ...p }) {
@@ -44,16 +44,28 @@ export function Modal({ open, title, onClose, children }) {
   return <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-ink/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}><div role="dialog" aria-modal="true" aria-label={title} className="anim-pop w-full max-w-md rounded-t-sheet bg-white p-5 shadow-pop sm:rounded-sheet sm:p-6" onClick={e => e.stopPropagation()}><div className="mb-4 flex items-center justify-between"><h3 className="text-base font-semibold text-ink">{title}</h3><button onClick={onClose} aria-label="Tutup" className="rounded-lg p-1.5 text-muted hover:bg-canvas"><X size={18} /></button></div>{children}</div></div>
 }
 export const StatusBadge = ({ status }) => <span className={cx('inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', STATUS_STYLE[status] || 'bg-slate-100 text-slate-600')}>{STATUS_LABEL[status] || status}</span>
-export const Card = ({ title, children, className }) => <section className={cx('rounded-card border border-line bg-white p-4 shadow-card sm:p-5', className)}>{title && <h2 className="mb-4 text-[15px] font-semibold text-ink">{title}</h2>}{children}</section>
+// Tombol panah bulat di pojok kartu, hanya untuk tautan ke halaman yang benar-benar ada.
+export const ArrowLink = ({ to, label, light }) => <Link to={to} aria-label={label} title={label} className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', light ? 'border-transparent bg-white text-panel hover:bg-brand-50' : 'border-line bg-white text-ink hover:border-brand hover:text-brand')}><ArrowUpRight size={16} /></Link>
+export const Card = ({ title, to, linkLabel, children, className }) => <section className={cx('rounded-card bg-white p-4 shadow-card sm:p-5', className)}>{title && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-[15px] font-semibold text-ink">{title}</h2>{to && <ArrowLink to={to} label={linkLabel || `Buka ${title.toLowerCase()}`} />}</div>}{children}</section>
 // compact: di mobile judul sudah tampil di header atas, jadi blok judul halaman disembunyikan (tetap terbaca pembaca layar).
-export const PageHeader = ({ title, sub, action, compact }) => <div className="mb-5 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between"><div><h1 className={cx('text-[22px] font-bold tracking-tight text-ink sm:text-[28px]', compact && 'max-lg:sr-only')}>{title}</h1>{sub && <p className={cx('max-w-2xl text-sm text-muted', !compact && 'mt-1', compact && 'lg:mt-1')}>{sub}</p>}</div>{action && <div className="max-sm:*:block max-sm:[&_button]:w-full">{action}</div>}</div>
-// tone mewarnai angka seperti desain: warning (menunggu), brand (disetujui), danger (ditolak).
+export const PageHeader = ({ title, sub, action, compact }) => <div className="mb-5 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between"><div><h1 className={cx('text-[24px] font-semibold tracking-tight text-ink sm:text-[34px]', compact && 'max-lg:sr-only')}>{title}</h1>{sub && <p className={cx('max-w-2xl text-sm text-muted', !compact && 'mt-1.5', compact && 'lg:mt-1.5')}>{sub}</p>}</div>{action && <div className="flex flex-wrap gap-2 max-sm:*:block max-sm:*:flex-1 max-sm:[&_button]:w-full">{action}</div>}</div>
+// tone mewarnai angka: warning (menunggu), brand (disetujui), danger (ditolak).
 const TONE = { warning: 'text-[#B45309]', brand: 'text-brand', danger: 'text-danger' }
-export const StatCard = ({ icon: I, label, value, alert, tone }) => <div className="rounded-card border border-line bg-white p-4 shadow-card sm:p-5"><div className="flex items-center justify-between gap-2"><p className="text-[13px] font-medium text-muted sm:text-sm">{label}</p>{I && <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-ctl', alert ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-brand-50 text-brand')}><I size={16} /></span>}</div><p className={cx('mt-3 text-[26px] font-bold leading-none tracking-tight tabular-nums sm:text-[28px]', TONE[tone || (alert ? 'warning' : '')] || 'text-ink')}>{value}</p></div>
-export const Empty = ({ text = 'Belum ada data.' }) => <div className="rounded-card border border-dashed border-line bg-white px-5 py-12 text-center"><div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-ctl bg-brand-50 text-brand"><Inbox size={22} /></div><p className="text-sm font-medium text-muted">{text}</p></div>
+// featured: kartu hijau tua untuk angka utama. to: tombol panah ke daftar yang dirangkum kartu ini.
+export const StatCard = ({ icon: I, label, value, alert, tone, featured, to, note }) => (
+  <div className={cx('flex flex-col rounded-card p-4 shadow-card sm:p-5', featured ? 'bg-linear-to-br from-brand to-panel text-white' : 'bg-white')}>
+    <div className="flex items-start justify-between gap-2">
+      <p className={cx('pt-1.5 text-[13px] font-semibold sm:text-sm', featured ? 'text-white/85' : 'text-ink')}>{label}</p>
+      {to ? <ArrowLink to={to} label={`Buka ${label.toLowerCase()}`} light={featured} /> : I && <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full', featured ? 'bg-white/15 text-white' : alert ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-brand-50 text-brand')}><I size={16} /></span>}
+    </div>
+    <p className={cx('mt-4 text-[34px] font-semibold leading-none tracking-tight tabular-nums sm:text-[42px]', featured ? 'text-white' : TONE[tone || (alert ? 'warning' : '')] || 'text-ink')}>{value}</p>
+    {note && <p className={cx('mt-3 text-xs font-medium', featured ? 'text-white/75' : alert ? 'text-[#B45309]' : 'text-muted')}>{note}</p>}
+  </div>
+)
+export const Empty = ({ text = 'Belum ada data.' }) => <div className="rounded-card bg-white px-5 py-12 text-center shadow-card"><div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand"><Inbox size={22} /></div><p className="text-sm font-medium text-muted">{text}</p></div>
 export function Async({ state, children }) {
-  if (state.loading && !state.data) return <div className="flex justify-center rounded-card border border-line bg-white py-16" role="status" aria-label="Memuat"><Loader2 className="h-7 w-7 animate-spin text-brand" /></div>
-  if (state.error) return <div role="alert" className="rounded-card border border-danger/40 bg-white p-6 text-center text-sm text-danger"><AlertTriangle className="mx-auto mb-2 h-6 w-6" />{state.error}<div className="mt-3"><Button variant="outline" onClick={state.reload}>Coba lagi</Button></div></div>
+  if (state.loading && !state.data) return <div className="flex justify-center rounded-card bg-white py-16 shadow-card" role="status" aria-label="Memuat"><Loader2 className="h-7 w-7 animate-spin text-brand" /></div>
+  if (state.error) return <div role="alert" className="rounded-card bg-white p-6 text-center text-sm text-danger shadow-card ring-1 ring-danger/30"><AlertTriangle className="mx-auto mb-2 h-6 w-6" />{state.error}<div className="mt-3"><Button variant="outline" onClick={state.reload}>Coba lagi</Button></div></div>
   return children(state.data)
 }
 
@@ -65,7 +77,7 @@ export function Filters({ q, setQ, status, setStatus, statuses, placeholder = 'C
 // Mobile: tiap laporan satu kartu seperti desain. Desktop (lg): satu panel dengan baris bergaris pemisah.
 export function ReportList({ items, base, showAuthor }) {
   if (!items.length) return <Empty text="Tidak ada laporan yang cocok." />
-  return <div className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white lg:shadow-card">{items.map((r, i) => <Link key={r.id} to={`${base}/${r.id}`} className={cx('group block rounded-card border border-line bg-white p-4 shadow-card transition hover:bg-brand-50/60 lg:rounded-none lg:border-0 lg:px-5 lg:py-3.5 lg:shadow-none', i > 0 && 'lg:border-t')}><div className="flex items-center justify-between gap-3"><p className="truncate font-mono text-xs text-muted">{r.code || `#${r.id}`}</p><StatusBadge status={r.status} /></div><p className="mt-1.5 text-[15px] font-semibold leading-snug text-ink group-hover:text-brand lg:text-sm">{r.title}</p><p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">{r.tags?.length > 0 && <span>{r.tags.map(t => `#${t}`).join(' ')}</span>}{r.location && <span className="inline-flex items-center gap-1"><MapPin size={12} />{r.location}</span>}{showAuthor && r.author && <span>{r.author}</span>}<span className="inline-flex items-center gap-1"><CalendarDays size={12} />{fmtDate(r.date)}</span>{r.schedule && <span className="inline-flex items-center gap-1 font-medium text-brand"><CalendarCheck size={12} />Jadwal: {fmtDate(r.schedule.date)}</span>}</p><StatusPipeline report={r} mini /></Link>)}</div>
+  return <div className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-card lg:bg-white lg:p-2 lg:shadow-card">{items.map((r, i) => <Link key={r.id} to={`${base}/${r.id}`} className={cx('group block rounded-card bg-white p-4 shadow-card transition hover:bg-subtle lg:rounded-2xl lg:px-4 lg:py-3.5 lg:shadow-none', i > 0 && 'lg:mt-1')}><div className="flex items-center justify-between gap-3"><p className="truncate font-mono text-xs text-muted">{r.code || `#${r.id}`}</p><StatusBadge status={r.status} /></div><p className="mt-1.5 text-[15px] font-semibold leading-snug text-ink group-hover:text-brand lg:text-sm">{r.title}</p><p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">{r.tags?.length > 0 && <span>{r.tags.map(t => `#${t}`).join(' ')}</span>}{r.location && <span className="inline-flex items-center gap-1"><MapPin size={12} />{r.location}</span>}{showAuthor && r.author && <span>{r.author}</span>}<span className="inline-flex items-center gap-1"><CalendarDays size={12} />{fmtDate(r.date)}</span>{r.schedule && <span className="inline-flex items-center gap-1 font-medium text-brand"><CalendarCheck size={12} />Jadwal: {fmtDate(r.schedule.date)}</span>}</p><StatusPipeline report={r} mini /></Link>)}</div>
 }
 export function SignaturePad({ onChange, label = 'Kotak tanda tangan' }) {
   const [empty, setEmpty] = useState(true)
@@ -109,25 +121,48 @@ export function StatusPipeline({ report: r, mini }) {
   })}</ol>
 }
 
-export function StatusDonut({ by }) {
-  const rows = Object.keys(STATUS_HEX).filter(k => by[k])
-  const total = rows.reduce((s, k) => s + by[k], 0)
+// Status laporan dikelompokkan menjadi tiga bagian gauge: selesai (hijau tua), masih berjalan, dan berhenti (arsiran).
+const GAUGE = [
+  ['Terjadwal', ['scheduled'], '#0F3F27'],
+  ['Dalam proses', ['ai_validation', 'admin_review', 'approved', 'forwarded', 'gov_approved'], '#1B7A46'],
+  ['Ditolak atau batal', ['rejected', 'cancelled'], 'url(#gauge-hatch)'],
+]
+const ARC = 'M10 58 A50 50 0 0 1 110 58'
+export function StatusGauge({ by }) {
+  const parts = GAUGE.map(([label, keys, color]) => ({ label, color, n: keys.reduce((s, k) => s + (by[k] || 0), 0) }))
+  const total = parts.reduce((s, p) => s + p.n, 0)
   if (!total) return <p className="py-6 text-center text-sm text-muted">Belum ada laporan.</p>
-  const R = 42, C = 2 * Math.PI * R
+  const pct = Math.round((parts[0].n / total) * 100)
+  const gap = parts.filter(p => p.n).length > 1 ? 1.5 : 0
   let acc = 0
-  return <div className="flex items-center gap-5">
-    <div className="relative h-28 w-28 shrink-0">
-      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" role="img" aria-label="Distribusi status laporan"><circle cx="50" cy="50" r={R} fill="none" stroke="#EEF4F2" strokeWidth="12" />{rows.map(k => { const len = (by[k] / total) * C; const el = <circle key={k} cx="50" cy="50" r={R} fill="none" stroke={STATUS_HEX[k]} strokeWidth="12" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-acc} />; acc += len; return el })}</svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-xl font-bold leading-none text-ink">{total}</span><span className="text-[11px] text-muted">laporan</span></div>
+  return <div>
+    <div className="relative mx-auto w-full max-w-[260px]">
+      <svg viewBox="0 0 120 66" className="w-full" role="img" aria-label={`${pct}% laporan sudah terjadwal dari ${total} laporan`}>
+        <defs><pattern id="gauge-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="4" fill="#1B7A46" opacity=".55" /></pattern></defs>
+        <path d={ARC} pathLength="100" fill="none" stroke="#EDF1EE" strokeWidth="14" />
+        {parts.map(p => { if (!p.n) return null; const len = (p.n / total) * 100; const seg = <path key={p.label} d={ARC} pathLength="100" fill="none" stroke={p.color} strokeWidth="14" strokeDasharray={`${Math.max(len - gap, 0.5)} 100`} strokeDashoffset={-acc} />; acc += len; return seg })}
+      </svg>
+      <div className="absolute inset-x-0 bottom-0 text-center"><p className="text-[34px] font-semibold leading-none tracking-tight tabular-nums text-ink">{pct}%</p><p className="mt-1 text-xs text-muted">laporan terjadwal</p></div>
     </div>
-    <ul className="flex-1 space-y-2 text-[13px]">{rows.map(k => <li key={k} className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_HEX[k] }} /><span className="flex-1 text-muted">{STATUS_LABEL[k]}</span><b className="tabular-nums text-ink">{by[k]}</b></li>)}</ul>
+    <ul className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs">{parts.map(p => <li key={p.label} className="flex items-center gap-1.5 text-muted"><span className={cx('h-3 w-3 rounded-full', p.color.startsWith('url') && 'hatch')} style={p.color.startsWith('url') ? undefined : { background: p.color }} />{p.label}<b className="tabular-nums text-ink">{p.n}</b></li>)}</ul>
   </div>
 }
 
-export function TagBars({ items }) {
+// Kolom berbentuk pil: tag terbanyak hijau pekat dengan angkanya, tag lain berarsir.
+export function TagColumns({ items, limit = 7 }) {
   const c = {}
-  items.forEach(r => (r.tags || []).forEach(t => { c[`#${t}`] = (c[`#${t}`] || 0) + 1 }))
-  if (!Object.keys(c).length) return <p className="py-4 text-center text-sm text-muted">Belum ada data.</p>
-  const max = Math.max(1, ...Object.values(c))
-  return <div className="space-y-3">{Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div key={k} className="text-[13px]"><div className="mb-1 flex justify-between"><span className="text-muted">{k}</span><b className="tabular-nums text-ink">{v}</b></div><div className="h-2 rounded-full bg-subtle"><div className="h-2 rounded-full bg-brand" style={{ width: `${(v / max) * 100}%` }} /></div></div>)}</div>
+  items.forEach(r => (r.tags || []).forEach(t => { c[t] = (c[t] || 0) + 1 }))
+  const rows = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, limit)
+  if (!rows.length) return <p className="py-4 text-center text-sm text-muted">Belum ada data.</p>
+  const max = rows[0][1]
+  return <div className="flex h-48 items-end gap-2" role="img" aria-label={`Laporan per tag: ${rows.map(([t, n]) => `#${t} ${n}`).join(', ')}`}>
+    {rows.map(([t, n], i) => <div key={t} className="flex h-full min-w-0 flex-1 flex-col items-center gap-2">
+      <div className="flex w-full flex-1 items-end justify-center pt-7">
+        <div title={`#${t}: ${n} laporan`} className={cx('anim-rise relative w-full max-w-11 rounded-full', i === 0 ? 'bg-brand' : 'hatch')} style={{ height: `${Math.max((n / max) * 100, 14)}%`, animationDelay: `${i * 60}ms` }}>
+          {i === 0 && <span className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-brand ring-1 ring-brand/30">{n}</span>}
+        </div>
+      </div>
+      <span className="w-full truncate text-center text-[11px] text-muted">#{t}</span>
+    </div>)}
+  </div>
 }

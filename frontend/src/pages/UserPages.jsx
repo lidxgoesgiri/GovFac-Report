@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FilePlus, FileText, Clock, ShieldCheck, CalendarCheck, ThumbsUp, ImageOff, X, ImagePlus, UploadCloud } from 'lucide-react'
+import { FilePlus, Clock, ShieldCheck, CalendarCheck, ThumbsUp, ImageOff, X, ImagePlus, UploadCloud } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, Async, Button, Card, Empty, Field, Filters, Modal, PageHeader, Pager, ReportList, StatCard, StatusBadge, StatusDonut } from '../components/ui'
+import { useAsync, Async, ArrowLink, Button, Card, Empty, Field, Filters, Modal, PageHeader, Pager, ReportList, StatCard, StatusBadge, StatusGauge } from '../components/ui'
 import { createReport, getMyReports, getMyStats, getReport, getReports, suggestTags, toggleLike, updateMyReport } from '../services'
 import { EDITABLE, REPORT_LIMITS as LIMIT } from '../constants'
 
@@ -17,19 +17,19 @@ export function UserDashboard() {
         const sum = (...keys) => keys.reduce((n, k) => n + (st.by[k] || 0), 0)
         const waiting = sum('ai_validation', 'admin_review')
         return (
-          <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatCard icon={FileText} label="Total" value={st.total} />
-              <StatCard icon={Clock} label="Menunggu" value={waiting} alert={!!waiting} />
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+              <StatCard featured label="Total laporan" value={st.total} to="/user/reports" />
+              <StatCard icon={Clock} label="Menunggu" value={waiting} alert={!!waiting} note={waiting ? 'Sedang diperiksa AI atau Admin' : undefined} />
               <StatCard icon={ShieldCheck} label="Diproses" value={sum('approved', 'forwarded')} />
-              <StatCard icon={CalendarCheck} label="Disetujui" value={sum('gov_approved', 'scheduled')} />
+              <StatCard icon={CalendarCheck} label="Disetujui" value={sum('gov_approved', 'scheduled')} tone="brand" />
             </div>
-            <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
+            <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
               <section>
-                <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-ink">Laporan terbaru</h2><Link to="/user/reports" className="text-[13px] font-semibold text-brand hover:underline">Lihat semua</Link></div>
+                <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-ink">Laporan terbaru</h2><ArrowLink to="/user/reports" label="Lihat semua laporan saya" /></div>
                 {list.items.length ? <ReportList items={list.items} base="/user/reports" /> : <Empty text="Anda belum pernah membuat laporan." />}
               </section>
-              <Card title="Distribusi status"><StatusDonut by={st.by} /></Card>
+              <Card title="Progres laporan" className="self-start"><StatusGauge by={st.by} /></Card>
             </div>
           </div>
         )

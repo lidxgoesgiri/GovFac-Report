@@ -1,9 +1,10 @@
 # Lapor Infrastruktur — Modern Public Service Redesign
 
 ## Arah desain
-- Visual Modern Public Service dengan teal/emerald sebagai warna identitas.
-- Latar belakang hijau-keabu-abuan yang lembut, surface putih, border halus, dan aksen warna status.
-- Sidebar role-based, topbar kontekstual, avatar inisial, dan navigasi responsif.
+- Mengikuti referensi dashboard hijau (gaya Donezo dan Quixotic): latar abu netral, kartu putih membulat 24 px tanpa garis tepi, aksen hijau hutan `#1B7A46`, dan hijau tua `#0F3F27` untuk kartu utama.
+- Tombol berbentuk pil; tombol panah bulat di pojok kartu hanya untuk tautan ke halaman yang benar-benar ada.
+- Grafik memakai kolom pil: nilai tertinggi hijau pekat, nilai lain berarsir (utilitas `hatch` di `src/index.css`). Status laporan tampil sebagai gauge setengah lingkaran (terjadwal, dalam proses, ditolak atau batal).
+- Sidebar putih melayang dengan indikator hijau pada menu aktif, header berisi notifikasi serta nama dan email akun, dan navigasi bawah di mobile.
 - Komponen UI konsisten untuk tombol, field, modal, kartu statistik, status, filter, daftar laporan, dan empty/loading/error state.
 - Halaman autentikasi menggunakan layout split-panel pada desktop dan layout ringkas pada mobile.
 
