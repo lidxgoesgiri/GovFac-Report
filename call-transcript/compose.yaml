@@ -1,0 +1,68 @@
+# Jalankan dari folder call-transcript/: docker compose up -d --build
+name: call-transcript
+
+x-app: &app
+  build: .
+  image: call-transcript:local
+  env_file: .env
+  environment: &app-env
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: 5432
+    DB_DATABASE: calls
+    DB_USERNAME: calls
+    DB_PASSWORD: ${DB_PASSWORD:-calls}
+    # Antrean database: di PostgreSQL tiap job diambil dengan FOR UPDATE SKIP LOCKED.
+    QUEUE_CONNECTION: database
+    # Lebih lama dari --timeout worker, agar job yang masih berjalan tidak diambil worker lain.
+    DB_QUEUE_RETRY_AFTER: 660
+    CACHE_STORE: database
+    SESSION_DRIVER: database
+    LOG_CHANNEL: stderr
+    GOOGLE_SERVICE_ACCOUNT_JSON: /run/secrets/google-service-account.json
+  volumes:
+    # Salinan audio lokal (dihapus otomatis setelah AUDIO_RETENTION_DAYS).
+    - recordings:/var/www/html/storage/app/private
+    - ./secrets:/run/secrets:ro
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  web:
+    <<: *app
+    command: sh -c "php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8080"
+    environment:
+      <<: *app-env
+      PHP_CLI_SERVER_WORKERS: 4
+    ports:
+      # Hanya bisa dibuka dari laptop ini.
+      - "127.0.0.1:${APP_PORT:-8090}:8080"
+
+  worker:
+    <<: *app
+    command: php artisan queue:work --tries=4 --timeout=600 --sleep=3
+    restart: unless-stopped
+
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: calls
+      POSTGRES_USER: calls
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-calls}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U calls -d calls"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  recordings:

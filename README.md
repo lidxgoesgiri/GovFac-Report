@@ -6,6 +6,7 @@ Aplikasi pelaporan kerusakan fasilitas umum.
 | --- | --- | --- |
 | [`backend/`](backend) | API Laravel 13 (modular monolith), PostgreSQL, Redis, Docker | [backend/README.md](backend/README.md) |
 | [`frontend/`](frontend) | Aplikasi web React + Vite + Tailwind | [frontend/README.md](frontend/README.md) |
+| [`call-transcript/`](call-transcript) | Dashboard pribadi transkrip telepon (Laravel + Inertia React), Sprint 6 | [call-transcript/README.md](call-transcript/README.md) |
 
 ## Menjalankan keduanya
 
