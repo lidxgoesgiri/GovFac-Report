@@ -21,7 +21,7 @@ export const STATUS_STYLE = {
   rejected: 'bg-white text-danger ring-1 ring-danger',
   cancelled: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200',
 }
-export const STATUS_HEX = { ai_validation: '#7C3AED', admin_review: '#D97706', approved: '#0284C7', forwarded: '#4F46E5', gov_approved: '#10B981', scheduled: '#0D7A6F', rejected: '#BA1A1A', cancelled: '#94A3B8' }
+export const STATUS_HEX = { ai_validation: '#7C3AED', admin_review: '#D97706', approved: '#0284C7', forwarded: '#4F46E5', gov_approved: '#10B981', scheduled: '#1B7A46', rejected: '#BA1A1A', cancelled: '#94A3B8' }
 // Alur normal sesuai tabel transisi backend (ReportStatusTransitions). rejected dan cancelled keluar dari alur.
 export const PIPELINE = ['ai_validation', 'admin_review', 'approved', 'forwarded', 'gov_approved', 'scheduled']
 export const STEP_INFO = {
