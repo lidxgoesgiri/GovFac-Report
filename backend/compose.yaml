@@ -18,6 +18,8 @@ x-app: &app
     # membaca ribuan berkas PHP lewat bind mount membuat tiap permintaan butuh beberapa
     # detik. Isi volume ini dengan: docker compose exec app composer install
     - vendor:/var/www/html/vendor
+    # Kunci service account Google untuk transkrip panggilan. Folder ini tidak di-commit.
+    - ./secrets:/run/secrets:ro
   environment: &app-env
     XDEBUG_MODE: ${XDEBUG_MODE:-off}
     DB_CONNECTION: pgsql
@@ -30,6 +32,9 @@ x-app: &app
     CACHE_STORE: redis
     QUEUE_CONNECTION: redis
     SESSION_DRIVER: redis
+    # Job transkripsi panggilan memakai koneksi sendiri (lihat service calls-worker).
+    CALL_QUEUE_CONNECTION: redis-calls
+    GOOGLE_SERVICE_ACCOUNT_JSON: /run/secrets/google-service-account.json
     # Log ke stderr (lihat dengan: docker compose logs -f app). Berkas log di volume
     # dibuat oleh root saat `docker compose exec`, lalu tidak bisa ditulis php-fpm
     # (www-data), sehingga setiap error berubah menjadi "Permission denied".
@@ -47,6 +52,18 @@ services:
   queue:
     <<: *app
     command: php artisan queue:work --tries=3 --timeout=90
+    restart: unless-stopped
+
+  # Transkripsi panggilan dengan Gemini: satu job bisa sampai 10 menit.
+  calls-worker:
+    <<: *app
+    command: php artisan queue:work redis-calls --queue=calls --tries=4 --timeout=600
+    restart: unless-stopped
+
+  # Menjalankan jadwal: cek folder Drive tiap menit dan hapus data lewat masa simpan tiap hari.
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
     restart: unless-stopped
 
   nginx:

@@ -7,6 +7,7 @@ import { UserDashboard, ReportForm, MyReports, Community } from './pages/UserPag
 import ReportDetail from './pages/ReportDetail'
 import { AdminDashboard, AdminReports } from './pages/AdminPages'
 import { GovDashboard, GovVerified, Schedules, AuditLog } from './pages/GovPages'
+import { CallFeed, CallDetail, CallActionItems } from './pages/CallPages'
 import { HOME } from './constants'
 import { FEATURES } from './services'
 
@@ -17,6 +18,15 @@ const Guard = ({ role }) => {
   if (user.role !== role) return <Navigate to={HOME[user.role]} replace />
   return <Layout />
 }
+// Transkrip panggilan: peran apa pun, asalkan akun ini pemilik (OWNER_EMAIL di backend).
+const Loading = () => <div className="flex min-h-screen items-center justify-center bg-canvas" role="status" aria-label="Memuat"><Loader2 className="h-7 w-7 animate-spin text-brand" /></div>
+const CallGuard = () => {
+  const { user, callOwner } = useApp()
+  if (!user) return <Navigate to="/login" replace />
+  if (callOwner === null) return <Loading />
+  if (!callOwner) return <Navigate to={HOME[user.role]} replace />
+  return <Layout />
+}
 const Public = () => {
   const { user } = useApp()
   return user ? <Navigate to={HOME[user.role]} replace /> : <Outlet />
@@ -25,7 +35,7 @@ const Public = () => {
 export default function App() {
   const { user, ready } = useApp()
   // Tunggu pengecekan sesi selesai supaya pengguna yang masih login tidak sempat dilempar ke /login.
-  if (!ready) return <div className="flex min-h-screen items-center justify-center bg-canvas" role="status" aria-label="Memuat"><Loader2 className="h-7 w-7 animate-spin text-brand" /></div>
+  if (!ready) return <Loading />
   return (
     <Routes>
       <Route element={<Public />}>
@@ -60,6 +70,12 @@ export default function App() {
         <Route path="reports/:id" element={<ReportDetail />} />
         <Route path="schedules" element={<Schedules />} />
         <Route path="audit-log" element={<AuditLog />} />
+      </Route>
+
+      <Route path="/calls" element={<CallGuard />}>
+        <Route index element={<CallFeed />} />
+        <Route path="action-items" element={<CallActionItems />} />
+        <Route path=":id" element={<CallDetail />} />
       </Route>
 
       <Route path="*" element={<Navigate to={user ? HOME[user.role] : '/login'} replace />} />

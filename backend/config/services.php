@@ -35,4 +35,26 @@ return [
         ],
     ],
 
+    /*
+    | Transkrip panggilan (modul CallTranscript). Kunci service account Google
+    | dibaca dari berkas, bukan dari env, supaya private key tidak masuk log.
+    */
+
+    'drive' => [
+        'credentials' => env('GOOGLE_SERVICE_ACCOUNT_JSON'),
+        'inbox_folder_id' => env('DRIVE_INBOX_FOLDER_ID'),
+    ],
+
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        // Audio dikirim hanya bila billing aktif: data free tier boleh dipakai Google untuk melatih model.
+        'paid_tier' => (bool) env('GEMINI_PAID_TIER', false),
+    ],
+
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'chat_id' => env('TELEGRAM_CHAT_ID'),
+    ],
+
 ];
