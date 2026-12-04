@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FilePlus, FileText, Clock, ShieldCheck, BadgeCheck, ThumbsUp, ImageOff, X, ImagePlus } from 'lucide-react'
+import { FilePlus, FileText, Clock, ShieldCheck, CalendarCheck, ThumbsUp, ImageOff, X, ImagePlus, UploadCloud } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAsync, Async, Button, Card, Empty, Field, Filters, Modal, PageHeader, Pager, ReportList, StatCard, StatusBadge, StatusDonut } from '../components/ui'
 import { createReport, getMyReports, getMyStats, getReport, getReports, suggestTags, toggleLike, updateMyReport } from '../services'
@@ -19,10 +19,10 @@ export function UserDashboard() {
         return (
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatCard icon={FileText} label="Total laporan" value={st.total} />
-              <StatCard icon={Clock} label="Menunggu tinjauan" value={waiting} alert={!!waiting} />
-              <StatCard icon={ShieldCheck} label="Dalam proses" value={sum('approved', 'forwarded')} />
-              <StatCard icon={BadgeCheck} label="Disetujui / terjadwal" value={sum('gov_approved', 'scheduled')} />
+              <StatCard icon={FileText} label="Total" value={st.total} />
+              <StatCard icon={Clock} label="Menunggu" value={waiting} alert={!!waiting} />
+              <StatCard icon={ShieldCheck} label="Diproses" value={sum('approved', 'forwarded')} />
+              <StatCard icon={CalendarCheck} label="Disetujui" value={sum('gov_approved', 'scheduled')} />
             </div>
             <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
               <section>
@@ -71,15 +71,15 @@ function TagInput({ value, onChange, error }) {
 
   return (
     <div>
-      <Field required label="Tag" placeholder="Contoh: jalan_rusak, lalu tekan Enter" value={text} onChange={e => { setText(e.target.value); setWarn('') }} onKeyDown={key} onBlur={() => add(text)}
+      <Field required label={`Tag kategori (1–${LIMIT.tags})`} placeholder="Ketik tag lalu tekan Enter" value={text} onChange={e => { setText(e.target.value); setWarn('') }} onKeyDown={key} onBlur={() => add(text)}
         error={warn || error} hint={`Jenis kerusakan atau lokasi. 1 sampai ${LIMIT.tags} tag.`} />
       {value.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{value.map(t => (
-        <span key={t} className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1.5 text-xs font-semibold text-brand">#{t}
-          <button type="button" onClick={() => onChange(value.filter(x => x !== t))} aria-label={`Hapus tag ${t}`} className="rounded-full p-0.5 hover:bg-brand/15"><X size={12} /></button>
+        <span key={t} className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1 text-[13px] font-semibold text-on-brand-50">#{t}
+          <button type="button" onClick={() => onChange(value.filter(x => x !== t))} aria-label={`Hapus tag ${t}`} className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-brand/15"><X size={13} /></button>
         </span>
       ))}</div>}
       {rest.length > 0 && value.length < LIMIT.tags && <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">Saran:{rest.slice(0, 6).map(t => (
-        <button key={t} type="button" onMouseDown={e => e.preventDefault()} onClick={() => add(t)} className="rounded-full border border-line bg-white px-2.5 py-1 font-medium text-ink transition hover:border-brand hover:text-brand">#{t}</button>
+        <button key={t} type="button" onMouseDown={e => e.preventDefault()} onClick={() => add(t)} className="min-h-8 rounded-full border border-line bg-subtle px-3 py-1 text-[13px] font-medium text-ink transition hover:border-brand hover:text-brand">#{t}</button>
       ))}</div>}
     </div>
   )
@@ -103,12 +103,18 @@ function PhotoInput({ value, onChange, error, required }) {
 
   return (
     <div className="text-[13px]">
-      <span className="mb-1.5 block font-semibold text-ink">Foto bukti{required && <span className="ml-0.5 text-rose-600" aria-hidden="true">*</span>}</span>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <span className="mb-1.5 block font-semibold text-ink">Foto bukti (1–{LIMIT.photos} foto){required && <span className="ml-0.5 text-rose-600" aria-hidden="true">*</span>}</span>
+      {!value.length ? (
+        <button type="button" onClick={() => input.current.click()} className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-ctl border border-dashed bg-white px-4 py-7 text-center transition hover:border-brand hover:bg-brand-50/40 ${error ? 'border-danger' : 'border-slate-400'}`}>
+          <UploadCloud size={28} className="text-brand" />
+          <span className="text-sm font-semibold text-ink">Ketuk untuk unggah foto</span>
+          <span className="text-[13px] text-muted">JPEG atau PNG, maksimal 5 MB per foto</span>
+        </button>
+      ) : <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {previews.map((u, i) => (
           <div key={u} className="relative aspect-square overflow-hidden rounded-ctl border border-line">
             <img src={u} alt={`Pratinjau foto ${i + 1}`} className="h-full w-full object-cover" />
-            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`Hapus foto ${i + 1}`} className="absolute right-1 top-1 rounded-full bg-ink/70 p-1 text-white hover:bg-ink"><X size={12} /></button>
+            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`Hapus foto ${i + 1}`} className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-ink/70 text-white hover:bg-ink"><X size={13} /></button>
           </div>
         ))}
         {value.length < LIMIT.photos && (
@@ -116,9 +122,9 @@ function PhotoInput({ value, onChange, error, required }) {
             <ImagePlus size={20} />Tambah foto
           </button>
         )}
-      </div>
+      </div>}
       <input ref={input} type="file" accept="image/jpeg,image/png" multiple hidden onChange={pick} aria-label="Pilih foto bukti" />
-      {warn || error ? <span className="mt-1.5 block text-xs font-medium text-rose-600">{warn || error}</span>
+      {warn || error ? <span className="mt-1.5 block text-xs font-medium text-danger">{warn || error}</span>
         : <span className="mt-1.5 block text-xs text-muted">1 sampai {LIMIT.photos} foto, JPEG atau PNG, maksimal 5 MB per foto.</span>}
     </div>
   )
@@ -172,22 +178,21 @@ export function ReportForm() {
 
   return (
     <>
-      <PageHeader title={id ? 'Edit laporan' : 'Buat laporan'} sub="Laporan akan divalidasi otomatis sebelum diteruskan ke Admin." />
-      <Card>
-        <div className="mb-5 rounded-xl border border-teal-100 bg-teal-50/70 p-4"><p className="text-xs font-bold text-teal-800">Lengkapi informasi laporan</p><p className="mt-1 text-xs leading-relaxed text-teal-700/80">Pastikan judul, deskripsi, tag, dan foto bukti menggambarkan kondisi dan lokasi kerusakan dengan jelas.</p></div>
+      <PageHeader title={id ? 'Perbaiki laporan' : 'Lengkapi informasi laporan'} sub={id ? 'Perbarui laporan sesuai catatan, lalu kirim ulang untuk diperiksa kembali.' : 'Laporan Anda akan diperiksa otomatis oleh AI sebelum ditinjau Admin.'} />
+      <Card className="max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none">
         <form onSubmit={submit} className="space-y-4" noValidate>
-          <Field required label="Judul laporan" maxLength={LIMIT.title} value={f.title} onChange={set('title')} error={err.title} />
-          <Field required label="Deskripsi" as="textarea" rows={5} maxLength={LIMIT.description} placeholder="Jelaskan kerusakan dan lokasinya, misalnya nama jalan atau patokan terdekat." value={f.description} onChange={set('description')} error={err.description} hint={`${f.description.length}/${LIMIT.description} karakter`} />
+          <Field required label="Judul laporan" maxLength={LIMIT.title} placeholder="Contoh: Jalan berlubang di depan Pasar Wonokromo" value={f.title} onChange={set('title')} error={err.title} />
+          <Field required label="Deskripsi kerusakan" as="textarea" rows={5} maxLength={LIMIT.description} placeholder="Jelaskan kerusakan dan lokasinya, misalnya nama jalan atau patokan terdekat." value={f.description} onChange={set('description')} error={err.description} hint={`${f.description.length}/${LIMIT.description} karakter`} />
           <TagInput value={f.tags} onChange={tags => setF(p => ({ ...p, tags }))} error={err.tags} />
           <PhotoInput required={!id} value={f.photos} onChange={photos => setF(p => ({ ...p, photos }))} error={err.photos} />
-          <div className="flex justify-end gap-2">
+          <div className="grid grid-cols-2 gap-3 pt-1 sm:flex sm:justify-end sm:gap-2">
             <Button type="button" variant="outline" onClick={() => nav(-1)}>Batal</Button>
             <Button type="submit" loading={busy}>{busy ? 'Mengirim laporan' : id ? 'Simpan perubahan' : 'Kirim laporan'}</Button>
           </div>
         </form>
       </Card>
       <Modal open={!!res} title={doneTitle} onClose={() => nav(`/user/reports/${res.id}`)}>
-        <p className="mb-4 text-sm text-slate-600">{doneText}</p>
+        <p className="mb-4 text-sm text-muted">{doneText}</p>
         <Button className="w-full" onClick={() => nav(`/user/reports/${res.id}`)}>Lihat laporan</Button>
       </Modal>
     </>
@@ -203,11 +208,11 @@ export function MyReports() {
   const s = useAsync(() => getMyReports(user, { status: st, page }), [st, page])
   return (
     <>
-      <PageHeader title="Laporan saya" sub="Pantau status setiap laporan yang pernah Anda kirim." />
-      <Filters q={q} setQ={setQ} status={st} setStatus={v => { setSt(v); setPage(1) }} />
+      <PageHeader compact title="Laporan saya" sub="Pantau status setiap laporan yang pernah Anda kirim." />
+      <Filters placeholder="Cari judul atau kode laporan..." q={q} setQ={setQ} status={st} setStatus={v => { setSt(v); setPage(1) }} />
       <Async state={s}>{({ items, meta }) => (
         <>
-          <ReportList items={items.filter(r => r.title.toLowerCase().includes(q.toLowerCase()))} base="/user/reports" />
+          <ReportList items={items.filter(r => `${r.title} ${r.code || ''}`.toLowerCase().includes(q.toLowerCase()))} base="/user/reports" />
           <Pager meta={meta} onPage={setPage} />
         </>
       )}</Async>
@@ -225,7 +230,7 @@ export function Community() {
   const like = async id => { try { await toggleLike(id, user.id); s.reload() } catch (e) { toast(e.message, 'error') } }
   return (
     <>
-      <PageHeader title="Komunitas" sub="Dukung laporan warga lain dengan memberi like agar lebih diprioritaskan." />
+      <PageHeader compact title="Komunitas" sub="Dukung laporan warga lain dengan memberi like agar lebih diprioritaskan." />
       <Filters q={q} setQ={setQ} />
       <Async state={s}>{list => {
         const tags = [...new Set(list.flatMap(r => r.tags))].sort()
@@ -233,17 +238,17 @@ export function Community() {
           .sort((a, b) => (sort === 'like' ? b.likes.length - a.likes.length : b.id - a.id))
         return (
           <>
-            <div className="mb-4 flex gap-2">
-              <select value={tag} onChange={e => setTag(e.target.value)} aria-label="Saring menurut tag" className="rounded-ctl border border-line bg-white px-3 py-2.5 text-[13px] font-medium text-ink"><option value="">Semua tag</option>{tags.map(t => <option key={t} value={t}>#{t}</option>)}</select>
-              <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Urutkan" className="rounded-ctl border border-line bg-white px-3 py-2.5 text-[13px] font-medium text-ink"><option value="new">Terbaru</option><option value="like">Like terbanyak</option></select>
+            <div className="mb-4 grid grid-cols-2 gap-2 sm:flex">
+              <select value={tag} onChange={e => setTag(e.target.value)} aria-label="Saring menurut tag" className="min-h-11 rounded-ctl border border-line bg-white px-3 py-2.5 text-sm font-medium text-ink"><option value="">Semua tag</option>{tags.map(t => <option key={t} value={t}>#{t}</option>)}</select>
+              <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Urutkan" className="min-h-11 rounded-ctl border border-line bg-white px-3 py-2.5 text-sm font-medium text-ink"><option value="new">Terbaru</option><option value="like">Like terbanyak</option></select>
             </div>
             {!items.length ? <Empty text="Tidak ada laporan yang cocok dengan filter." /> : (
               <div className="grid gap-3 sm:grid-cols-2">{items.map(r => (
                 <Card key={r.id}>
-                  {r.photos[0] ? <img src={r.photos[0].url} alt="" className="mb-3 h-36 w-full rounded-lg object-cover" /> : <div className="mb-3 flex h-36 items-center justify-center rounded-lg bg-slate-100"><ImageOff className="h-6 w-6 text-slate-400" /></div>}
-                  <div className="mb-1 flex items-start justify-between gap-2"><p className="font-medium">{r.title}</p><StatusBadge status={r.status} /></div>
-                  <p className="mb-3 text-xs text-slate-500">{[r.tags.map(t => `#${t}`).join(' '), r.location, r.author && `oleh ${r.author}`].filter(Boolean).join(', ')}</p>
-                  <button onClick={() => like(r.id)} aria-pressed={r.likes.includes(user.id)} className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm ${r.likes.includes(user.id) ? 'border-brand bg-brand-50 text-brand' : 'border-line text-muted'}`}>
+                  {r.photos[0] ? <img src={r.photos[0].url} alt="" className="mb-3 h-36 w-full rounded-ctl object-cover" /> : <div className="mb-3 flex h-36 items-center justify-center rounded-ctl bg-subtle"><ImageOff className="h-6 w-6 text-muted" /></div>}
+                  <div className="mb-1 flex items-start justify-between gap-2"><p className="font-semibold text-ink">{r.title}</p><StatusBadge status={r.status} /></div>
+                  <p className="mb-3 text-xs text-muted">{[r.tags.map(t => `#${t}`).join(' '), r.location, r.author && `oleh ${r.author}`].filter(Boolean).join(', ')}</p>
+                  <button onClick={() => like(r.id)} aria-pressed={r.likes.includes(user.id)} aria-label={`Dukung laporan, ${r.likes.length} dukungan`} className={`inline-flex min-h-11 items-center gap-1.5 rounded-ctl border px-4 text-sm font-semibold ${r.likes.includes(user.id) ? 'border-brand bg-brand-50 text-brand' : 'border-line text-muted'}`}>
                     <ThumbsUp className="h-4 w-4" />{r.likes.length}
                   </button>
                 </Card>

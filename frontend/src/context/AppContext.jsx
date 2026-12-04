@@ -5,7 +5,7 @@ import { setSessionExpiredHandler } from '../services/http'
 const Ctx = createContext(null)
 export const useApp = () => useContext(Ctx)
 
-const TOAST = { success: 'bg-brand', error: 'bg-rose-600', info: 'bg-sky-700' }
+const TOAST = { success: 'bg-brand', error: 'bg-danger', info: 'bg-sky-700' }
 
 export function AppProvider({ children }) {
   // Sesi ada di cookie httpOnly, jadi tidak ada token maupun data user di localStorage.
@@ -41,7 +41,7 @@ export function AppProvider({ children }) {
   return (
     <Ctx.Provider value={{ user, ready, callOwner, signIn, signOut, toast }}>
       {children}
-      <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-4 z-[60] space-y-2 sm:left-auto sm:right-6 sm:w-80">
+      <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-20 z-[60] space-y-2 sm:left-auto sm:right-6 sm:w-80 lg:bottom-4">
         {toasts.map(t => (
           <div key={t.id} className={`anim-pop rounded-ctl px-4 py-3 text-sm font-medium text-white shadow-pop ${TOAST[t.type]}`}>{t.msg}</div>
         ))}

@@ -5,7 +5,7 @@ import Layout from './layouts/Layout'
 import { Login, Register, Forgot, Reset } from './pages/Auth'
 import { UserDashboard, ReportForm, MyReports, Community } from './pages/UserPages'
 import ReportDetail from './pages/ReportDetail'
-import { AdminDashboard, AdminReports } from './pages/AdminPages'
+import { AdminDashboard, AdminReports, AdminHistory } from './pages/AdminPages'
 import { GovDashboard, GovVerified, Schedules, AuditLog } from './pages/GovPages'
 import { CallFeed, CallDetail, CallActionItems } from './pages/CallPages'
 import { HOME } from './constants'
@@ -61,6 +61,7 @@ export default function App() {
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="reports" element={<AdminReports />} />
         <Route path="reports/:id" element={<ReportDetail />} />
+        <Route path="history" element={<AdminHistory />} />
       </Route>
 
       <Route path="/government" element={<Guard role="government" />}>

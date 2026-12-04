@@ -1,78 +1,142 @@
 import { Fragment, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, Menu, LogOut, Construction, X, ChevronRight, PhoneCall, ListChecks } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, Construction, X, ChevronRight, ArrowLeft, History, PhoneCall, ListChecks } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { getReports } from '../services'
 import { cx } from '../components/ui'
 import NotificationBell from '../components/NotificationBell'
-import { ROLE_LABEL } from '../constants'
+import { HOME, ROLE_LABEL } from '../constants'
 
 const NAV = {
   user: [['/user/dashboard', 'Dashboard', LayoutDashboard], ['/user/reports/create', 'Buat laporan', FilePlus], ['/user/reports', 'Laporan saya', FileText], ['/user/community', 'Komunitas', Users]],
-  admin: [['/admin/dashboard', 'Dashboard', LayoutDashboard], ['/admin/reports', 'Laporan masuk', Inbox]],
+  admin: [['/admin/dashboard', 'Dashboard', LayoutDashboard], ['/admin/reports', 'Laporan masuk', Inbox], ['/admin/history', 'Riwayat keputusan', History]],
   government: [['/government/dashboard', 'Dashboard', LayoutDashboard], ['/government/verified-reports', 'Laporan terverifikasi', BadgeCheck], ['/government/schedules', 'Penjadwalan', CalendarClock], ['/government/audit-log', 'Audit log', ScrollText]],
 }
 // Hanya muncul untuk pemilik dashboard transkrip panggilan.
 const CALL_NAV = [['/calls', 'Transkrip panggilan', PhoneCall], ['/calls/action-items', 'Tugas panggilan', ListChecks]]
+// Tab bawah di layar mobile, dengan label pendek. Menu lain (dan menu tambahan seperti transkrip
+// panggilan) yang tidak ada di sini otomatis tampil di lembar akun yang dibuka dari avatar.
+const TAB = {
+  user: { '/user/dashboard': 'Dashboard', '/user/reports/create': 'Buat', '/user/reports': 'Laporan', '/user/community': 'Komunitas' },
+  admin: { '/admin/dashboard': 'Dashboard', '/admin/reports': 'Masuk', '/admin/history': 'Riwayat' },
+  government: { '/government/dashboard': 'Dashboard', '/government/verified-reports': 'Terverifikasi', '/government/schedules': 'Jadwal' },
+}
 const initials = n => (n || '').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase()
 const Avatar = ({ name, cls = 'h-9 w-9' }) => <div className={cx('flex shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand', cls)}>{initials(name)}</div>
+// Menu yang cocok dengan path: sama persis, atau awalan terpanjang (detail /user/reports/5 masuk ke Laporan saya).
+const match = (list, pathname) => list.filter(([to]) => pathname === to || pathname.startsWith(to + '/')).sort((a, b) => b[0].length - a[0].length)[0]
 
 export default function Layout() {
   const { user, callOwner, signOut } = useApp()
-  const [open, setOpen] = useState(false)
+  const [sheet, setSheet] = useState(false)
   const [pending, setPending] = useState(0)
   const { pathname } = useLocation()
   const nav = useNavigate()
   const items = callOwner ? [...NAV[user.role], ...CALL_NAV] : NAV[user.role]
+  const tabs = items.filter(([to]) => TAB[user.role]?.[to])
+  const more = items.filter(([to]) => !TAB[user.role]?.[to])
 
   useEffect(() => {
-    setOpen(false)
+    setSheet(false)
     if (user.role === 'admin') getReports({ statuses: ['admin_review'] }).then(r => setPending(r.length)).catch(() => {})
   }, [pathname, user.role])
+  useEffect(() => {
+    if (!sheet) return
+    const esc = e => e.key === 'Escape' && setSheet(false)
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [sheet])
 
   // Breadcrumb kontekstual: halaman utama, atau "Menu induk > #id" untuk detail/edit
   const cur = items.find(([to]) => to === pathname)
   const parent = cur ? null : items.filter(([to]) => pathname.startsWith(to + '/')).sort((a, b) => b[0].length - a[0].length)[0]
-  const id = pathname.split('/')[pathname.startsWith('/calls/') ? 2 : 3]
-  const crumb = cur ? [cur[1]] : parent ? [parent[1], pathname.endsWith('/edit') ? `Edit #${id}` : `#${id}`] : [pathname.startsWith('/calls/') ? 'Detail panggilan' : 'Detail laporan']
+  const isCall = pathname.startsWith('/calls/')
+  const id = pathname.split('/')[isCall ? 2 : 3]
+  const detail = isCall ? 'Detail panggilan' : 'Detail laporan'
+  const crumb = cur ? [cur[1]] : parent ? [parent[1], pathname.endsWith('/edit') ? `Edit #${id}` : `#${id}`] : [detail]
+  const title = cur ? cur[1] : pathname.endsWith('/edit') ? 'Edit laporan' : detail
+  const activeTab = match(tabs, pathname)?.[0]
+  const badge = to => user.role === 'admin' && to === '/admin/reports' && pending > 0 ? pending : 0
+  // Kembali ke halaman sebelumnya; bila halaman dibuka langsung (tanpa riwayat), ke menu induknya.
+  const back = () => (window.history.state?.idx > 0 ? nav(-1) : nav(parent?.[0] || HOME[user.role]))
+  const out = async () => { await signOut(); nav('/login') }
 
   return (
     <div className="min-h-screen bg-canvas lg:flex">
-      {open && <button aria-label="Tutup navigasi" className="anim-fade fixed inset-0 z-30 bg-ink/40 backdrop-blur-sm lg:hidden" onClick={() => setOpen(false)} />}
-      <aside className={cx('fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-line bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 print:hidden', open ? 'translate-x-0' : '-translate-x-full')}>
+      <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-line bg-white lg:flex print:hidden">
         <div className="flex h-16 items-center gap-2.5 px-5">
           <div className="flex h-9 w-9 items-center justify-center rounded-ctl bg-brand text-white"><Construction size={19} /></div>
           <p className="text-[15px] font-bold tracking-tight text-ink">Lapor Infrastruktur</p>
-          <button className="ml-auto rounded-lg p-1.5 text-muted hover:bg-canvas lg:hidden" onClick={() => setOpen(false)} aria-label="Tutup menu"><X size={18} /></button>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Navigasi utama">
           {items.map(([to, label, Icon]) => (
             <NavLink key={to} to={to} end className={({ isActive }) => cx('flex items-center gap-3 rounded-ctl px-3 py-2.5 text-sm font-semibold transition', isActive ? 'bg-brand-50 text-brand' : 'text-muted hover:bg-canvas hover:text-ink')}>
               <Icon size={18} /><span className="flex-1">{label}</span>
-              {user.role === 'admin' && label === 'Laporan masuk' && pending > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-bold text-white">{pending}</span>}
+              {badge(to) > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-bold text-white">{badge(to)}</span>}
             </NavLink>
           ))}
         </nav>
         <div className="border-t border-line p-3">
           <div className="flex items-center gap-3 px-2 py-2"><Avatar name={user.name} /><div className="min-w-0"><p className="truncate text-[13px] font-semibold text-ink">{user.name}</p><p className="text-xs text-muted">{ROLE_LABEL[user.role]}</p></div></div>
-          <button onClick={async () => { await signOut(); nav('/login') }} className="flex w-full items-center gap-2.5 rounded-ctl px-3 py-2 text-[13px] font-semibold text-muted transition hover:bg-rose-50 hover:text-rose-600"><LogOut size={16} />Keluar</button>
+          <button onClick={out} className="flex w-full items-center gap-2.5 rounded-ctl px-3 py-2 text-[13px] font-semibold text-muted transition hover:bg-rose-50 hover:text-rose-600"><LogOut size={16} />Keluar</button>
         </div>
       </aside>
+
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-white/85 px-4 backdrop-blur sm:px-6 lg:px-8 print:hidden">
-          <div className="flex min-w-0 items-center gap-3">
-            <button className="rounded-ctl border border-line bg-white p-2 text-ink lg:hidden" onClick={() => setOpen(true)} aria-label="Buka menu"><Menu size={18} /></button>
-            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-              {crumb.map((c, i) => <Fragment key={c}>{i > 0 && <ChevronRight size={14} className="shrink-0 text-muted" />}<span className={cx('truncate', i === crumb.length - 1 ? 'font-semibold text-ink' : 'text-muted')}>{c}</span></Fragment>)}
-            </nav>
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-white px-4 sm:px-6 lg:bg-white/85 lg:px-8 lg:backdrop-blur print:hidden">
+          <div className="flex min-w-0 items-center gap-3 lg:hidden">
+            {cur
+              ? <Link to={HOME[user.role]} aria-label="Ke dashboard" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ctl bg-panel text-white"><Construction size={18} /></Link>
+              : <button onClick={back} aria-label="Kembali" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl border border-line bg-white text-ink"><ArrowLeft size={18} /></button>}
+            <p className="truncate text-[17px] font-semibold text-ink">{title}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-sm lg:flex">
+            {crumb.map((c, i) => <Fragment key={c}>{i > 0 && <ChevronRight size={14} className="shrink-0 text-muted" />}<span className={cx('truncate', i === crumb.length - 1 ? 'font-semibold text-ink' : 'text-muted')}>{c}</span></Fragment>)}
+          </nav>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <NotificationBell />
-            <Avatar name={user.name} cls="h-8 w-8" />
+            <button onClick={() => setSheet(true)} aria-label="Akun dan menu lainnya" aria-haspopup="dialog" className="rounded-full lg:hidden"><Avatar name={user.name} cls="h-11 w-11" /></button>
+            <span className="hidden lg:block"><Avatar name={user.name} cls="h-8 w-8" /></span>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1200px] p-4 sm:p-6 lg:p-8"><Outlet /></main>
+        <main className="mx-auto w-full max-w-[1200px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8"><Outlet /></main>
       </div>
+
+      <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+          {tabs.map(([to, , Icon]) => {
+            const on = to === activeTab
+            return (
+              <li key={to}>
+                <Link to={to} aria-current={on ? 'page' : undefined} className={cx('relative flex h-14 flex-col items-center justify-center gap-1 text-xs font-medium transition', on ? 'text-brand' : 'text-muted hover:text-ink')}>
+                  <span className="relative"><Icon size={20} strokeWidth={on ? 2.4 : 2} />
+                    {badge(to) > 0 && <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-rose-500 px-1 text-center text-[10px] font-bold leading-4 text-white">{badge(to)}</span>}
+                  </span>
+                  {TAB[user.role][to]}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+
+      {sheet && (
+        <div className="anim-fade fixed inset-0 z-50 flex items-end bg-ink/50 lg:hidden" onClick={() => setSheet(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Akun" className="anim-sheet w-full rounded-t-sheet bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-pop" onClick={e => e.stopPropagation()}>
+            <div className="mb-3 flex items-center gap-3 px-1">
+              <Avatar name={user.name} cls="h-11 w-11" />
+              <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold text-ink">{user.name}</p><p className="text-[13px] text-muted">{user.email ? `${ROLE_LABEL[user.role]} · ${user.email}` : ROLE_LABEL[user.role]}</p></div>
+              <button onClick={() => setSheet(false)} aria-label="Tutup" className="flex h-11 w-11 items-center justify-center rounded-ctl text-muted hover:bg-canvas"><X size={18} /></button>
+            </div>
+            {more.length > 0 && <ul className="border-t border-line py-2">{more.map(([to, label, Icon]) => (
+              <li key={to}><NavLink to={to} end className={({ isActive }) => cx('flex min-h-12 items-center gap-3 rounded-ctl px-3 text-sm font-semibold', isActive ? 'bg-brand-50 text-brand' : 'text-ink hover:bg-canvas')}><Icon size={18} />{label}</NavLink></li>
+            ))}</ul>}
+            <div className="border-t border-line pt-2">
+              <button onClick={out} className="flex min-h-12 w-full items-center gap-3 rounded-ctl px-3 text-sm font-semibold text-danger hover:bg-rose-50"><LogOut size={18} />Keluar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

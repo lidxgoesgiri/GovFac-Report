@@ -71,6 +71,25 @@ export const createReport = (d) => {
 
 export const suggestTags = q => http.get('/tags', { params: { q: q || undefined } }).then(r => r.data.data.map(t => t.name))
 
+// ---------- RIWAYAT KEPUTUSAN ADMIN (PBI-16) ----------
+const toDecision = d => ({
+  id: d.id, decision: d.decision, reason: d.reason_category, note: d.note, actor: d.decided_by?.name ?? null, at: d.decided_at,
+  report: { id: d.report.id, code: d.report.code, title: d.report.title, status: d.report.status, author: d.report.reporter?.name ?? null },
+})
+export const getAdminHistory = ({ decision, page = 1, perPage = 10 } = {}) =>
+  http.get('/admin/reports/history', { params: { decision: decision || undefined, page, per_page: perPage } })
+    .then(r => ({ items: r.data.data.map(toDecision), meta: toMeta(r.data.meta) }))
+
+// ---------- PDF RESMI (PBI-10) ----------
+// Berkas dari GET /reports/{id}/pdf diunduh lewat axios agar cookie sesi dan penanganan 401 tetap berlaku.
+export const downloadReportPdf = async (id, code) => {
+  const r = await http.get(`/reports/${id}/pdf`, { responseType: 'blob', headers: { Accept: 'application/pdf' } })
+  const url = URL.createObjectURL(r.data)
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${code || `laporan-${id}`}.pdf` })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 // ---------- NOTIFIKASI (PBI-3) ----------
 const toNotification = n => ({ id: n.id, type: n.type, title: n.data?.title ?? 'Notifikasi', message: n.data?.message ?? '', readAt: n.read_at, at: n.created_at })
 export const getNotifications = ({ page = 1, perPage = 10 } = {}) =>

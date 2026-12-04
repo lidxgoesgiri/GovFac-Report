@@ -19,10 +19,15 @@ export const { me, login, register, logout, forgotPassword, resetPassword } = sr
 export const { getMyReports, getMyStats, createReport, suggestTags } = src
 // PBI-3 notifikasi
 export const { getNotifications, getUnreadCount, markNotificationRead, markAllNotificationsRead } = src
+// PBI-16 riwayat keputusan Admin
+export const { getAdminHistory } = src
 
 // Detail laporan: endpoint-nya ada, tetapi daftar laporan untuk Admin dan Pemerintah masih mock,
 // jadi hanya pelapor (role user) yang membaca detail dari API.
 export const getReport = (id, role) => (!USE_MOCK && role === 'user' ? api.getReport(id) : mock.getReport(id))
+// PDF resmi (PBI-10) mengikuti aturan yang sama: dari API hanya untuk laporan yang detailnya dibaca dari API.
+// Selain itu (mode demo, atau Admin/Pemerintah yang datanya masih contoh) memakai cetak browser.
+export const downloadReportPdf = (report, role) => (!USE_MOCK && role === 'user' ? api.downloadReportPdf(report.id, report.code) : Promise.resolve(window.print()))
 
 // Transkrip panggilan (Sprint 6): selalu API asli. Di mode mock menunya disembunyikan.
 export const getCallAccess = USE_MOCK ? () => Promise.resolve(false) : api.getCallAccess
