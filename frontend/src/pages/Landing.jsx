@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AnimatePresence, motion, MotionConfig, useScroll, useSpring } from 'motion/react'
+import { AnimatePresence, motion, MotionConfig, useScroll, useSpring, useTransform } from 'motion/react'
 import { Construction, Check, Users, ClipboardCheck, Landmark, Pause, Play, Route } from 'lucide-react'
 import { STATUS_ICON } from '../components/ui'
 import { ScrollIsland, SplitAccordion, ShimmerLink } from '../components/landing/watermelon'
@@ -20,6 +20,9 @@ const DETAIL = {
 }
 
 const SECTIONS = [
+  { id: 'masalah', title: 'Masalahnya' },
+  { id: 'tentang', title: 'Siapa kami' },
+  { id: 'solusi', title: 'Mengapa kami' },
   { id: 'alur', title: 'Alur pelaporan' },
   { id: 'peran', title: 'Siapa melakukan apa' },
   { id: 'mulai', title: 'Mulai melapor' },
@@ -37,8 +40,9 @@ function Header() {
     <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8">
       <Wordmark />
       <nav aria-label="Utama" className="flex shrink-0 items-center gap-0.5 sm:gap-2">
-        <a href="#alur" className="hidden min-h-11 items-center rounded-full px-3 text-sm font-semibold text-muted transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand md:inline-flex">Alur pelaporan</a>
-        <a href="#peran" className="hidden min-h-11 items-center rounded-full px-3 text-sm font-semibold text-muted transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand md:inline-flex">Siapa melakukan apa</a>
+        <a href="#masalah" className="hidden min-h-11 items-center rounded-full px-3 text-sm font-semibold text-muted transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand md:inline-flex">Masalahnya</a>
+        <a href="#solusi" className="hidden min-h-11 items-center rounded-full px-3 text-sm font-semibold text-muted transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand md:inline-flex">Mengapa kami</a>
+        <a href="#alur" className="hidden min-h-11 items-center rounded-full px-3 text-sm font-semibold text-muted transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:inline-flex">Alur pelaporan</a>
         <Link to="/login" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-ink transition hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">Masuk</Link>
         <Link to="/register" className="inline-flex min-h-11 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Daftar</Link>
       </nav>
@@ -120,7 +124,7 @@ function Hero() {
             <span className="block">{animWords(HEAD_1, '')}</span>
             <span className="block">{animWords(HEAD_2, 'text-brand')}</span>
           </h1>
-          <p className="mt-6 max-w-md text-[15px] leading-7 text-muted sm:text-base">Kirim foto jalan, trotoar, jembatan, atau lampu jalan yang rusak. Laporan diperiksa, ditinjau Admin, lalu diteruskan ke Pemerintah sampai perbaikannya dijadwalkan.</p>
+          <p className="mt-6 max-w-md text-[15px] leading-7 text-muted sm:text-base">Kirim foto jalan, trotoar, jembatan, atau lampu jalan yang rusak. Sistem memeriksa laporan Anda, Admin meninjaunya, lalu Pemerintah menyetujui dan menjadwalkan perbaikannya.</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <ShimmerLink to="/register" className="bg-brand text-white hover:bg-brand-hover focus-visible:ring-brand">Buat akun dan kirim laporan</ShimmerLink>
             <Link to="/login" className="inline-flex min-h-12 items-center justify-center rounded-full px-6 text-[15px] font-semibold text-ink ring-1 ring-line transition hover:bg-subtle hover:ring-brand/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">Masuk ke akun</Link>
@@ -132,6 +136,104 @@ function Hero() {
         </div>
       </div>
       <PhotoMosaic />
+    </section>
+  )
+}
+
+// Empat masalah ini menjadi tulang punggung halaman: bagian Solusi menjawabnya satu per satu dengan nomor yang sama.
+const PROBLEMS = [
+  { n: '01', photo: 'genangan', title: 'Keluhan tersebar, tidak pernah jadi laporan.', text: 'Foto jalan berlubang beredar di grup WhatsApp dan media sosial, lalu tenggelam. Tidak ada catatan yang bisa ditindaklanjuti petugas.' },
+  { n: '02', photo: 'lubang', title: 'Pelapor tidak tahu kelanjutannya.', text: 'Setelah melapor, warga tidak mendapat kabar apakah laporannya dibaca, ditolak, atau sudah masuk jadwal perbaikan.' },
+  { n: '03', photo: 'retak', title: 'Antrean penuh laporan ganda.', text: 'Kerusakan yang sama dilaporkan berkali-kali dan bercampur dengan laporan yang bukan fasilitas umum. Petugas habis waktu untuk memilah.' },
+  { n: '04', photo: 'kerucut', title: 'Sulit menelusuri siapa yang memutuskan.', text: 'Saat perbaikan tertunda, tidak jelas di tahap mana laporan berhenti dan siapa yang sedang memegangnya.' },
+]
+
+/** Masalah: dua kolom berselang tinggi, foto kerusakan nyata mengulang irama mosaik di hero. */
+function Problem() {
+  return (
+    <section id="masalah" tabIndex={-1} aria-labelledby="masalah-title" className="scroll-mt-4 bg-canvas py-20 outline-none sm:py-28">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
+          <h2 id="masalah-title" className="text-[30px] font-bold leading-[1.1] tracking-tight text-ink sm:text-5xl">Kerusakannya terlihat semua orang. Laporannya yang sering hilang.</h2>
+          <p className="text-[15px] leading-7 text-muted sm:text-base">Jalan berlubang, trotoar amblas, atau lampu jalan mati biasanya sudah dikeluhkan banyak warga. Masalahnya ada pada apa yang terjadi setelah keluhan itu disampaikan.</p>
+        </div>
+        <ol className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:mt-16">
+          {PROBLEMS.map((p, i) => (
+            <motion.li key={p.n} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} className={i % 2 ? 'sm:mt-20' : ''}>
+              <div className="relative overflow-hidden rounded-card">
+                <Photo p={PHOTOS[p.photo]} w={900} ratio={i % 2 ? '4 / 3' : '16 / 10'} />
+                <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-sm font-bold tabular-nums text-danger">{p.n}</span>
+              </div>
+              <h3 className="mt-5 text-xl font-bold tracking-tight text-ink sm:text-2xl">{p.title}</h3>
+              <p className="mt-2 max-w-md text-[15px] leading-7 text-muted">{p.text}</p>
+            </motion.li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+const ABOUT = 'Lapor Infrastruktur adalah tempat warga melaporkan kerusakan fasilitas umum dan mengikuti penanganannya sampai selesai. Admin memeriksa setiap laporan, Pemerintah menyetujui dan menjadwalkan perbaikan, dan semua langkah itu tercatat dalam satu riwayat yang bisa dibaca pelapor.'
+
+function RevealWord({ word, progress, range }) {
+  const opacity = useTransform(progress, range, [0.18, 1])
+  return <motion.span style={{ opacity }} className="motion-reduce:!opacity-100">{word} </motion.span>
+}
+
+/** Siapa kami: paragraf besar yang menebal kata demi kata saat digulir, supaya pembaca membacanya utuh. */
+function About() {
+  const ref = useRef(null)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 80%', 'end 45%'] })
+  const words = ABOUT.split(' ')
+  return (
+    <section id="tentang" tabIndex={-1} aria-labelledby="tentang-title" className="scroll-mt-4 bg-white py-20 outline-none sm:py-28">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <h2 id="tentang-title" className="text-sm font-bold text-brand">Siapa kami</h2>
+        <p ref={ref} className="mt-5 max-w-5xl text-[26px] font-bold leading-[1.3] tracking-tight text-ink sm:text-4xl lg:text-[44px]">
+          <span className="sr-only">{ABOUT}</span>
+          <span aria-hidden="true">{words.map((w, i) => <RevealWord key={i} word={w} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]} />)}</span>
+        </p>
+        <div className="mt-14 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          {[PHOTOS.trotoar, PHOTOS.jembatan, PHOTOS.lampu, PHOTOS.bangku].map((p, i) => (
+            <figure key={p.id} className={`overflow-hidden rounded-card ${i % 2 ? 'sm:translate-y-8' : ''}`}><Photo p={p} w={600} ratio="3 / 4" /></figure>
+          ))}
+        </div>
+        <p className="mt-6 text-sm text-muted sm:mt-14">Yang ingin kami jaga bersama warga: trotoar, jembatan, lampu jalan, dan ruang publik yang aman dipakai setiap hari.</p>
+      </div>
+    </section>
+  )
+}
+
+const ANSWERS = [
+  { n: '01', problem: 'Keluhan tersebar', title: 'Satu tempat untuk melapor.', text: `Setiap laporan dikirim lewat formulir yang sama: judul, deskripsi, lokasi, dan sampai ${REPORT_LIMITS.photos} foto. Laporan lalu punya halamannya sendiri.`, where: 'Menu Buat Laporan' },
+  { n: '02', problem: 'Tidak ada kabar', title: 'Status yang bisa dipantau kapan saja.', text: `Halaman laporan menampilkan ${PIPELINE.length} tahap penanganan beserta riwayatnya, dan Anda mendapat notifikasi setiap kali status berubah.`, where: 'Laporan Saya dan notifikasi' },
+  { n: '03', problem: 'Laporan ganda', title: 'Diperiksa sebelum masuk antrean.', text: `Validasi AI memeriksa laporan lebih dulu, lalu Admin meninjaunya. Laporan yang sama ditolak dengan alasan ${REASON_LABEL.duplicate}, jadi antrean berisi kerusakan yang perlu ditangani.`, where: 'Validasi AI dan tinjauan Admin' },
+  { n: '04', problem: 'Tidak bisa ditelusuri', title: 'Setiap keputusan tercatat.', text: 'Pemerintah menyetujui penanganan dengan tanda tangan digital, dan setiap tindakan petugas masuk ke log audit.', where: 'Tanda tangan digital dan log audit' },
+]
+
+/** Mengapa kami: tiap baris memasangkan masalah bernomor dengan jawabannya di aplikasi. */
+function WhyUs() {
+  return (
+    <section id="solusi" tabIndex={-1} aria-labelledby="solusi-title" className="scroll-mt-4 bg-canvas px-3 pt-16 outline-none sm:px-5 sm:pt-20">
+      <div className="mx-auto max-w-6xl rounded-sheet bg-panel px-6 py-14 text-white sm:px-10 sm:py-20 lg:px-14">
+        <div className="max-w-3xl">
+          <p className="text-sm font-bold text-brand-2">Mengapa Lapor Infrastruktur</p>
+          <h2 id="solusi-title" className="mt-3 text-[28px] font-bold leading-tight tracking-tight sm:text-4xl">Empat masalah tadi, dan cara kami menanganinya.</h2>
+        </div>
+        <ol className="mt-10 border-t border-panel-line sm:mt-14">
+          {ANSWERS.map(a => (
+            <motion.li key={a.n} initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.5 }} className="grid gap-3 border-b border-panel-line py-7 transition-colors hover:bg-white/[.03] sm:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] sm:gap-8 sm:py-9">
+              <p className="flex items-baseline gap-3 text-panel-muted"><span className="text-sm font-bold tabular-nums text-brand-2">{a.n}</span><span className="text-[15px] line-through decoration-panel-muted/60">{a.problem}</span></p>
+              <div>
+                <h3 className="text-xl font-bold tracking-tight sm:text-2xl">{a.title}</h3>
+                <p className="mt-2 max-w-xl text-[15px] leading-7 text-panel-muted">{a.text}</p>
+                <p className="mt-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white">{a.where}</p>
+              </div>
+            </motion.li>
+          ))}
+        </ol>
+      </div>
     </section>
   )
 }
@@ -187,8 +289,8 @@ function Flow() {
   return (
     <section id="alur" tabIndex={-1} aria-labelledby="alur-title" className="mx-auto max-w-6xl scroll-mt-4 px-5 pb-10 pt-20 outline-none sm:px-8 sm:pt-28">
       <div className="max-w-2xl">
-        <h2 id="alur-title" className="text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-4xl">Enam tahap, satu riwayat yang urut.</h2>
-        <p className="mt-4 text-[15px] leading-7 text-muted sm:text-base">Status laporan hanya bisa berpindah lewat satu jalur di sistem, sehingga tidak ada tahap yang terlewat diam-diam. Gulir untuk mengikuti satu laporan dari awal sampai akhir.</p>
+        <h2 id="alur-title" className="text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-4xl">Cara kerjanya: enam tahap, satu riwayat.</h2>
+        <p className="mt-4 text-[15px] leading-7 text-muted sm:text-base">Begini perjalanan satu laporan setelah Anda kirim. Status hanya bisa berpindah lewat satu jalur di sistem, jadi tidak ada tahap yang terlewat diam-diam.</p>
       </div>
       <div className="mt-12 grid gap-10 lg:mt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
         <div className="hidden lg:block"><div className="sticky top-[18vh]"><TicketCard active={active} /></div></div>
@@ -322,6 +424,9 @@ export default function Landing() {
         <div className="bg-white"><Header /></div>
         <main>
           <Hero />
+          <Problem />
+          <About />
+          <WhyUs />
           <Flow />
           <Roles />
           <Closing />
