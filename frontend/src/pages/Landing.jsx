@@ -31,7 +31,7 @@ const SECTIONS = [
 const Wordmark = ({ light }) => (
   <Link to="/" className={`flex min-h-11 items-center gap-2.5 rounded-ctl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${light ? 'text-white' : 'text-ink'}`}>
     <span className="flex h-9 w-9 items-center justify-center rounded-ctl bg-brand text-white" aria-hidden="true"><Construction size={18} /></span>
-    <span className="whitespace-nowrap text-[15px] font-bold tracking-tight sm:text-[17px]">Lapor Infrastruktur</span>
+    <span className="whitespace-nowrap text-[15px] font-bold tracking-tight sm:text-[17px]">Benahi</span>
   </Link>
 )
 
@@ -174,7 +174,7 @@ function Problem() {
   )
 }
 
-const ABOUT = 'Lapor Infrastruktur adalah tempat warga melaporkan kerusakan fasilitas umum dan mengikuti penanganannya sampai selesai. Admin memeriksa setiap laporan, Pemerintah menyetujui dan menjadwalkan perbaikan, dan semua langkah itu tercatat dalam satu riwayat yang bisa dibaca pelapor.'
+const ABOUT = 'Benahi adalah tempat warga melaporkan kerusakan fasilitas umum dan mengikuti penanganannya sampai selesai. Admin memeriksa setiap laporan, Pemerintah menyetujui dan menjadwalkan perbaikan, dan semua langkah itu tercatat dalam satu riwayat yang bisa dibaca pelapor.'
 
 function RevealWord({ word, progress, range }) {
   const opacity = useTransform(progress, range, [0.18, 1])
@@ -218,7 +218,7 @@ function WhyUs() {
     <section id="solusi" tabIndex={-1} aria-labelledby="solusi-title" className="scroll-mt-4 bg-canvas px-3 pt-16 outline-none sm:px-5 sm:pt-20">
       <div className="mx-auto max-w-6xl rounded-sheet bg-panel px-6 py-14 text-white sm:px-10 sm:py-20 lg:px-14">
         <div className="max-w-3xl">
-          <p className="text-sm font-bold text-brand-2">Mengapa Lapor Infrastruktur</p>
+          <p className="text-sm font-bold text-brand-2">Mengapa Benahi</p>
           <h2 id="solusi-title" className="mt-3 text-[28px] font-bold leading-tight tracking-tight sm:text-4xl">Empat masalah tadi, dan cara kami menanganinya.</h2>
         </div>
         <ol className="mt-10 border-t border-panel-line sm:mt-14">
@@ -406,18 +406,18 @@ function Footer() {
           </div>
         </div>
         <div className="mt-12 flex flex-col gap-1 border-t border-panel-line py-5 text-[13px] text-panel-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>Lapor Infrastruktur, pelayanan publik digital.</p>
+          <p>Benahi, layanan pelaporan kerusakan fasilitas umum.</p>
           <p>Foto oleh fotografer di <a href="https://unsplash.com/license" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-white underline-offset-4 hover:underline focus:outline-none focus-visible:underline">Unsplash</a></p>
         </div>
       </div>
-      <p aria-hidden="true" className="-mb-[0.22em] select-none whitespace-nowrap px-4 text-center text-[min(8.6vw,7.5rem)] font-bold leading-none tracking-tighter text-panel-line">Lapor Infrastruktur</p>
+      <p aria-hidden="true" className="-mb-[0.22em] select-none whitespace-nowrap px-4 text-center text-[min(30vw,20rem)] font-bold leading-none tracking-tighter text-panel-line">Benahi</p>
       <div className="h-20 sm:h-24" aria-hidden="true" />
     </footer>
   )
 }
 
 export default function Landing() {
-  useEffect(() => { document.title = 'Lapor Infrastruktur | Laporkan kerusakan fasilitas umum' }, [])
+  useEffect(() => { document.title = 'Benahi | Laporkan kerusakan fasilitas umum, pantau sampai dibenahi' }, [])
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen overflow-x-clip bg-canvas">
