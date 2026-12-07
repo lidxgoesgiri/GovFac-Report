@@ -30,3 +30,15 @@
 .anim-sheet { animation: sheet .2s ease-out; }
 .anim-rise { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; transform-origin: bottom; }
 @media (prefers-reduced-motion: reduce) { .anim-pop, .anim-fade, .anim-sheet, .anim-rise { animation: none; } }
+/* Halaman depan: lompatan tautan jangkar dibuat halus, kecuali pengguna meminta gerak dikurangi. */
+@media (prefers-reduced-motion: no-preference) { html:has(#alur) { scroll-behavior: smooth; } }
+/* Mosaik foto di hero halaman depan: kolom bergulir tanpa putus (isi kolom digandakan, geser 50%). */
+@keyframes mosaic-up { to { transform: translateY(-50%); } }
+@keyframes mosaic-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+.mosaic-col { animation: 50s linear infinite; will-change: transform; }
+.mosaic-up { animation-name: mosaic-up; }
+.mosaic-down { animation-name: mosaic-down; }
+.mosaic-mask:hover .mosaic-col { animation-play-state: paused; }
+.mosaic-mask { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent); }
+@media (min-width: 1024px) { .mosaic-mask { -webkit-mask-image: linear-gradient(to right, transparent, #000 14%), linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 14%), linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent); mask-composite: intersect; } }
+@media (prefers-reduced-motion: reduce) { .mosaic-col { animation: none; } }

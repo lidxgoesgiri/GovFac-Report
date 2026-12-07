@@ -8,6 +8,7 @@ import ReportDetail from './pages/ReportDetail'
 import { AdminDashboard, AdminReports, AdminHistory } from './pages/AdminPages'
 import { GovDashboard, GovVerified, Schedules, AuditLog } from './pages/GovPages'
 import { CallFeed, CallDetail, CallActionItems } from './pages/CallPages'
+import Landing from './pages/Landing'
 import { HOME } from './constants'
 import { FEATURES } from './services'
 
@@ -39,6 +40,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Public />}>
+        <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<Forgot />} />
@@ -79,7 +81,7 @@ export default function App() {
         <Route path=":id" element={<CallDetail />} />
       </Route>
 
-      <Route path="*" element={<Navigate to={user ? HOME[user.role] : '/login'} replace />} />
+      <Route path="*" element={<Navigate to={user ? HOME[user.role] : '/'} replace />} />
     </Routes>
   )
 }
