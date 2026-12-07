@@ -269,6 +269,51 @@ function Closing() {
   )
 }
 
+const FOOT_LINK = 'inline-flex min-h-11 items-center text-[15px] text-panel-muted transition hover:text-white focus:outline-none focus-visible:text-white focus-visible:underline'
+
+/** Footer gelap: tautan hanya ke bagian dan halaman yang benar-benar ada, motif enam tahap diulang, nama layanan dibuat besar sebagai penutup. */
+function Footer() {
+  return (
+    <footer className="overflow-hidden rounded-t-sheet bg-panel text-white">
+      <div className="mx-auto max-w-6xl px-5 pt-14 sm:px-8 sm:pt-16">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div>
+            <Wordmark light />
+            <p className="mt-4 max-w-sm text-[15px] leading-7 text-panel-muted">Layanan pelaporan kerusakan infrastruktur publik. Warga melapor, Admin meninjau, Pemerintah menjadwalkan perbaikan.</p>
+            <Link to="/register" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-brand-2 px-5 text-sm font-semibold text-panel transition hover:bg-[#93D0AD] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-2 focus-visible:ring-offset-2 focus-visible:ring-offset-panel">Buat akun warga</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-[1fr_1fr_1.4fr]">
+            <nav aria-label="Bagian halaman (footer)">
+              <p className="text-[13px] font-semibold text-white">Di halaman ini</p>
+              <ul className="mt-2">{SECTIONS.map(s => <li key={s.id}><a href={`#${s.id}`} className={FOOT_LINK}>{s.title}</a></li>)}</ul>
+            </nav>
+            <nav aria-label="Akun">
+              <p className="text-[13px] font-semibold text-white">Akun</p>
+              <ul className="mt-2">
+                <li><Link to="/login" className={FOOT_LINK}>Masuk</Link></li>
+                <li><Link to="/register" className={FOOT_LINK}>Daftar</Link></li>
+                <li><Link to="/forgot-password" className={FOOT_LINK}>Lupa kata sandi</Link></li>
+              </ul>
+            </nav>
+            <div className="col-span-2 sm:col-span-1">
+              <p className="text-[13px] font-semibold text-white">Tahap setiap laporan</p>
+              <ol className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px]">
+                {PIPELINE.map((s, i) => <li key={s} className={`flex items-center gap-2 ${i === PIPELINE.length - 1 ? 'font-semibold text-brand-2' : 'text-panel-muted'}`}>{STATUS_LABEL[s]}{i < PIPELINE.length - 1 && <span className="h-1 w-1 rounded-full bg-panel-line" aria-hidden="true" />}</li>)}
+              </ol>
+            </div>
+          </div>
+        </div>
+        <div className="mt-12 flex flex-col gap-1 border-t border-panel-line py-5 text-[13px] text-panel-muted sm:flex-row sm:items-center sm:justify-between">
+          <p>Lapor Infrastruktur, pelayanan publik digital.</p>
+          <p>Foto oleh fotografer di <a href="https://unsplash.com/license" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-white underline-offset-4 hover:underline focus:outline-none focus-visible:underline">Unsplash</a></p>
+        </div>
+      </div>
+      <p aria-hidden="true" className="-mb-[0.22em] select-none whitespace-nowrap px-4 text-center text-[min(8.6vw,7.5rem)] font-bold leading-none tracking-tighter text-panel-line">Lapor Infrastruktur</p>
+      <div className="h-20 sm:h-24" aria-hidden="true" />
+    </footer>
+  )
+}
+
 export default function Landing() {
   useEffect(() => { document.title = 'Lapor Infrastruktur | Laporkan kerusakan fasilitas umum' }, [])
   return (
@@ -281,10 +326,7 @@ export default function Landing() {
           <Roles />
           <Closing />
         </main>
-        <footer className="mx-auto flex max-w-6xl flex-col gap-2 px-5 pb-28 pt-2 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p><span className="font-semibold text-ink">Lapor Infrastruktur</span>, layanan pelaporan kerusakan infrastruktur publik.</p>
-          <p className="flex flex-wrap gap-x-4"><a href="https://unsplash.com/license" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center hover:text-ink focus:outline-none focus-visible:underline">Foto: Unsplash</a><Link to="/login" className="inline-flex min-h-11 items-center hover:text-ink focus:outline-none focus-visible:underline">Masuk</Link><Link to="/register" className="inline-flex min-h-11 items-center hover:text-ink focus:outline-none focus-visible:underline">Daftar</Link></p>
-        </footer>
+        <Footer />
         <ScrollIsland topics={SECTIONS} />
       </div>
     </MotionConfig>
