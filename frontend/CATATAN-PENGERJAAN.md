@@ -119,11 +119,11 @@ Wajib dipatuhi:
 ## 6. Yang belum
 
 ### Frontend (bisa dikerjakan langsung)
-- [ ] Saringan **status** di feed Komunitas (PBI-12; backend sudah mendukung `status`).
-- [ ] **Memecah bundle** (lazy load halaman Admin, Pemerintah, transkrip) untuk menghilangkan peringatan > 500 KB.
-- [ ] Ringkas tiga saringan di HP menjadi satu tombol "Saring".
-- [ ] Foto demo "Lampu jalan padam" memakai foto lampu menyala; ganti bila ada foto yang lebih cocok.
-- [ ] Laporan baru di mode demo belum diberi tingkat urgensi.
+- [x] Saringan **status** di feed Komunitas (PBI-12; backend sudah mendukung `status`).
+- [x] **Memecah bundle** (lazy load halaman Admin, Pemerintah, transkrip, dan halaman lain) untuk menghilangkan peringatan > 500 KB.
+- [x] Ringkas tiga saringan di HP menjadi satu tombol "Saring".
+- [x] Foto demo "Lampu jalan padam" memakai foto lampu menyala; diganti ke foto lampu jalan rusak.
+- [x] Laporan baru di mode demo belum diberi tingkat urgensi (sekarang mengikuti aturan `RuleBasedAiValidator`).
 - [ ] Judul dan deskripsi PR #42 perlu diperbarui (sekarang mencakup dashboard, komunitas, API, dan mode gelap), atau dipecah jadi PR baru.
 
 ### Perlu izin pemilik dulu

@@ -43,6 +43,7 @@ export const CRITICALITY_STYLE = {
 // PBI-8: hanya laporan ditolak yang bisa diedit. PBI-9: batal selama pemerintah belum menyetujui.
 export const EDITABLE = ['rejected']
 export const CANCELLABLE = ['ai_validation', 'admin_review', 'approved', 'forwarded']
+export const FEED_STATUSES = ['admin_review', 'approved', 'forwarded', 'gov_approved', 'scheduled']
 export const GOV_STATUSES = ['forwarded', 'gov_approved', 'scheduled']
 
 // Batas formulir laporan, sama dengan StoreReportRequest di backend.

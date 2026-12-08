@@ -1,6 +1,7 @@
 // Data dummy di memori. Dipakai untuk (a) mode demo penuh (VITE_USE_MOCK=true) dan
 // (b) fitur yang endpoint backend-nya belum ada. Bentuk datanya sama dengan ./api.js,
 // dan nilai status mengikuti enum backend (lihat constants.js).
+import { FEED_STATUSES } from '../constants'
 
 const wait = (v, ms = 400) => new Promise(r => setTimeout(() => r(structuredClone(v)), ms))
 const fail = (m, status) => new Promise((_, j) => setTimeout(() => j(Object.assign(new Error(m), { status, fields: {} })), 300))
@@ -23,7 +24,7 @@ const seed = (id, title, tag, location, status, userId, author, likes, x = {}) =
 const unsplash = (...ids) => ids.map((id, i) => ({ id: `demo-${id}-${i}`, url: `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1080&q=70` }))
 const reports = [
   seed(1, 'Jalan berlubang di Jl. Raya Darmo', 'jalan_rusak', 'Jl. Raya Darmo, Surabaya', 'admin_review', 1, 'Budi Santoso', [2], { criticality: 'high', photos: unsplash('1635068741358-ab1b9813623f', '1767326387947-76a57780e998') }),
-  seed(2, 'Lampu jalan padam di Jl. Ngagel', 'penerangan_jalan', 'Jl. Ngagel, Surabaya', 'approved', 1, 'Budi Santoso', [], { criticality: 'medium', photos: unsplash('1566276423184-a8c13d2a88a1') }),
+  seed(2, 'Lampu jalan padam di Jl. Ngagel', 'penerangan_jalan', 'Jl. Ngagel, Surabaya', 'approved', 1, 'Budi Santoso', [], { criticality: 'medium', photos: unsplash('1776612649346-c72a8de37463') }),
   seed(3, 'Drainase tersumbat di Perum Wiyung', 'drainase', 'Wiyung, Surabaya', 'forwarded', 9, 'Siti Aminah', [1, 2, 3], { criticality: 'high', photos: unsplash('1560782205-4dd83ceb0270') }),
   seed(4, 'Trotoar retak di Taman Bungkul', 'fasilitas_umum', 'Taman Bungkul, Surabaya', 'gov_approved', 9, 'Siti Aminah', [1], { criticality: 'low', photos: unsplash('1768056088977-be5e941500e1', '1767326387947-76a57780e998') }),
   seed(5, 'Aspal amblas di Jl. Rungkut', 'jalan_rusak', 'Rungkut, Surabaya', 'scheduled', 1, 'Budi Santoso', [1, 3, 9], { criticality: 'high', photos: unsplash('1635068741358-ab1b9813623f', '1670962760739-c018027f745c', '1503708928676-1cb796a0891e'), schedule: { date: today(7), endDate: today(14), executor: 'Dinas PU Bina Marga', note: 'Penambalan dan pengaspalan ulang.', createdAt: new Date(Date.now() - 3 * 864e5).toISOString(), changes: [{ oldDate: today(4), oldEndDate: today(11), newDate: today(7), newEndDate: today(14), reason: 'Menunggu material aspal tiba.', actor: 'Dinas PU', at: now() }] } }),
@@ -84,20 +85,32 @@ const stats = rs => {
 export const getStats = () => stats(reports)
 export const getMyStats = user => stats(reports.filter(r => r.userId === user.id))
 
-// Validasi AI: SIMULASI. Di backend ini PBI-6 (belum dikerjakan); laporan asli berhenti di ai_validation.
+// Validasi AI (demo): menyamakan aturan RuleBasedAiValidator di backend.
+const HIGH_CRITICALITY_WORDS = ['bahaya', 'roboh', 'ambruk', 'runtuh', 'longsor', 'banjir', 'tumbang', 'korsleting', 'kecelakaan', 'korban']
+const LOW_CRITICALITY_WORDS = ['kotor', 'coretan', 'vandal', 'pudar', 'kusam']
+const detectCriticality = d => {
+  const text = [d.title, d.description, ...(d.tags || [])].join(' ').toLowerCase()
+  if (HIGH_CRITICALITY_WORDS.some(w => text.includes(w))) return 'high'
+  if (LOW_CRITICALITY_WORDS.some(w => text.includes(w))) return 'low'
+  return 'medium'
+}
 const validateAI = d => (d.description.trim().length < 20 ? 'Deskripsi terlalu singkat. Jelaskan kerusakan minimal 20 karakter.' : null)
 const aiResult = d => {
   const reason = validateAI(d)
-  return { status: reason ? 'rejected' : 'admin_review', note: reason ? `Ditolak validasi AI: ${reason}` : 'Lolos validasi AI. Menunggu ditinjau Admin.' }
+  return {
+    status: reason ? 'rejected' : 'admin_review',
+    criticality: detectCriticality(d),
+    note: reason ? `Ditolak validasi AI: ${reason}` : 'Lolos validasi AI. Menunggu ditinjau Admin.',
+  }
 }
 const toPhotos = files => files.map((f, i) => ({ id: `${Date.now()}-${i}`, url: URL.createObjectURL(f) }))
 
 export const createReport = (d, user) => {
-  const { status, note } = aiResult(d)
+  const { status, criticality, note } = aiResult(d)
   const id = reports.length + 1
   const r = {
     id, code: `GFR-DEMO-${String(id).padStart(4, '0')}`, title: d.title.trim(), description: d.description.trim(), tags: d.tags, photos: toPhotos(d.photos),
-    location: null, criticality: null, userId: user.id, author: user.name, date: now(), likes: [], likesCount: 0, schedule: null, signature: null, history: [h(status, note)], status,
+    location: null, criticality, userId: user.id, author: user.name, date: now(), likes: [], likesCount: 0, schedule: null, signature: null, history: [h(status, note)], status,
   }
   reports.push(r)
   return wait(r, 1200)
@@ -107,8 +120,8 @@ export const updateMyReport = (id, d) => {
   const r = reports.find(x => x.id === Number(id))
   if (!r) return fail('Laporan tidak ditemukan.', 404)
   if (r.status !== 'rejected') return fail(`Laporan berstatus ${r.status} tidak bisa diedit.`, 409)
-  const { status, note } = aiResult(d)
-  Object.assign(r, { title: d.title.trim(), description: d.description.trim(), tags: d.tags, status })
+  const { status, criticality, note } = aiResult(d)
+  Object.assign(r, { title: d.title.trim(), description: d.description.trim(), tags: d.tags, status, criticality })
   if (d.photos.length) r.photos = toPhotos(d.photos)
   r.history.push(h(status, `Laporan diedit. ${note}`))
   return wait(r, 1200)
@@ -140,12 +153,11 @@ export const toggleLike = (id, userId) => {
   return wait(r, 150)
 }
 
-// Bentuk sama dengan GET /feed: laporan publik saja, bisa dicari, disaring tag, dan diurutkan.
-const FEED_STATUSES = ['admin_review', 'approved', 'forwarded', 'gov_approved', 'scheduled']
-export const getFeed = ({ q, tag, criticality, sort = 'likes', page = 1, perPage = 20 } = {}, user) => {
+// Bentuk sama dengan GET /feed: laporan publik saja, bisa dicari, disaring status/tag/urgensi, dan diurutkan.
+export const getFeed = ({ q, status, tag, criticality, sort = 'likes', page = 1, perPage = 20 } = {}, user) => {
   const term = (q || '').toLowerCase()
   const list = reports
-    .filter(r => FEED_STATUSES.includes(r.status) && (!term || r.title.toLowerCase().includes(term)) && (!tag || r.tags.includes(tag)) && (!criticality || r.criticality === criticality))
+    .filter(r => FEED_STATUSES.includes(r.status) && (!term || r.title.toLowerCase().includes(term)) && (!status || r.status === status) && (!tag || r.tags.includes(tag)) && (!criticality || r.criticality === criticality))
     .map(r => ({ ...r, likesCount: r.likes.length, likedByMe: !!user && r.likes.includes(user.id) }))
     .sort((a, b) => (sort === 'likes' ? b.likesCount - a.likesCount || b.id - a.id : b.id - a.id))
   return wait(paginate(list, page, perPage), 300)

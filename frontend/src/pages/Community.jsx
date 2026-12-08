@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarCheck, ChevronLeft, ChevronRight, ImageOff, ThumbsUp } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, ChevronLeft, ChevronRight, ImageOff, Search, SlidersHorizontal, ThumbsUp, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, Async, Card, Empty, Filters, PageHeader, Pager, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime } from '../components/ui'
+import { useAsync, Async, Card, Empty, PageHeader, Pager, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime } from '../components/ui'
 import { getFeed, getReport, setLike, suggestTags } from '../services'
 import { ScheduleChanges } from './ReportDetail'
-import { CRITICALITY_LABEL, CRITICALITY_STYLE, PIPELINE, STATUS_LABEL } from '../constants'
+import { CRITICALITY_LABEL, CRITICALITY_STYLE, FEED_STATUSES, PIPELINE, STATUS_LABEL } from '../constants'
 
 // Feed Komunitas bergaya postingan: siapa yang melapor, foto, tombol dukung, lalu keterangan.
 // Urutan bawaan "Dukungan terbanyak", jadi laporan yang paling banyak didukung warga ada di atas.
@@ -86,29 +86,104 @@ function PostHeader({ report, mine, extra }) {
   )
 }
 
+const SELECT_CLS = 'min-h-11 w-full rounded-ctl border border-line bg-surface px-3 py-2.5 text-[15px] font-medium text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm'
+
 export function Community() {
   const { user } = useApp()
   const [q, setQ] = useState('')
   const [term, setTerm] = useState('')
+  const [status, setStatus] = useState('')
   const [tag, setTag] = useState('')
   const [level, setLevel] = useState('')
   const [sort, setSort] = useState('likes')
   const [page, setPage] = useState(1)
   const [tags, setTags] = useState([])
+  const [showFilters, setShowFilters] = useState(false)
   const support = useSupport()
   useEffect(() => { const t = setTimeout(() => { setTerm(q.trim()); setPage(1) }, 300); return () => clearTimeout(t) }, [q])
   useEffect(() => { suggestTags('').then(setTags).catch(() => {}) }, [])
-  const s = useAsync(() => getFeed({ q: term, tag, criticality: level, sort, page, perPage: 12 }, user), [term, tag, level, sort, page])
+  const s = useAsync(() => getFeed({ q: term, status, tag, criticality: level, sort, page, perPage: 12 }, user), [term, status, tag, level, sort, page])
   useEffect(() => { support.reset() }, [s.data]) // eslint-disable-line react-hooks/exhaustive-deps
-  const filtered = term || tag || level
+  const activeCount = [status, level, tag].filter(Boolean).length
+  const filtered = Boolean(term || activeCount)
+  const resetFilters = () => { setStatus(''); setLevel(''); setTag(''); setPage(1) }
+  const chips = [
+    status && { key: 'status', label: STATUS_LABEL[status] || status, clear: () => { setStatus(''); setPage(1) } },
+    level && { key: 'level', label: `Urgensi ${(CRITICALITY_LABEL[level] || level).toLowerCase()}`, clear: () => { setLevel(''); setPage(1) } },
+    tag && { key: 'tag', label: `#${tag}`, clear: () => { setTag(''); setPage(1) } },
+  ].filter(Boolean)
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader compact title={`Halo, ${user.name.split(' ')[0]}`} sub="Laporan dengan dukungan terbanyak tampil paling atas. Dukung laporan yang juga Anda alami." />
-      <Filters q={q} setQ={setQ} placeholder="Cari laporan warga...">
-        <select value={tag} onChange={e => { setTag(e.target.value); setPage(1) }} aria-label="Saring menurut tag" className="min-h-11 rounded-ctl border border-line bg-surface px-3 py-2.5 text-sm font-medium text-ink sm:w-40"><option value="">Semua tag</option>{tags.map(t => <option key={t} value={t}>#{t}</option>)}</select>
-        <select value={level} onChange={e => { setLevel(e.target.value); setPage(1) }} aria-label="Saring menurut tingkat urgensi" className="min-h-11 rounded-ctl border border-line bg-surface px-3 py-2.5 text-sm font-medium text-ink sm:w-40"><option value="">Semua urgensi</option>{['high', 'medium', 'low'].map(k => <option key={k} value={k}>Urgensi {CRITICALITY_LABEL[k].toLowerCase()}</option>)}</select>
-        <select value={sort} onChange={e => { setSort(e.target.value); setPage(1) }} aria-label="Urutkan" className="min-h-11 rounded-ctl border border-line bg-surface px-3 py-2.5 text-sm font-medium text-ink sm:w-48"><option value="likes">Dukungan terbanyak</option><option value="newest">Terbaru</option></select>
-      </Filters>
+      <div className="mb-4 space-y-2.5">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari laporan warga..." aria-label="Cari laporan warga" className="min-h-11 w-full rounded-ctl border border-line bg-surface py-2.5 pl-10 pr-3 text-[15px] text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm" />
+          </div>
+          <button type="button" onClick={() => setShowFilters(v => !v)} aria-expanded={showFilters} aria-controls="community-filters"
+            className={cx('inline-flex min-h-11 shrink-0 items-center gap-2 rounded-ctl border px-3.5 text-sm font-semibold transition sm:hidden', showFilters || activeCount ? 'border-brand bg-brand-50 text-brand' : 'border-line bg-surface text-ink')}>
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            <span>Saring</span>
+            {activeCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white tabular-nums">{activeCount}</span>}
+          </button>
+          <select value={sort} onChange={e => { setSort(e.target.value); setPage(1) }} aria-label="Urutkan" className={cx(SELECT_CLS, 'hidden sm:block sm:w-48')}>
+            <option value="likes">Dukungan terbanyak</option>
+            <option value="newest">Terbaru</option>
+          </select>
+        </div>
+
+        <div id="community-filters" className={cx(showFilters ? 'block' : 'hidden', 'rounded-card border border-line bg-surface p-3.5 shadow-card sm:block sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none')}>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-2">
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-muted sm:sr-only">Status</span>
+              <select value={status} onChange={e => { setStatus(e.target.value); setPage(1) }} aria-label="Saring menurut status" className={SELECT_CLS}>
+                <option value="">Semua status</option>
+                {FEED_STATUSES.map(k => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-muted sm:sr-only">Tingkat urgensi</span>
+              <select value={level} onChange={e => { setLevel(e.target.value); setPage(1) }} aria-label="Saring menurut tingkat urgensi" className={SELECT_CLS}>
+                <option value="">Semua urgensi</option>
+                {['high', 'medium', 'low'].map(k => <option key={k} value={k}>Urgensi {CRITICALITY_LABEL[k].toLowerCase()}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-muted sm:sr-only">Tag</span>
+              <select value={tag} onChange={e => { setTag(e.target.value); setPage(1) }} aria-label="Saring menurut tag" className={SELECT_CLS}>
+                <option value="">Semua tag</option>
+                {tags.map(t => <option key={t} value={t}>#{t}</option>)}
+              </select>
+            </label>
+            <label className="block sm:hidden">
+              <span className="mb-1 block text-xs font-semibold text-muted">Urutkan</span>
+              <select value={sort} onChange={e => { setSort(e.target.value); setPage(1) }} aria-label="Urutkan" className={SELECT_CLS}>
+                <option value="likes">Dukungan terbanyak</option>
+                <option value="newest">Terbaru</option>
+              </select>
+            </label>
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3 sm:hidden">
+            {activeCount > 0
+              ? <button type="button" onClick={resetFilters} className="min-h-9 text-xs font-semibold text-muted hover:text-ink">Atur ulang</button>
+              : <span className="text-xs text-muted">Pilih saringan laporan</span>}
+            <button type="button" onClick={() => setShowFilters(false)} className="min-h-9 rounded-full bg-brand px-4 text-xs font-semibold text-white">Selesai</button>
+          </div>
+        </div>
+
+        {chips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {chips.map(c => (
+              <button key={c.key} type="button" onClick={c.clear} className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand transition hover:bg-brand hover:text-white">
+                <span>{c.label}</span>
+                <X size={12} aria-hidden="true" />
+              </button>
+            ))}
+            {chips.length > 1 && <button type="button" onClick={resetFilters} className="min-h-8 px-2 text-xs font-medium text-muted hover:text-ink">Hapus semua</button>}
+          </div>
+        )}
+      </div>
       <Async state={s}>{({ items, meta }) => (
         !items.length
           ? <Empty text={filtered ? 'Tidak ada laporan yang cocok dengan pencarian atau saringan ini.' : 'Belum ada laporan publik. Laporan muncul di sini setelah lolos validasi AI.'} />
