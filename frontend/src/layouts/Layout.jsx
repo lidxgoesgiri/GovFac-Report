@@ -1,14 +1,15 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, Construction, X, ChevronRight, ArrowLeft, History, PhoneCall, ListChecks } from 'lucide-react'
+import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, X, ChevronRight, ArrowLeft, History, PhoneCall, ListChecks, Moon, Sun } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { getReports } from '../services'
-import { cx } from '../components/ui'
+import { getAdminQueue } from '../services'
+import { cx, BrandMark } from '../components/ui'
 import NotificationBell from '../components/NotificationBell'
 import { HOME, ROLE_LABEL } from '../constants'
 
 const NAV = {
-  user: [['/user/dashboard', 'Dashboard', LayoutDashboard], ['/user/reports/create', 'Buat laporan', FilePlus], ['/user/reports', 'Laporan saya', FileText], ['/user/community', 'Komunitas', Users]],
+  // Warga mendarat di Komunitas: feed laporan warga yang bisa didukung. Ringkasan pribadi dipindah ke urutan terakhir.
+  user: [['/user/community', 'Komunitas', Users], ['/user/reports/create', 'Buat laporan', FilePlus], ['/user/reports', 'Laporan saya', FileText], ['/user/dashboard', 'Ringkasan', LayoutDashboard]],
   admin: [['/admin/dashboard', 'Dashboard', LayoutDashboard], ['/admin/reports', 'Laporan masuk', Inbox], ['/admin/history', 'Riwayat keputusan', History]],
   government: [['/government/dashboard', 'Dashboard', LayoutDashboard], ['/government/verified-reports', 'Laporan terverifikasi', BadgeCheck], ['/government/schedules', 'Penjadwalan', CalendarClock], ['/government/audit-log', 'Audit log', ScrollText]],
 }
@@ -17,19 +18,38 @@ const CALL_NAV = [['/calls', 'Transkrip panggilan', PhoneCall], ['/calls/action-
 // Tab bawah di layar mobile, dengan label pendek. Menu lain (dan menu tambahan seperti transkrip
 // panggilan) yang tidak ada di sini otomatis tampil di lembar akun yang dibuka dari avatar.
 const TAB = {
-  user: { '/user/dashboard': 'Dashboard', '/user/reports/create': 'Buat', '/user/reports': 'Laporan', '/user/community': 'Komunitas' },
+  user: { '/user/community': 'Komunitas', '/user/reports/create': 'Buat', '/user/reports': 'Laporan', '/user/dashboard': 'Ringkasan' },
   admin: { '/admin/dashboard': 'Dashboard', '/admin/reports': 'Masuk', '/admin/history': 'Riwayat' },
   government: { '/government/dashboard': 'Dashboard', '/government/verified-reports': 'Terverifikasi', '/government/schedules': 'Jadwal' },
 }
 const initials = n => (n || '').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase()
 const Avatar = ({ name, cls = 'h-9 w-9' }) => <div className={cx('flex shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand', cls)}>{initials(name)}</div>
 // Menu yang cocok dengan path: sama persis, atau awalan terpanjang (detail /user/reports/5 masuk ke Laporan saya).
+// Mode gelap jadi bawaan dashboard; pilihan pengguna disimpan. Halaman depan dan login tetap terang,
+// jadi kelas .dark dilepas lagi saat keluar dari Layout.
+const THEME_KEY = 'benahi-theme'
+function useTheme() {
+  const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'dark')
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('dark', theme === 'dark')
+    localStorage.setItem(THEME_KEY, theme)
+    return () => root.classList.remove('dark')
+  }, [theme])
+  return [theme, () => setTheme(t => (t === 'dark' ? 'light' : 'dark'))]
+}
+function ThemeToggle({ theme, onToggle }) {
+  const dark = theme === 'dark'
+  return <button type="button" onClick={onToggle} aria-label={dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'} title={dark ? 'Mode terang' : 'Mode gelap'} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:bg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
+}
+
 const match = (list, pathname) => list.filter(([to]) => pathname === to || pathname.startsWith(to + '/')).sort((a, b) => b[0].length - a[0].length)[0]
 
 export default function Layout() {
   const { user, callOwner, signOut } = useApp()
   const [sheet, setSheet] = useState(false)
   const [pending, setPending] = useState(0)
+  const [theme, toggleTheme] = useTheme()
   const { pathname } = useLocation()
   const nav = useNavigate()
   const items = callOwner ? [...NAV[user.role], ...CALL_NAV] : NAV[user.role]
@@ -38,7 +58,7 @@ export default function Layout() {
 
   useEffect(() => {
     setSheet(false)
-    if (user.role === 'admin') getReports({ statuses: ['admin_review'] }).then(r => setPending(r.length)).catch(() => {})
+    if (user.role === 'admin') getAdminQueue({ perPage: 1 }).then(r => setPending(r.meta.total)).catch(() => {})
   }, [pathname, user.role])
   useEffect(() => {
     if (!sheet) return
@@ -63,10 +83,10 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-canvas lg:flex lg:gap-4 lg:p-4">
-      <aside className="sticky top-4 hidden h-[calc(100vh-2rem)] w-[252px] shrink-0 flex-col rounded-sheet bg-white shadow-card lg:flex print:hidden">
+      <aside className="sticky top-4 hidden h-[calc(100vh-2rem)] w-[252px] shrink-0 flex-col rounded-sheet bg-surface shadow-card lg:flex print:hidden">
         <div className="flex h-20 items-center gap-3 px-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white"><Construction size={19} /></div>
-          <p className="text-[15px] font-bold leading-tight tracking-tight text-ink">Lapor<br />Infrastruktur</p>
+          <BrandMark className="h-10 w-10" />
+          <p className="text-lg font-bold tracking-tight text-ink">Benahi</p>
         </div>
         <p className="px-6 pt-2 text-xs font-medium text-muted">Menu</p>
         <nav className="flex-1 space-y-1 px-3 py-2" aria-label="Navigasi utama">
@@ -79,22 +99,23 @@ export default function Layout() {
         </nav>
         <div className="m-3 rounded-card bg-subtle p-3">
           <div className="flex items-center gap-3 px-1 py-1"><Avatar name={user.name} /><div className="min-w-0"><p className="truncate text-[13px] font-semibold text-ink">{user.name}</p><p className="text-xs text-muted">{ROLE_LABEL[user.role]}</p></div></div>
-          <button onClick={out} className="mt-2 flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-[13px] font-semibold text-muted transition hover:bg-white hover:text-danger"><LogOut size={16} />Keluar</button>
+          <button onClick={out} className="mt-2 flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-[13px] font-semibold text-muted transition hover:bg-surface hover:text-danger"><LogOut size={16} />Keluar</button>
         </div>
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 bg-canvas/85 px-4 backdrop-blur sm:px-6 lg:top-4 lg:h-[72px] lg:rounded-sheet lg:bg-white lg:px-6 lg:shadow-card print:hidden">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 bg-canvas/85 px-4 backdrop-blur sm:px-6 lg:top-4 lg:h-[72px] lg:rounded-sheet lg:bg-surface lg:px-6 lg:shadow-card print:hidden">
           <div className="flex min-w-0 items-center gap-3 lg:hidden">
             {cur
-              ? <Link to={HOME[user.role]} aria-label="Ke dashboard" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white"><Construction size={18} /></Link>
-              : <button onClick={back} aria-label="Kembali" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink"><ArrowLeft size={18} /></button>}
+              ? <Link to={HOME[user.role]} aria-label="Ke dashboard" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"><BrandMark className="h-10 w-10" /></Link>
+              : <button onClick={back} aria-label="Kembali" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"><ArrowLeft size={18} /></button>}
             <p className="truncate text-[17px] font-semibold text-ink">{title}</p>
           </div>
           <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-sm lg:flex">
             {crumb.map((c, i) => <Fragment key={c}>{i > 0 && <ChevronRight size={14} className="shrink-0 text-muted" />}<span className={cx('truncate', i === crumb.length - 1 ? 'font-semibold text-ink' : 'text-muted')}>{c}</span></Fragment>)}
           </nav>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
             <NotificationBell />
             <button onClick={() => setSheet(true)} aria-label="Akun dan menu lainnya" aria-haspopup="dialog" className="rounded-full lg:hidden"><Avatar name={user.name} cls="h-11 w-11" /></button>
             <div className="hidden items-center gap-3 lg:flex"><Avatar name={user.name} cls="h-10 w-10" /><div className="leading-tight"><p className="text-sm font-semibold text-ink">{user.name}</p><p className="text-xs text-muted">{user.email || ROLE_LABEL[user.role]}</p></div></div>
@@ -103,7 +124,7 @@ export default function Layout() {
         <main className="mx-auto w-full max-w-[1200px] p-4 pb-28 sm:p-6 sm:pb-28 lg:px-2 lg:pb-8 lg:pt-7"><Outlet /></main>
       </div>
 
-      <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 rounded-t-sheet bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(18_26_22/.06)] lg:hidden print:hidden">
+      <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 rounded-t-sheet bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(18_26_22/.06)] lg:hidden print:hidden">
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(([to, , Icon]) => {
             const on = to === activeTab
@@ -122,8 +143,8 @@ export default function Layout() {
       </nav>
 
       {sheet && (
-        <div className="anim-fade fixed inset-0 z-50 flex items-end bg-ink/50 lg:hidden" onClick={() => setSheet(false)}>
-          <div role="dialog" aria-modal="true" aria-label="Akun" className="anim-sheet w-full rounded-t-sheet bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-pop" onClick={e => e.stopPropagation()}>
+        <div className="anim-fade fixed inset-0 z-50 flex items-end bg-black/55 lg:hidden" onClick={() => setSheet(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Akun" className="anim-sheet w-full rounded-t-sheet bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-pop" onClick={e => e.stopPropagation()}>
             <div className="mb-3 flex items-center gap-3 px-1">
               <Avatar name={user.name} cls="h-11 w-11" />
               <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold text-ink">{user.name}</p><p className="text-[13px] text-muted">{user.email ? `${ROLE_LABEL[user.role]} · ${user.email}` : ROLE_LABEL[user.role]}</p></div>

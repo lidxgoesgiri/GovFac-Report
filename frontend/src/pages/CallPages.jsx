@@ -23,7 +23,7 @@ const fmtOffset = ms => fmtDuration(Math.floor(ms / 1000))
 
 const CallStatusBadge = ({ status }) => <span className={cx('inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold', CALL_STATUS_STYLE[status] || CALL_STATUS_STYLE.pending)}>{CALL_STATUS_LABEL[status] || status}</span>
 const Tags = ({ tags }) => tags.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{tags.map(t => <span key={t} className="rounded-md bg-canvas px-1.5 py-0.5 text-xs text-muted">{TAG_LABEL[t] || t}</span>)}</div>
-const SELECT = 'rounded-ctl border border-line bg-white px-3 py-2.5 text-[13px] font-medium text-ink'
+const SELECT = 'rounded-ctl border border-line bg-surface px-3 py-2.5 text-[13px] font-medium text-ink'
 
 export function CallFeed() {
   const [filters, setFilters] = useState({ q: '', tag: '', status: '', page: 1 })
@@ -34,11 +34,11 @@ export function CallFeed() {
   return (
     <>
       <PageHeader title="Transkrip panggilan" sub="Rekaman telepon dari folder Drive, ditranskripsi dan diringkas oleh Gemini." />
-      <form onSubmit={e => { e.preventDefault(); apply({ q: keyword.trim() }) }} className="mb-4 flex flex-col gap-2.5 rounded-card bg-white p-3 shadow-card sm:flex-row">
+      <form onSubmit={e => { e.preventDefault(); apply({ q: keyword.trim() }) }} className="mb-4 flex flex-col gap-2.5 rounded-card bg-surface p-3 shadow-card sm:flex-row">
         <label className="relative flex-1">
           <span className="sr-only">Cari kata di semua transkrip</span>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input type="search" value={keyword} onChange={e => setKeyword(e.target.value)} maxLength={100} placeholder="Cari kata di semua transkrip" className="w-full rounded-ctl border border-line bg-white py-2.5 pl-10 pr-3 text-[13px] outline-none focus:border-brand focus:ring-3 focus:ring-brand/15" />
+          <input type="search" value={keyword} onChange={e => setKeyword(e.target.value)} maxLength={100} placeholder="Cari kata di semua transkrip" className="w-full rounded-ctl border border-line bg-surface py-2.5 pl-10 pr-3 text-[13px] outline-none focus:border-brand focus:ring-3 focus:ring-brand/15" />
         </label>
         <select aria-label="Kategori" value={filters.tag} onChange={e => apply({ tag: e.target.value })} className={SELECT}>
           <option value="">Semua kategori</option>
@@ -51,7 +51,7 @@ export function CallFeed() {
         <Button type="submit">Cari</Button>
       </form>
       <Async state={s}>{({ items, meta }) => items.length === 0 ? <Empty text="Belum ada panggilan yang cocok." /> : <>
-        <ul className="overflow-hidden rounded-card bg-white shadow-card">
+        <ul className="overflow-hidden rounded-card bg-surface shadow-card">
           {items.map((c, i) => <li key={c.id} className={cx(i > 0 && 'border-t border-line')}>
             <Link to={`/calls/${c.id}`} className="group block px-4 py-3.5 transition hover:bg-brand-50/60 sm:px-5">
               <div className="flex flex-wrap items-center gap-2">
@@ -151,7 +151,7 @@ export function CallDetail() {
               <ol className="space-y-2">
                 {call.segments.map(seg => <li key={seg.id} className={cx('flex', seg.mine ? 'justify-end' : 'justify-start')}>
                   <button type="button" onClick={() => playFrom(seg.startMs)} disabled={!call.audioAvailable} title={call.audioAvailable ? 'Putar dari sini' : undefined}
-                    className={cx('max-w-[85%] rounded-2xl px-3.5 py-2 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-default', seg.mine ? 'bg-brand text-white enabled:hover:bg-brand-hover' : 'border border-line bg-white text-ink enabled:hover:bg-canvas')}>
+                    className={cx('max-w-[85%] rounded-2xl px-3.5 py-2 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-default', seg.mine ? 'bg-brand text-white enabled:hover:bg-brand-hover' : 'border border-line bg-surface text-ink enabled:hover:bg-canvas')}>
                     <span className="block text-xs opacity-75">{seg.mine ? 'Saya' : 'Lawan'} · {fmtOffset(seg.startMs)}</span>
                     {seg.text}
                   </button>
@@ -218,7 +218,7 @@ export function CallActionItems() {
       <Async state={s}>{items => {
         const open = items.filter(i => !doneIds.includes(i.id))
         if (!open.length) return <Empty text="Semua tugas sudah selesai." />
-        return <ul className="overflow-hidden rounded-card bg-white shadow-card">
+        return <ul className="overflow-hidden rounded-card bg-surface shadow-card">
           {open.map((item, i) => <li key={item.id} className={cx('flex items-start gap-3 px-4 py-3.5 sm:px-5', i > 0 && 'border-t border-line')}>
             <input type="checkbox" onChange={() => complete(item)} aria-label={`Tandai selesai: ${item.description}`} className="mt-0.5 h-4 w-4 accent-brand" />
             <div className="min-w-0">

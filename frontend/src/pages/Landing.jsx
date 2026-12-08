@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion, MotionConfig, useScroll, useSpring, useTransform } from 'motion/react'
-import { Construction, Check, Users, ClipboardCheck, Landmark, Pause, Play, Route } from 'lucide-react'
-import { STATUS_ICON } from '../components/ui'
+import { Check, Users, ClipboardCheck, Landmark, Pause, Play, Route } from 'lucide-react'
+import { STATUS_ICON, BrandMark } from '../components/ui'
 import { ScrollIsland, SplitAccordion, ShimmerLink } from '../components/landing/watermelon'
 import { PIPELINE, STATUS_LABEL, STATUS_STYLE, STEP_INFO, REASON_LABEL, REPORT_LIMITS, ROLE_LABEL } from '../constants'
 
@@ -30,7 +30,7 @@ const SECTIONS = [
 
 const Wordmark = ({ light }) => (
   <Link to="/" className={`flex min-h-11 items-center gap-2.5 rounded-ctl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${light ? 'text-white' : 'text-ink'}`}>
-    <span className="flex h-9 w-9 items-center justify-center rounded-ctl bg-brand text-white" aria-hidden="true"><Construction size={18} /></span>
+    <BrandMark className="h-9 w-9" />
     <span className="whitespace-nowrap text-[15px] font-bold tracking-tight sm:text-[17px]">Benahi</span>
   </Link>
 )

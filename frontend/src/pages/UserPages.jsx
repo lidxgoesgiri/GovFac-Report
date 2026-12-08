@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FilePlus, Clock, ShieldCheck, CalendarCheck, ThumbsUp, ImageOff, X, ImagePlus, UploadCloud } from 'lucide-react'
+import { FilePlus, Clock, ShieldCheck, CalendarCheck, X, ImagePlus, UploadCloud } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, Async, ArrowLink, Button, Card, Empty, Field, Filters, Modal, PageHeader, Pager, ReportList, StatCard, StatusBadge, StatusGauge } from '../components/ui'
-import { createReport, getMyReports, getMyStats, getReport, getReports, suggestTags, toggleLike, updateMyReport } from '../services'
+import { useAsync, Async, ArrowLink, Button, Card, Empty, Field, Filters, Modal, PageHeader, Pager, ReportList, StatCard, StatusGauge } from '../components/ui'
+import { createReport, getMyReports, getMyStats, getReport, suggestTags, updateMyReport } from '../services'
 import { EDITABLE, REPORT_LIMITS as LIMIT } from '../constants'
 
 export function UserDashboard() {
@@ -105,7 +105,7 @@ function PhotoInput({ value, onChange, error, required }) {
     <div className="text-[13px]">
       <span className="mb-1.5 block font-semibold text-ink">Foto bukti (1–{LIMIT.photos} foto){required && <span className="ml-0.5 text-rose-600" aria-hidden="true">*</span>}</span>
       {!value.length ? (
-        <button type="button" onClick={() => input.current.click()} className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-ctl border border-dashed bg-white px-4 py-7 text-center transition hover:border-brand hover:bg-brand-50/40 ${error ? 'border-danger' : 'border-slate-400'}`}>
+        <button type="button" onClick={() => input.current.click()} className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-ctl border border-dashed bg-surface px-4 py-7 text-center transition hover:border-brand hover:bg-brand-50/40 ${error ? 'border-danger' : 'border-slate-400'}`}>
           <UploadCloud size={28} className="text-brand" />
           <span className="text-sm font-semibold text-ink">Ketuk untuk unggah foto</span>
           <span className="text-[13px] text-muted">JPEG atau PNG, maksimal 5 MB per foto</span>
@@ -114,7 +114,7 @@ function PhotoInput({ value, onChange, error, required }) {
         {previews.map((u, i) => (
           <div key={u} className="relative aspect-square overflow-hidden rounded-ctl border border-line">
             <img src={u} alt={`Pratinjau foto ${i + 1}`} className="h-full w-full object-cover" />
-            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`Hapus foto ${i + 1}`} className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-ink/70 text-white hover:bg-ink"><X size={13} /></button>
+            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`Hapus foto ${i + 1}`} className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"><X size={13} /></button>
           </div>
         ))}
         {value.length < LIMIT.photos && (
@@ -152,7 +152,7 @@ export function ReportForm() {
   }, [load.data])
 
   if (id && !load.data) return <Async state={load}>{() => null}</Async>
-  if (id && !EDITABLE.includes(load.data.status)) return <Empty text="Laporan ini sudah diproses dan tidak bisa diedit lagi." />
+  if (id && !EDITABLE.includes(load.data.status)) return <Empty text="Hanya laporan yang ditolak yang bisa diedit. Laporan ini sudah atau sedang diproses." />
 
   const set = k => e => setF({ ...f, [k]: e.target.value })
   const submit = async e => {
@@ -221,42 +221,5 @@ export function MyReports() {
 }
 
 // Feed komunitas dan like (PBI-11, 12) belum ada endpoint-nya: halaman ini masih memakai data contoh.
-export function Community() {
-  const { user, toast } = useApp()
-  const s = useAsync(() => getReports({ publicOnly: true }), [])
-  const [q, setQ] = useState('')
-  const [tag, setTag] = useState('')
-  const [sort, setSort] = useState('new')
-  const like = async id => { try { await toggleLike(id, user.id); s.reload() } catch (e) { toast(e.message, 'error') } }
-  return (
-    <>
-      <PageHeader compact title="Komunitas" sub="Dukung laporan warga lain dengan memberi like agar lebih diprioritaskan." />
-      <Filters q={q} setQ={setQ} />
-      <Async state={s}>{list => {
-        const tags = [...new Set(list.flatMap(r => r.tags))].sort()
-        const items = list.filter(r => (!tag || r.tags.includes(tag)) && r.title.toLowerCase().includes(q.toLowerCase()))
-          .sort((a, b) => (sort === 'like' ? b.likes.length - a.likes.length : b.id - a.id))
-        return (
-          <>
-            <div className="mb-4 grid grid-cols-2 gap-2 sm:flex">
-              <select value={tag} onChange={e => setTag(e.target.value)} aria-label="Saring menurut tag" className="min-h-11 rounded-ctl border border-line bg-white px-3 py-2.5 text-sm font-medium text-ink"><option value="">Semua tag</option>{tags.map(t => <option key={t} value={t}>#{t}</option>)}</select>
-              <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Urutkan" className="min-h-11 rounded-ctl border border-line bg-white px-3 py-2.5 text-sm font-medium text-ink"><option value="new">Terbaru</option><option value="like">Like terbanyak</option></select>
-            </div>
-            {!items.length ? <Empty text="Tidak ada laporan yang cocok dengan filter." /> : (
-              <div className="grid gap-3 sm:grid-cols-2">{items.map(r => (
-                <Card key={r.id}>
-                  {r.photos[0] ? <img src={r.photos[0].url} alt="" className="mb-3 h-36 w-full rounded-ctl object-cover" /> : <div className="mb-3 flex h-36 items-center justify-center rounded-ctl bg-subtle"><ImageOff className="h-6 w-6 text-muted" /></div>}
-                  <div className="mb-1 flex items-start justify-between gap-2"><p className="font-semibold text-ink">{r.title}</p><StatusBadge status={r.status} /></div>
-                  <p className="mb-3 text-xs text-muted">{[r.tags.map(t => `#${t}`).join(' '), r.location, r.author && `oleh ${r.author}`].filter(Boolean).join(', ')}</p>
-                  <button onClick={() => like(r.id)} aria-pressed={r.likes.includes(user.id)} aria-label={`Dukung laporan, ${r.likes.length} dukungan`} className={`inline-flex min-h-11 items-center gap-1.5 rounded-ctl border px-4 text-sm font-semibold ${r.likes.includes(user.id) ? 'border-brand bg-brand-50 text-brand' : 'border-line text-muted'}`}>
-                    <ThumbsUp className="h-4 w-4" />{r.likes.length}
-                  </button>
-                </Card>
-              ))}</div>
-            )}
-          </>
-        )
-      }}</Async>
-    </>
-  )
-}
+// Halaman pertama warga setelah masuk: laporan publik dari warga lain yang bisa didukung.
+// Dukungan (like) langsung terlihat berubah, lalu disamakan dengan jumlah dari server.

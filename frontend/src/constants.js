@@ -12,14 +12,14 @@ export const STATUS_LABEL = {
 }
 // Warna badge mengikuti token status pada desain Stitch (status-warning, -info, -forwarded, -approved, -success).
 export const STATUS_STYLE = {
-  ai_validation: 'bg-violet-50 text-violet-800 ring-1 ring-violet-200',
-  admin_review: 'bg-[#FEF3C7] text-[#B45309] ring-1 ring-[#FDE68A]',
-  approved: 'bg-[#E0F2FE] text-[#0369A1] ring-1 ring-[#BAE6FD]',
-  forwarded: 'bg-[#EEF2FF] text-[#4F46E5] ring-1 ring-[#C7D2FE]',
-  gov_approved: 'bg-[#ECFDF5] text-[#047857] ring-1 ring-[#A7F3D0]',
+  ai_validation: 'bg-violet-50 text-violet-800 ring-1 ring-violet-200 dark:bg-[#2A1F45] dark:text-[#D4C4FF] dark:ring-[#46367A]',
+  admin_review: 'bg-[#FEF3C7] text-[#B45309] ring-1 ring-[#FDE68A] dark:bg-[#3A2A0C] dark:text-[#FCD58A] dark:ring-[#6B4E16]',
+  approved: 'bg-[#E0F2FE] text-[#0369A1] ring-1 ring-[#BAE6FD] dark:bg-[#0C2A3D] dark:text-[#9FD8FA] dark:ring-[#1D4A66]',
+  forwarded: 'bg-[#EEF2FF] text-[#4F46E5] ring-1 ring-[#C7D2FE] dark:bg-[#1E2145] dark:text-[#C3C8FF] dark:ring-[#363C7A]',
+  gov_approved: 'bg-[#ECFDF5] text-[#047857] ring-1 ring-[#A7F3D0] dark:bg-[#0D3324] dark:text-[#8EE6BD] dark:ring-[#1B5A3E]',
   scheduled: 'bg-brand text-white',
-  rejected: 'bg-white text-danger ring-1 ring-danger',
-  cancelled: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200',
+  rejected: 'bg-surface text-danger ring-1 ring-danger',
+  cancelled: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200 dark:bg-[#232B27] dark:text-[#AEB8B2] dark:ring-[#36413B]',
 }
 export const STATUS_HEX = { ai_validation: '#7C3AED', admin_review: '#D97706', approved: '#0284C7', forwarded: '#4F46E5', gov_approved: '#10B981', scheduled: '#1B7A46', rejected: '#BA1A1A', cancelled: '#94A3B8' }
 // Alur normal sesuai tabel transisi backend (ReportStatusTransitions). rejected dan cancelled keluar dari alur.
@@ -34,11 +34,19 @@ export const STEP_INFO = {
 }
 export const REASON_LABEL = { duplicate: 'Duplikat', unclear_evidence: 'Bukti kurang jelas', not_public_facility: 'Bukan fasilitas umum', incomplete: 'Tidak lengkap', other: 'Lainnya' }
 export const CRITICALITY_LABEL = { low: 'Rendah', medium: 'Sedang', high: 'Tinggi' }
-export const EDITABLE = ['admin_review', 'rejected']
+// Tingkat kritis diisi validasi AI di backend. Warna naik dari tenang ke mendesak.
+export const CRITICALITY_STYLE = {
+  high: 'bg-[#FDE8E8] text-[#9A1515] ring-1 ring-[#F5C2C2] dark:bg-[#3A1515] dark:text-[#FFB4B4] dark:ring-[#6B2424]',
+  medium: 'bg-[#FEF3C7] text-[#92400E] ring-1 ring-[#FDE68A] dark:bg-[#3A2A0C] dark:text-[#FCD58A] dark:ring-[#6B4E16]',
+  low: 'bg-[#EEF2EF] text-[#3F4A44] ring-1 ring-[#D5DCD8] dark:bg-[#1F2A24] dark:text-[#B9C7BF] dark:ring-[#33443A]',
+}
+// PBI-8: hanya laporan ditolak yang bisa diedit. PBI-9: batal selama pemerintah belum menyetujui.
+export const EDITABLE = ['rejected']
+export const CANCELLABLE = ['ai_validation', 'admin_review', 'approved', 'forwarded']
 export const GOV_STATUSES = ['forwarded', 'gov_approved', 'scheduled']
 
 // Batas formulir laporan, sama dengan StoreReportRequest di backend.
 export const REPORT_LIMITS = { title: 100, description: 2000, photos: 5, photoBytes: 5 * 1024 * 1024, tags: 5, tagLength: 30 }
 
-export const HOME = { user: '/user/dashboard', admin: '/admin/dashboard', government: '/government/dashboard' }
+export const HOME = { user: '/user/community', admin: '/admin/dashboard', government: '/government/dashboard' }
 export const ROLE_LABEL = { user: 'Masyarakat', admin: 'Admin', government: 'Pemerintah' }

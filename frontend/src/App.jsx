@@ -3,14 +3,14 @@ import { Loader2 } from 'lucide-react'
 import { useApp } from './context/AppContext'
 import Layout from './layouts/Layout'
 import { Login, Register, Forgot, Reset } from './pages/Auth'
-import { UserDashboard, ReportForm, MyReports, Community } from './pages/UserPages'
+import { UserDashboard, ReportForm, MyReports } from './pages/UserPages'
+import { Community, CommunityPost } from './pages/Community'
 import ReportDetail from './pages/ReportDetail'
 import { AdminDashboard, AdminReports, AdminHistory } from './pages/AdminPages'
 import { GovDashboard, GovVerified, Schedules, AuditLog } from './pages/GovPages'
 import { CallFeed, CallDetail, CallActionItems } from './pages/CallPages'
 import Landing from './pages/Landing'
 import { HOME } from './constants'
-import { FEATURES } from './services'
 
 // Penjaga route: wajib login dan sesuai role
 const Guard = ({ role }) => {
@@ -49,13 +49,14 @@ export default function App() {
       <Route path="/reset-password" element={<Reset />} />
 
       <Route path="/user" element={<Guard role="user" />}>
-        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route index element={<Navigate to="community" replace />} />
         <Route path="dashboard" element={<UserDashboard />} />
         <Route path="reports" element={<MyReports />} />
         <Route path="reports/create" element={<ReportForm />} />
         <Route path="reports/:id" element={<ReportDetail />} />
-        {FEATURES.editReport && <Route path="reports/:id/edit" element={<ReportForm />} />}
+        <Route path="reports/:id/edit" element={<ReportForm />} />
         <Route path="community" element={<Community />} />
+        <Route path="community/:id" element={<CommunityPost />} />
       </Route>
 
       <Route path="/admin" element={<Guard role="admin" />}>
