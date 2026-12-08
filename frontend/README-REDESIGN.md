@@ -1,4 +1,4 @@
-# Lapor Infrastruktur — Modern Public Service Redesign
+# Benahi — Modern Public Service Redesign
 
 ## Arah desain
 - Mengikuti referensi dashboard hijau (gaya Donezo dan Quixotic): latar abu netral, kartu putih membulat 24 px tanpa garis tepi, aksen hijau hutan `#1B7A46`, dan hijau tua `#0F3F27` untuk kartu utama.

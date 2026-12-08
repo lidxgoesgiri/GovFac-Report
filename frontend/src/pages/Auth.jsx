@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Construction, Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, User } from 'lucide-react'
-import { Button, Field, STATUS_ICON } from '../components/ui'
+import { Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, User } from 'lucide-react'
+import { Button, Field, STATUS_ICON, BrandMark } from '../components/ui'
 import { useApp } from '../context/AppContext'
 import { login, register, forgotPassword, resetPassword, USE_MOCK } from '../services'
 import { HOME, PIPELINE, STEP_INFO, STATUS_LABEL } from '../constants'
@@ -12,7 +12,7 @@ function Shell({ title, sub, children, band, hero, top }) {
   return (
     <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-2">
       <section className="hidden flex-col justify-between bg-panel p-12 text-white lg:flex xl:p-16">
-        <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-ctl bg-brand text-white"><Construction size={21} /></div><p className="text-lg font-bold tracking-tight">Lapor Infrastruktur</p></div>
+        <div className="flex items-center gap-3"><BrandMark className="h-10 w-10" /><p className="text-lg font-bold tracking-tight">Benahi</p></div>
         <div>
           <h2 className="max-w-md text-4xl font-bold leading-tight tracking-tight">Dari laporan warga sampai perbaikan terjadwal.</h2>
           <p className="mt-4 max-w-md text-sm leading-7 text-panel-muted">Setiap laporan melewati tahapan yang dapat Anda pantau kapan saja.</p>
@@ -22,8 +22,8 @@ function Shell({ title, sub, children, band, hero, top }) {
       </section>
       <header className="bg-panel px-5 py-5 text-white sm:px-10 lg:hidden">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ctl bg-brand text-white"><Construction size={18} /></div>
-          <div className="min-w-0"><p className="text-[17px] font-bold tracking-tight">Lapor Infrastruktur</p>{band && !hero && <p className="text-[13px] font-medium text-panel-muted">{band}</p>}</div>
+          <BrandMark className="h-9 w-9" />
+          <div className="min-w-0"><p className="text-[17px] font-bold tracking-tight">Benahi</p>{band && !hero && <p className="text-[13px] font-medium text-panel-muted">{band}</p>}</div>
         </div>
         {hero && <><p className="mt-5 text-[28px] font-bold leading-tight tracking-tight">Dari laporan warga sampai perbaikan terjadwal.</p><p className="mt-2 text-[13px] text-panel-muted">Pantau setiap tahapan penanganan fasilitas umum secara transparan.</p></>}
       </header>

@@ -5,7 +5,7 @@
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --color-brand: #1B7A46; --color-brand-hover: #15633A; --color-brand-2: #7DC49B; --color-brand-50: #E8F4EC; --color-on-brand-50: #0B3D25;
   --color-panel: #0F3F27; --color-panel-muted: #A9CDB8; --color-panel-line: #24583B;
-  --color-ink: #121A16; --color-muted: #6B7570; --color-line: #E6E9E7; --color-canvas: #F2F4F3; --color-subtle: #F6F8F7;
+  --color-ink: #121A16; --color-muted: #6B7570; --color-line: #E6E9E7; --color-canvas: #F2F4F3; --color-subtle: #F6F8F7; --color-surface: #FFFFFF;
   --color-danger: #BA1A1A;
   --radius-ctl: 12px; --radius-card: 24px; --radius-sheet: 28px;
   --shadow-card: 0 1px 2px rgb(18 26 22 / .04);
@@ -16,6 +16,22 @@
   background-image: repeating-linear-gradient(-45deg, rgb(27 122 70 / .32) 0 2px, transparent 2px 7px);
   box-shadow: inset 0 0 0 1px rgb(27 122 70 / .28);
 }
+/* Mode gelap hanya untuk area setelah login: Layout memasang kelas .dark di <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+.dark {
+  color-scheme: dark;
+  --color-canvas: #0B120E; --color-surface: #141D18; --color-subtle: #1B2620; --color-line: #26332C;
+  --color-ink: #E4ECE7; --color-muted: #94A39B;
+  --color-brand-50: #15301F; --color-on-brand-50: #CDEBD8; --color-danger: #C03535;
+  --color-panel: #123C27; --color-panel-line: #2A5E41;
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / .04);
+  --shadow-pop: 0 24px 64px rgb(0 0 0 / .55);
+}
+/* Hijau dan merah merek terlalu gelap sebagai warna teks di atas latar gelap; latar tombol tetap memakai warna aslinya. */
+.dark .text-brand, .dark .hover\:text-brand:hover, .dark .group:hover .group-hover\:text-brand, .dark [aria-current=page].text-brand { color: var(--color-brand-2); }
+.dark [class*="[&_svg]:text-brand"] svg { color: var(--color-brand-2); }
+.dark .text-danger, .dark .hover\:text-danger:hover { color: #FF9C9C; }
+.dark ::selection { background: #2A5E41; }
 @layer base {
   body { @apply bg-canvas text-ink antialiased; }
   button { cursor: pointer; }
@@ -30,3 +46,15 @@
 .anim-sheet { animation: sheet .2s ease-out; }
 .anim-rise { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; transform-origin: bottom; }
 @media (prefers-reduced-motion: reduce) { .anim-pop, .anim-fade, .anim-sheet, .anim-rise { animation: none; } }
+/* Halaman depan: lompatan tautan jangkar dibuat halus, kecuali pengguna meminta gerak dikurangi. */
+@media (prefers-reduced-motion: no-preference) { html:has(#alur) { scroll-behavior: smooth; } }
+/* Mosaik foto di hero halaman depan: kolom bergulir tanpa putus (isi kolom digandakan, geser 50%). */
+@keyframes mosaic-up { to { transform: translateY(-50%); } }
+@keyframes mosaic-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+.mosaic-col { animation: 50s linear infinite; will-change: transform; }
+.mosaic-up { animation-name: mosaic-up; }
+.mosaic-down { animation-name: mosaic-down; }
+.mosaic-mask:hover .mosaic-col { animation-play-state: paused; }
+.mosaic-mask { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent); }
+@media (min-width: 1024px) { .mosaic-mask { -webkit-mask-image: linear-gradient(to right, transparent, #000 14%), linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 14%), linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent); mask-composite: intersect; } }
+@media (prefers-reduced-motion: reduce) { .mosaic-col { animation: none; } }
