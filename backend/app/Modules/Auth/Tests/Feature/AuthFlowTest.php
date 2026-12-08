@@ -158,6 +158,19 @@ class AuthFlowTest extends TestCase
             && $event->userAgent === 'PHPUnit Browser');
     }
 
+    public function test_login_normalizes_uppercase_and_padded_email(): void
+    {
+        $user = $this->user(['email' => 'budi@example.com']);
+
+        $response = $this->api('POST', '/auth/login', [
+            'email' => '  BUDI@Example.COM  ',
+            'password' => self::PASSWORD,
+        ]);
+
+        $response->assertOk()->assertJsonPath('data.user.id', $user->id);
+        $this->api('GET', '/auth/me', cookies: $this->sessionCookies($response))->assertOk();
+    }
+
     public function test_login_failure_looks_the_same_for_unknown_email_and_wrong_password(): void
     {
         Event::fake([UserLoggedIn::class]);
@@ -248,7 +261,40 @@ class AuthFlowTest extends TestCase
 
     public function test_logout_without_a_session_still_succeeds(): void
     {
-        $this->api('POST', '/auth/logout')->assertOk();
+        $response = $this->api('POST', '/auth/logout');
+
+        $response->assertOk();
+        $this->assertTrue($response->getCookie('access_token', false)->isCleared());
+        $this->assertTrue($response->getCookie('XSRF-TOKEN', false)->isCleared());
+    }
+
+    public function test_logout_with_an_expired_access_token_clears_cookies_and_blocks_refresh(): void
+    {
+        $cookies = $this->loginAs($this->user());
+
+        $this->travel(16)->minutes();
+        $this->api('GET', '/auth/me', cookies: $cookies)->assertUnauthorized();
+
+        $response = $this->api('POST', '/auth/logout', cookies: $cookies, headers: ['X-XSRF-TOKEN' => $cookies['XSRF-TOKEN']]);
+
+        $response->assertOk();
+        $this->assertTrue($response->getCookie('access_token', false)->isCleared());
+        $this->assertTrue($response->getCookie('XSRF-TOKEN', false)->isCleared());
+
+        // Token yang sudah kedaluwarsa tetapi sempat di-logout tidak boleh bisa dipakai untuk refresh.
+        $this->api('POST', '/auth/refresh', cookies: $cookies, headers: ['X-XSRF-TOKEN' => $cookies['XSRF-TOKEN']])
+            ->assertUnauthorized();
+    }
+
+    public function test_logout_with_authorization_bearer_header_blacklists_the_token(): void
+    {
+        $cookies = $this->loginAs($this->user());
+        $bearer = ['Authorization' => 'Bearer '.$cookies['access_token']];
+
+        $this->api('POST', '/auth/logout', headers: $bearer)->assertOk();
+
+        $this->api('GET', '/auth/me', headers: $bearer)->assertUnauthorized();
+        $this->api('POST', '/auth/refresh', headers: $bearer)->assertUnauthorized();
     }
 
     // ----------------------------------------------------------------- refresh
@@ -297,6 +343,78 @@ class AuthFlowTest extends TestCase
     public function test_refresh_without_a_session_is_unauthorized(): void
     {
         $this->api('POST', '/auth/refresh')->assertUnauthorized();
+    }
+
+    public function test_parallel_refresh_within_grace_window_returns_same_session_without_logging_out_user(): void
+    {
+        $user = $this->user();
+        $old = $this->loginAs($user);
+
+        $this->travel(16)->minutes();
+
+        $tab1 = $this->api('POST', '/auth/refresh', cookies: $old, headers: ['X-XSRF-TOKEN' => $old['XSRF-TOKEN']]);
+        $tab1->assertOk()->assertJsonPath('data.user.id', $user->id);
+        $firstNew = $this->sessionCookies($tab1);
+
+        // Tab kedua memanggil /auth/refresh dengan cookie lama dalam masa tenggang (15 detik).
+        $this->travel(5)->seconds();
+        $tab2 = $this->api('POST', '/auth/refresh', cookies: $old, headers: ['X-XSRF-TOKEN' => $old['XSRF-TOKEN']]);
+        $tab2->assertOk()->assertJsonPath('data.user.id', $user->id);
+        $secondNew = $this->sessionCookies($tab2);
+
+        $this->assertSame($firstNew['access_token'], $secondNew['access_token']);
+        $this->api('GET', '/auth/me', cookies: $firstNew)->assertOk();
+        $this->api('GET', '/auth/me', cookies: $old)->assertUnauthorized();
+    }
+
+    public function test_reusing_old_token_after_grace_window_revokes_all_user_sessions(): void
+    {
+        $user = $this->user();
+        $tab1 = $this->loginAs($user);
+
+        $this->travel(1)->minutes();
+        $device2 = $this->loginAs($user);
+
+        $this->travel(16)->minutes();
+        $refreshResponse = $this->api('POST', '/auth/refresh', cookies: $tab1, headers: ['X-XSRF-TOKEN' => $tab1['XSRF-TOKEN']]);
+        $refreshResponse->assertOk();
+        $tab1New = $this->sessionCookies($refreshResponse);
+
+        // Melewati masa tenggang 15 detik: pemakaian ulang token lama harus mencabut semua sesi.
+        $this->travel(20)->seconds();
+        $reuseResponse = $this->api('POST', '/auth/refresh', cookies: $tab1, headers: ['X-XSRF-TOKEN' => $tab1['XSRF-TOKEN']]);
+        $reuseResponse->assertUnauthorized();
+        $this->assertTrue($reuseResponse->getCookie('access_token', false)->isCleared());
+
+        $this->api('GET', '/auth/me', cookies: $tab1New)->assertUnauthorized();
+        $this->api('POST', '/auth/refresh', cookies: $tab1New, headers: ['X-XSRF-TOKEN' => $tab1New['XSRF-TOKEN']])
+            ->assertUnauthorized();
+
+        $this->api('GET', '/auth/me', cookies: $device2)->assertUnauthorized();
+        $this->api('POST', '/auth/refresh', cookies: $device2, headers: ['X-XSRF-TOKEN' => $device2['XSRF-TOKEN']])
+            ->assertUnauthorized();
+
+        // Pengguna sah tetap bisa login ulang setelah pencabutan sesi.
+        $this->travel(1)->seconds();
+        $fresh = $this->loginAs($user);
+        $this->api('GET', '/auth/me', cookies: $fresh)->assertOk();
+    }
+
+    public function test_parallel_refresh_within_grace_window_is_rejected_if_new_session_was_logged_out(): void
+    {
+        $user = $this->user();
+        $old = $this->loginAs($user);
+
+        $this->travel(16)->minutes();
+        $refreshResponse = $this->api('POST', '/auth/refresh', cookies: $old, headers: ['X-XSRF-TOKEN' => $old['XSRF-TOKEN']]);
+        $refreshResponse->assertOk();
+        $new = $this->sessionCookies($refreshResponse);
+
+        $this->api('POST', '/auth/logout', cookies: $new, headers: ['X-XSRF-TOKEN' => $new['XSRF-TOKEN']])->assertOk();
+
+        $this->travel(2)->seconds();
+        $this->api('POST', '/auth/refresh', cookies: $old, headers: ['X-XSRF-TOKEN' => $old['XSRF-TOKEN']])
+            ->assertUnauthorized();
     }
 
     // ------------------------------------------------- password_changed_at

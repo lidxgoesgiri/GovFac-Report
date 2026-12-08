@@ -1,5 +1,8 @@
 <?php
 
+use PHPOpenSourceSaver\JWTAuth\Providers\Auth\Illuminate;
+use PHPOpenSourceSaver\JWTAuth\Providers\JWT\Lcobucci;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -236,6 +239,20 @@ return [
     'blacklist_grace_period' => (int) env('JWT_BLACKLIST_GRACE_PERIOD', 0),
 
     /*
+    | -------------------------------------------------------------------------
+    | Refresh Grace Period
+    | -------------------------------------------------------------------------
+    |
+    | Grace window (in seconds) allowing parallel tabs sharing the same browser
+    | cookie to complete /auth/refresh with an already-rotated token without
+    | triggering reuse-attack revocation. Reusing the old token after this
+    | window revokes all active sessions for the user.
+    |
+    */
+
+    'refresh_grace_period' => (int) env('JWT_REFRESH_GRACE_PERIOD', 15),
+
+    /*
     |--------------------------------------------------------------------------
     | Show blacklisted token option
     |--------------------------------------------------------------------------
@@ -294,7 +311,7 @@ return [
         |
         */
 
-        'jwt' => PHPOpenSourceSaver\JWTAuth\Providers\JWT\Lcobucci::class,
+        'jwt' => Lcobucci::class,
 
         /*
         |--------------------------------------------------------------------------
@@ -305,7 +322,7 @@ return [
         |
         */
 
-        'auth' => PHPOpenSourceSaver\JWTAuth\Providers\Auth\Illuminate::class,
+        'auth' => Illuminate::class,
 
         /*
         |--------------------------------------------------------------------------
