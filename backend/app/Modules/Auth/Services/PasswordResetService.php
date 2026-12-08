@@ -13,10 +13,12 @@ class PasswordResetService
 {
     public function sendLink(string $email): void
     {
+        $normalizedEmail = mb_strtolower(trim($email));
+
         // For a registered email the broker also hashes and stores a token,
         // which is measurably slower. Doing it on the queue keeps the response
         // time the same, so it can't be used to probe which emails exist.
-        SendPasswordResetLink::dispatch($email);
+        SendPasswordResetLink::dispatch($normalizedEmail);
     }
 
     /**
@@ -24,6 +26,8 @@ class PasswordResetService
      */
     public function reset(array $data): void
     {
+        $data['email'] = mb_strtolower(trim($data['email']));
+
         $status = Password::reset($data, function (User $user, string $password): void {
             // password_changed_at is what makes Dev A's guard reject every JWT
             // issued before this moment.

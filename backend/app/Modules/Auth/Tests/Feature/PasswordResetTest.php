@@ -55,6 +55,20 @@ class PasswordResetTest extends TestCase
         });
     }
 
+    public function test_forgot_password_normalizes_uppercase_and_padded_email(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'budi@example.com']);
+
+        $this->postJson('/api/v1/auth/forgot-password', ['email' => '  BUDI@Example.COM  '])
+            ->assertOk()
+            ->assertExactJson(['message' => self::SENT_MESSAGE]);
+
+        Notification::assertSentTo($user, ResetPasswordLink::class, function (ResetPasswordLink $notification) use ($user) {
+            return Password::tokenExists($user, $notification->token);
+        });
+    }
+
     public function test_forgot_password_answers_the_same_for_an_unknown_email_and_sends_nothing(): void
     {
         Notification::fake();
@@ -97,6 +111,20 @@ class PasswordResetTest extends TestCase
         $this->assertTrue(Hash::check('passwordbaru1', $user->password));
         $this->assertNotNull($user->password_changed_at);
         $this->assertTrue($user->password_changed_at->isToday());
+    }
+
+    public function test_reset_password_normalizes_uppercase_and_padded_email(): void
+    {
+        $user = User::factory()->create(['email' => 'budi@example.com']);
+        $token = Password::createToken($user);
+
+        $this->postJson('/api/v1/auth/reset-password', $this->resetPayload($token, '  BUDI@Example.COM  '))
+            ->assertOk()
+            ->assertJsonPath('message', 'Password berhasil diubah. Silakan login kembali.');
+
+        $user->refresh();
+        $this->assertTrue(Hash::check('passwordbaru1', $user->password));
+        $this->assertNotNull($user->password_changed_at);
     }
 
     public function test_the_same_token_cannot_be_used_twice(): void
