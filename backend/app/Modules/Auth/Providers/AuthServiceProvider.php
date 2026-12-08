@@ -2,6 +2,7 @@
 
 namespace App\Modules\Auth\Providers;
 
+use App\Modules\Auth\Console\Commands\CreateAdminUser;
 use App\Modules\Auth\Contracts\UserDirectory;
 use App\Modules\Auth\Services\EloquentUserDirectory;
 use App\Modules\Shared\Providers\ModuleServiceProvider;
@@ -35,5 +36,9 @@ class AuthServiceProvider extends ModuleServiceProvider
         }
 
         parent::boot();
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([CreateAdminUser::class]);
+        }
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Auth\Http\Controllers\AdminUserController;
 use App\Modules\Auth\Http\Controllers\ForgotPasswordController;
 use App\Modules\Auth\Http\Controllers\LoginController;
 use App\Modules\Auth\Http\Controllers\MeController;
@@ -34,3 +35,7 @@ Route::prefix('auth')->group(function () {
     Route::post('forgot-password', ForgotPasswordController::class)->middleware('throttle:auth-forgot-password');
     Route::post('reset-password', ResetPasswordController::class)->middleware('throttle:auth-reset-password');
 });
+
+// SCRUM-110: Pembuatan akun admin dan pemerintah oleh admin
+Route::post('admin/users', AdminUserController::class)
+    ->middleware(['auth:api', 'role:admin']);
