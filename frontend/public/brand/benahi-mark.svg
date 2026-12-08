@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Benahi">
+
+  <defs><clipPath id="fixed"><rect x="40" y="0" width="60" height="100"/></clipPath></defs>
+  <rect width="100" height="100" rx="26" fill="#1B7A46"/>
+  <g transform="translate(0 4)" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 47 L29 38 L49 62 L80 31" stroke="#7DC49B"/>
+    <path d="M19 47 L29 38 L49 62 L80 31" stroke="#FFFFFF" clip-path="url(#fixed)"/>
+  </g>
+</svg>
