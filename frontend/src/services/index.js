@@ -1,11 +1,10 @@
 // Service layer: halaman hanya memanggil fungsi di sini.
 //
 // VITE_USE_MOCK=true  -> mode demo penuh, semua data dari ./mock.js (tanpa backend).
-// VITE_USE_MOCK=false -> endpoint yang SUDAH ada di backend memakai ./api.js;
-//                        fitur yang endpoint-nya BELUM ada tetap memakai ./mock.js.
+// VITE_USE_MOCK=false -> semua fitur memakai ./api.js (backend asli).
 //
-// Saat backend menambah endpoint: tulis fungsinya di api.js dengan bentuk data yang sama,
-// lalu pindahkan ekspornya dari blok "masih mock" ke blok "sudah tersambung".
+// Saat backend menambah endpoint: tulis fungsinya di api.js dan mock.js dengan bentuk data yang sama,
+// lalu ekspor dari sini.
 import * as api from './api'
 import * as mock from './mock'
 
@@ -17,24 +16,27 @@ const src = USE_MOCK ? mock : api
 export const { me, login, register, logout, forgotPassword, resetPassword } = src
 // PBI-5 formulir laporan, PBI-7 status laporan
 export const { getMyReports, getMyStats, createReport, suggestTags } = src
+// PBI-8 edit laporan rejected, PBI-9 pembatalan
+export const { updateMyReport, cancelMyReport } = src
 // PBI-3 notifikasi
 export const { getNotifications, getUnreadCount, markNotificationRead, markAllNotificationsRead } = src
 // PBI-16 riwayat keputusan Admin
 export const { getAdminHistory } = src
+// PBI-11, PBI-12 feed komunitas dan dukungan (like)
+export const { getFeed, setLike } = src
 
-// Detail laporan: endpoint-nya ada, tetapi daftar laporan untuk Admin dan Pemerintah masih mock,
-// jadi hanya pelapor (role user) yang membaca detail dari API.
-export const getReport = (id, role) => (!USE_MOCK && role === 'user' ? api.getReport(id) : mock.getReport(id))
-// PDF resmi (PBI-10) mengikuti aturan yang sama: dari API hanya untuk laporan yang detailnya dibaca dari API.
-// Selain itu (mode demo, atau Admin/Pemerintah yang datanya masih contoh) memakai cetak browser.
-export const downloadReportPdf = (report, role) => (!USE_MOCK && role === 'user' ? api.downloadReportPdf(report.id, report.code) : Promise.resolve(window.print()))
+// PBI-7 detail laporan untuk semua role (Pemerintah lewat GET /gov/reports/{id}), PBI-10 PDF resmi
+export const { getReport } = src
+export const downloadReportPdf = report => (USE_MOCK ? Promise.resolve(window.print()) : api.downloadReportPdf(report.id, report.code))
+// PBI-15, PBI-16, PBI-17 verifikasi Admin dan meneruskan ke Pemerintah; statistik Admin
+export const { getAdminQueue, getAdminStats, approveReport, rejectReport, forwardReport } = src
+// PBI-18 s.d. PBI-22 Pemerintah: daftar, antrean, pengesahan bertanda tangan, penjadwalan
+export const { getGovReports, getGovQueue, getGovSchedules, getGovOverview, govApprove, saveSchedule } = src
+// PBI-22 audit log: penetapan dan perubahan jadwal
+export const { getAudit } = src
 
 // Transkrip panggilan (Sprint 6): selalu API asli. Di mode mock menunya disembunyikan.
 export const getCallAccess = USE_MOCK ? () => Promise.resolve(false) : api.getCallAccess
 export const { getCalls, getCall, callAudioUrl, retryCall, swapCallSpeakers, deleteCall, getCallActionItems, setCallActionItemDone } = api
 
-// ---------- Masih mock: endpoint belum ada di backend ----------
-export const { getReports, getStats, updateReport, updateMyReport, toggleLike, getAudit } = mock
 
-// Fitur pelapor yang belum punya endpoint disembunyikan saat memakai API asli.
-export const FEATURES = { editReport: USE_MOCK, cancelReport: USE_MOCK }

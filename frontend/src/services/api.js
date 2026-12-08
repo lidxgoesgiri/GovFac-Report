@@ -23,6 +23,10 @@ const toReport = (r, history = []) => ({
   signature: null,
   history: history.map(toHistory),
 })
+// Jadwal backend {start_date, target_end_date, executor_name, note} -> bentuk halaman.
+const toScheduleChange = c => ({ oldDate: c.old_start_date, oldEndDate: c.old_target_end_date, newDate: c.new_start_date, newEndDate: c.new_target_end_date, reason: c.reason, actor: c.changed_by?.name ?? null, at: c.created_at })
+const toSchedule = s => (s ? { date: s.start_date, endDate: s.target_end_date, executor: s.executor_name, note: s.note ?? null, createdAt: s.created_at ?? null, changes: (s.changes ?? []).map(toScheduleChange) } : null)
+const toAi = a => (a ? { verdict: a.verdict, score: a.score, criticality: a.criticality, reasons: a.reasons ?? [], model: a.model, at: a.validated_at } : null)
 const toMeta = m => ({ page: m.current_page, lastPage: m.last_page, total: m.total, perPage: m.per_page })
 
 // ---------- AUTH (PBI-1, PBI-2) ----------
@@ -47,17 +51,25 @@ export const getMyReports = (_user, { status, page = 1, perPage = 10 } = {}) =>
   http.get('/reports/mine', { params: { status: status || undefined, page, per_page: perPage } })
     .then(r => ({ items: r.data.data.map(x => toReport(x)), meta: toMeta(r.data.meta) }))
 
-// Belum ada endpoint statistik: hitung dari halaman pertama (maks. 50 laporan terbaru).
-export const getMyStats = async user => {
-  const { items, meta } = await getMyReports(user, { perPage: 50 })
-  const by = {}
-  items.forEach(r => { by[r.status] = (by[r.status] || 0) + 1 })
-  return { total: meta.total, by }
-}
+// PBI-4: jumlah laporan per status dari GET /me/report-stats.
+export const getMyStats = () => http.get('/me/report-stats').then(r => ({ total: r.data.data.total, by: r.data.data.by_status }))
 
-export const getReport = async id => {
-  const [detail, history] = await Promise.all([http.get(`/reports/${id}`), http.get(`/reports/${id}/history`)])
-  return toReport(detail.data.data, history.data.data)
+// Detail laporan untuk semua role. Pemerintah memakai endpoint-nya sendiri karena hanya di sana ada
+// tanda tangan digital; role lain mengambil jadwal dari GET /reports/{id}/schedule.
+export const getReport = async (id, role = 'user') => {
+  const history = http.get(`/reports/${id}/history`).then(r => r.data.data)
+  if (role === 'government') {
+    const [d, h] = await Promise.all([http.get(`/gov/reports/${id}`).then(r => r.data.data), history])
+    const a = d.gov_approval
+    return { ...toReport(d, h), schedule: toSchedule(d.schedule), signature: a?.signature_url ?? null, signer: a ? { name: a.signer_name, title: a.signer_title } : null }
+  }
+  // Admin membaca dari GET /admin/reports/{id} karena hanya di sana ada hasil validasi AI (PBI-15).
+  const [d, h, s] = await Promise.all([
+    http.get(role === 'admin' ? `/admin/reports/${id}` : `/reports/${id}`).then(r => r.data.data),
+    history,
+    http.get(`/reports/${id}/schedule`).then(r => r.data.data).catch(() => null),
+  ])
+  return { ...toReport(d, h), schedule: toSchedule(s), aiValidation: toAi(d.ai_validation) }
 }
 
 export const createReport = (d) => {
@@ -69,7 +81,31 @@ export const createReport = (d) => {
   return http.post('/reports', body).then(r => toReport(r.data.data))
 }
 
+// PBI-8: edit hanya untuk laporan rejected. Berkas tidak bisa dikirim lewat PUT multipart di PHP,
+// jadi dikirim sebagai POST dengan _method=PUT (sama seperti tes backend). Foto lama dipertahankan bila tidak ada foto baru.
+export const updateMyReport = (id, d) => {
+  const body = new FormData()
+  body.append('_method', 'PUT')
+  body.append('title', d.title.trim())
+  body.append('description', d.description.trim())
+  d.tags.forEach(t => body.append('tags[]', t))
+  d.photos.forEach(f => body.append('photos[]', f))
+  return http.post(`/reports/${id}`, body).then(r => toReport(r.data.data))
+}
+// PBI-9: batal selama pemerintah belum menyetujui; alasan opsional.
+export const cancelMyReport = (id, reason) => http.post(`/reports/${id}/cancel`, { reason: reason || null }).then(() => null)
+
 export const suggestTags = q => http.get('/tags', { params: { q: q || undefined } }).then(r => r.data.data.map(t => t.name))
+
+// ---------- KOMUNITAS (PBI-11, PBI-12) ----------
+// Feed hanya berisi laporan yang sudah lolos validasi AI (lihat ReportFeed::VISIBLE_STATUSES di backend).
+const toFeedItem = r => ({ ...toReport(r), likedByMe: !!r.liked_by_me, schedule: toSchedule(r.schedule) })
+export const getFeed = ({ q, status, tag, criticality, sort = 'likes', page = 1, perPage = 20 } = {}) =>
+  http.get('/feed', { params: { q: q || undefined, status: status || undefined, tag: tag || undefined, criticality: criticality || undefined, sort, page, per_page: perPage } })
+    .then(r => ({ items: r.data.data.map(toFeedItem), meta: toMeta(r.data.meta) }))
+// Dukungan bersifat idempoten di backend: PUT menambah, DELETE menghapus, keduanya mengembalikan jumlah terbaru.
+export const setLike = (id, liked) => (liked ? http.put(`/reports/${id}/like`) : http.delete(`/reports/${id}/like`))
+  .then(r => ({ liked: r.data.data.liked, likesCount: r.data.data.likes_count }))
 
 // ---------- RIWAYAT KEPUTUSAN ADMIN (PBI-16) ----------
 const toDecision = d => ({
@@ -79,6 +115,67 @@ const toDecision = d => ({
 export const getAdminHistory = ({ decision, page = 1, perPage = 10 } = {}) =>
   http.get('/admin/reports/history', { params: { decision: decision || undefined, page, per_page: perPage } })
     .then(r => ({ items: r.data.data.map(toDecision), meta: toMeta(r.data.meta) }))
+
+// ---------- VERIFIKASI ADMIN (PBI-15, PBI-16, PBI-17) ----------
+export const getAdminQueue = ({ page = 1, perPage = 20 } = {}) =>
+  http.get('/admin/reports/queue', { params: { page, per_page: perPage } })
+    .then(r => ({ items: r.data.data.map(x => ({ ...toReport(x), waitingSince: x.waiting_since })), meta: toMeta(r.data.meta) }))
+export const getAdminStats = ({ from, to } = {}) => http.get('/admin/stats', { params: { from: from || undefined, to: to || undefined } }).then(r => {
+  const d = r.data.data
+  return { submitted: d.submitted, approved: d.approved, rejected: d.rejected, byReason: d.rejected_by_reason }
+})
+export const approveReport = (id, note) => http.post(`/admin/reports/${id}/approve`, { note: note || null }).then(() => null)
+export const rejectReport = (id, reason, note) => http.post(`/admin/reports/${id}/reject`, { reason_category: reason, note }).then(() => null)
+export const forwardReport = id => http.post(`/admin/reports/${id}/forward`).then(() => null)
+
+// ---------- PEMERINTAH (PBI-18 s.d. PBI-22) ----------
+const toGovItem = x => ({ ...toReport(x), forwardedAt: x.forwarded_at ?? null })
+export const getGovReports = ({ status, page = 1, perPage = 20 } = {}) =>
+  http.get('/gov/reports', { params: { status: status || undefined, page, per_page: perPage } })
+    .then(r => ({ items: r.data.data.map(toGovItem), meta: toMeta(r.data.meta) }))
+export const getGovQueue = ({ page = 1, perPage = 20 } = {}) =>
+  http.get('/gov/reports/queue', { params: { page, per_page: perPage } })
+    .then(r => ({ items: r.data.data.map(toGovItem), meta: toMeta(r.data.meta) }))
+const getSchedule = id => http.get(`/reports/${id}/schedule`).then(r => toSchedule(r.data.data))
+// Daftar laporan pemerintah tidak memuat jadwal, jadi jadwal diambil per laporan (maks. satu halaman).
+export const getGovSchedules = async () => {
+  const [approved, scheduled] = await Promise.all([getGovReports({ status: 'gov_approved', perPage: 50 }), getGovReports({ status: 'scheduled', perPage: 50 })])
+  const withSchedule = await Promise.all(scheduled.items.map(async r => ({ ...r, schedule: await getSchedule(r.id) })))
+  return [...approved.items, ...withSchedule]
+}
+export const getGovOverview = async () => {
+  const [queue, approved, all] = await Promise.all([getGovQueue({ perPage: 5 }), getGovReports({ status: 'gov_approved', perPage: 1 }), getGovSchedules()])
+  const scheduled = all.filter(r => r.schedule)
+  return {
+    by: { forwarded: queue.meta.total, gov_approved: approved.meta.total, scheduled: scheduled.length },
+    queue: queue.items,
+    upcoming: scheduled.sort((a, b) => a.schedule.date.localeCompare(b.schedule.date)),
+  }
+}
+// Tanggal saat jadwal pertama kali ditetapkan: nilai lama pada perubahan paling awal, atau tanggal sekarang bila belum pernah digeser.
+const firstDates = s => { const c = [...(s.changes || [])].sort((a, b) => (a.at || '').localeCompare(b.at || ''))[0]; return c ? [c.oldDate, c.oldEndDate] : [s.date, s.endDate] }
+// PBI-22: audit log adalah catatan jadwal (dibuat dan setiap perubahan tanggal). Tidak ada endpoint
+// gabungan, jadi disusun dari jadwal tiap laporan terjadwal (maks. satu halaman, 50 laporan).
+export const getAudit = async () => {
+  const list = await getGovSchedules()
+  return list.filter(r => r.schedule).flatMap(r => [
+    ...(r.schedule.createdAt ? [{ id: `${r.id}-new`, iso: r.schedule.createdAt, actor: null, action: `Pekerjaan dijadwalkan ${firstDates(r.schedule).join(' s.d. ')} oleh ${r.schedule.executor}.`, reportId: r.id, title: r.title }] : []),
+    ...r.schedule.changes.map((c, i) => ({ id: `${r.id}-${i}`, iso: c.at, actor: c.actor, action: `Jadwal digeser dari ${c.oldDate} s.d. ${c.oldEndDate} ke ${c.newDate} s.d. ${c.newEndDate}. Alasan: ${c.reason}`, reportId: r.id, title: r.title })),
+  ]).sort((a, b) => (b.iso || '').localeCompare(a.iso || '')).map(({ iso, ...e }) => ({ ...e, at: iso ? new Date(iso).toLocaleString('id-ID') : '-', actor: e.actor || 'Pemerintah' }))
+}
+// Tanda tangan dari kanvas berupa data URL PNG; backend meminta berkas PNG.
+export const govApprove = async (id, { signature, name, title }) => {
+  const body = new FormData()
+  body.append('signature', await (await fetch(signature)).blob(), 'tanda-tangan.png')
+  body.append('signer_name', name)
+  body.append('signer_title', title)
+  return http.post(`/gov/reports/${id}/approve`, body).then(() => null)
+}
+// Jadwal baru: POST. Jadwal yang sudah ada hanya bisa digeser tanggalnya dengan alasan (PATCH), tidak dihapus.
+export const saveSchedule = (id, { date, endDate, executor, note, reason }, existing) => (existing
+  ? http.patch(`/gov/reports/${id}/schedule`, { start_date: date, target_end_date: endDate, reason })
+  : http.post(`/gov/reports/${id}/schedule`, { start_date: date, target_end_date: endDate, executor_name: executor, note: note || null })
+).then(() => null)
 
 // ---------- PDF RESMI (PBI-10) ----------
 // Berkas dari GET /reports/{id}/pdf diunduh lewat axios agar cookie sesi dan penanganan 401 tetap berlaku.

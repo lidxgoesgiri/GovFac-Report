@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, FileDown, Pencil, Send, XCircle, BadgeCheck, ImageOff, MapPin, CalendarDays, User, ShieldCheck, AlertTriangle } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAsync, Async, Button, Card, Field, Modal, SignaturePad, StatusBadge, StatusPipeline, fmtDate, fmtDateTime } from '../components/ui'
-import { FEATURES, downloadReportPdf, getReport, updateReport } from '../services'
-import { CRITICALITY_LABEL, EDITABLE, PIPELINE, REASON_LABEL, STATUS_LABEL } from '../constants'
+import { approveReport, cancelMyReport, downloadReportPdf, forwardReport, getReport, govApprove, rejectReport } from '../services'
+import { CANCELLABLE, CRITICALITY_LABEL, EDITABLE, PIPELINE, REASON_LABEL, STATUS_LABEL } from '../constants'
 
 // Lebar layar desktop (lg). Kartu tindakan ditaruh di kolom kanan pada desktop dan tepat di bawah
 // isi laporan pada mobile, tanpa dirender dua kali (kanvas tanda tangan menyimpan state sendiri).
@@ -20,9 +20,26 @@ function useWide() {
   return wide
 }
 
-// Satu halaman detail untuk semua role. Aksi ditampilkan sesuai role & status.
-// Pelapor membaca data dari API (PBI-7). Aksi Admin dan Pemerintah (verifikasi, teruskan, setujui)
-// belum disambungkan ke endpoint-nya, jadi masih berjalan di data contoh lewat updateReport.
+// Satu halaman detail untuk semua role. Aksi ditampilkan sesuai role & status, dan tiap aksi memanggil
+// endpoint-nya sendiri: setujui/tolak/teruskan (Admin) dan pengesahan bertanda tangan (Pemerintah).
+// Pelapor bisa mengedit laporan yang ditolak (PBI-8) dan membatalkan sebelum pemerintah menyetujui (PBI-9).
+/** Riwayat perubahan jadwal (PBI-22), urut waktu dari yang paling awal. */
+export function ScheduleChanges({ changes }) {
+  if (!changes?.length) return null
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <p className="mb-2 text-[13px] font-semibold text-ink">Riwayat perubahan jadwal</p>
+      <ol className="space-y-3">{[...changes].sort((a, b) => (a.at || '').localeCompare(b.at || '')).map((c, i) => (
+        <li key={i} className="text-sm">
+          <p className="text-ink"><span className="text-muted line-through">{fmtDate(c.oldDate)} s.d. {fmtDate(c.oldEndDate)}</span> menjadi <b className="font-semibold">{fmtDate(c.newDate)} s.d. {fmtDate(c.newEndDate)}</b></p>
+          <p className="text-muted">Alasan: {c.reason}</p>
+          <p className="text-xs text-muted">{fmtDateTime(c.at)}{c.actor && `, oleh ${c.actor}`}</p>
+        </li>
+      ))}</ol>
+    </div>
+  )
+}
+
 export default function ReportDetail() {
   const { id } = useParams()
   const { user, toast } = useApp()
@@ -34,24 +51,25 @@ export default function ReportDetail() {
   const [busy, setBusy] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
   const [photo, setPhoto] = useState(0)
+  const [cancelReason, setCancelReason] = useState('')
   const [decision, setDecision] = useState({ reason: '', note: '', errors: {} })
   const [sign, setSign] = useState({ name: user.name, title: '', sig: null, errors: {} })
 
-  const act = async (patch, note, msg, actor) => {
+  const act = async (run, msg) => {
     setBusy(true)
-    try { await updateReport(id, patch, note, actor); toast(msg); setModal(null); s.reload() }
+    try { await run(); toast(msg); setModal(null); s.reload() }
     catch (e) { toast(e.message, 'error') } finally { setBusy(false) }
   }
   const pdf = async r => {
     setPdfBusy(true)
-    try { await downloadReportPdf(r, role) } catch (e) { toast(e.message, 'error') } finally { setPdfBusy(false) }
+    try { await downloadReportPdf(r) } catch (e) { toast(e.message, 'error') } finally { setPdfBusy(false) }
   }
   const reject = () => {
     const errors = {}
     if (!decision.reason) errors.reason = 'Pilih kategori alasan penolakan.'
     if (decision.note.trim().length < 10) errors.note = 'Catatan penolakan minimal 10 karakter.'
     setDecision(d => ({ ...d, errors }))
-    if (!Object.keys(errors).length) act({ status: 'rejected', reason: decision.reason }, decision.note.trim(), 'Laporan ditolak.', user)
+    if (!Object.keys(errors).length) act(() => rejectReport(id, decision.reason, decision.note.trim()), 'Laporan ditolak.')
   }
   const approveSigned = () => {
     const errors = {}
@@ -60,8 +78,7 @@ export default function ReportDetail() {
     if (!sign.sig) errors.sig = 'Bubuhkan tanda tangan terlebih dahulu.'
     setSign(v => ({ ...v, errors }))
     if (!Object.keys(errors).length) {
-      act({ status: 'gov_approved', signature: sign.sig, signer: { name: sign.name.trim(), title: sign.title.trim() } },
-        `Laporan disahkan dengan tanda tangan digital oleh ${sign.name.trim()} (${sign.title.trim()}).`, 'Laporan disahkan.', user)
+      act(() => govApprove(id, { signature: sign.sig, name: sign.name.trim(), title: sign.title.trim() }), 'Laporan disahkan.')
     }
   }
 
@@ -70,9 +87,8 @@ export default function ReportDetail() {
       <button onClick={() => nav(-1)} className="mb-4 hidden items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-brand lg:inline-flex print:hidden"><ArrowLeft className="h-4 w-4" />Kembali</button>
       <Async state={s}>{r => {
         const own = r.userId === user.id
-        const editable = role === 'user' && own && EDITABLE.includes(r.status)
-        const canEdit = editable && FEATURES.editReport
-        const canCancel = editable && FEATURES.cancelReport
+        const canEdit = role === 'user' && own && EDITABLE.includes(r.status)
+        const canCancel = role === 'user' && own && CANCELLABLE.includes(r.status)
         const canDecide = role === 'admin' && r.status === 'admin_review'
         const canForward = role === 'admin' && r.status === 'approved'
         const canSign = role === 'government' && r.status === 'forwarded'
@@ -80,6 +96,17 @@ export default function ReportDetail() {
         const pdfLabel = role === 'admin' ? 'Export PDF' : 'Lihat PDF resmi'
 
         const actions = <>
+          {role === 'admin' && r.aiValidation && (
+            <Card title="Hasil validasi AI" className="print:hidden">
+              <div className="space-y-2 text-sm">
+                <p className="flex items-center justify-between gap-3"><span className="text-muted">Hasil</span><span className={r.aiValidation.verdict === 'pass' ? 'font-semibold text-brand' : 'font-semibold text-danger'}>{r.aiValidation.verdict === 'pass' ? 'Lolos' : 'Tidak lolos'}</span></p>
+                <p className="flex items-center justify-between gap-3"><span className="text-muted">Tingkat urgensi</span><span className="font-semibold text-ink">{r.aiValidation.criticality ? CRITICALITY_LABEL[r.aiValidation.criticality] : 'Belum dinilai'}</span></p>
+                {r.aiValidation.score != null && <p className="flex items-center justify-between gap-3"><span className="text-muted">Skor</span><span className="font-semibold tabular-nums text-ink">{r.aiValidation.score}</span></p>}
+                {r.aiValidation.reasons.length > 0 && <ul className="list-disc space-y-1 pl-5 text-ink">{r.aiValidation.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+                <p className="text-xs text-muted">{r.aiValidation.model}{r.aiValidation.at && `, ${fmtDateTime(r.aiValidation.at)}`}</p>
+              </div>
+            </Card>
+          )}
           {canDecide && (
             <Card title="Keputusan Admin" className="print:hidden">
               <div className="space-y-3">
@@ -90,7 +117,7 @@ export default function ReportDetail() {
                 <Field as="textarea" rows={3} label="Catatan keputusan" placeholder="Minimal 10 karakter jika menolak" value={decision.note} error={decision.errors.note} onChange={e => setDecision(d => ({ ...d, note: e.target.value }))} />
                 <div className="grid grid-cols-2 gap-3">
                   <Button variant="danger-outline" disabled={busy} onClick={reject}><XCircle size={16} />Tolak</Button>
-                  <Button loading={busy} onClick={() => act({ status: 'approved' }, decision.note.trim() || 'Laporan disetujui Admin.', 'Laporan disetujui.', user)}><ShieldCheck size={16} />Setujui</Button>
+                  <Button loading={busy} onClick={() => act(() => approveReport(id, decision.note.trim()), 'Laporan disetujui.')}><ShieldCheck size={16} />Setujui</Button>
                 </div>
               </div>
             </Card>
@@ -110,7 +137,7 @@ export default function ReportDetail() {
           )}
           {(canEdit || canCancel || canForward) && (
             <Card title="Tindakan" className="print:hidden"><div className="flex flex-col gap-2">
-              {canEdit && <Link to={`/user/reports/${r.id}/edit`} className="block"><Button variant={r.status === 'rejected' ? 'primary' : 'outline'} className="w-full"><Pencil size={16} />{r.status === 'rejected' ? 'Perbaiki laporan' : 'Edit laporan'}</Button></Link>}
+              {canEdit && <Link to={`/user/reports/${r.id}/edit`} className="block"><Button className="w-full"><Pencil size={16} />Perbaiki laporan</Button></Link>}
               {canCancel && <Button variant="danger-outline" className="w-full" onClick={() => setModal('cancel')}><XCircle size={16} />Batalkan laporan</Button>}
               {canForward && <Button className="w-full" onClick={() => setModal('send')}><Send size={16} />Teruskan ke Pemerintah</Button>}
             </div></Card>
@@ -151,7 +178,7 @@ export default function ReportDetail() {
                   {r.tags.length > 0 && <ul className="mt-4 flex flex-wrap gap-2" aria-label="Tag">{r.tags.map(t => <li key={t} className="rounded-full bg-subtle px-3 py-1 text-[13px] font-medium text-ink">#{t}</li>)}</ul>}
                 </Card>
                 {!wide && actions}
-                {r.schedule && <Card title="Jadwal perbaikan"><p className="text-sm font-semibold text-brand">{fmtDate(r.schedule.date)}</p>{r.schedule.note && <p className="mt-1 text-sm text-muted">{r.schedule.note}</p>}</Card>}
+                {r.schedule && <Card title="Jadwal perbaikan"><p className="text-sm font-semibold text-brand">{fmtDate(r.schedule.date)}{r.schedule.endDate && ` s.d. ${fmtDate(r.schedule.endDate)}`}</p>{r.schedule.executor && <p className="mt-1 text-sm text-ink">Pelaksana: {r.schedule.executor}</p>}{r.schedule.note && <p className="mt-1 text-sm text-muted">{r.schedule.note}</p>}<ScheduleChanges changes={r.schedule.changes} /></Card>}
                 {r.signature && <Card title="Tanda tangan digital Pemerintah"><img src={r.signature} alt="Tanda tangan" className="h-20" />{r.signer && <p className="mt-2 text-sm text-muted"><b className="font-semibold text-ink">{r.signer.name}</b>, {r.signer.title}</p>}</Card>}
                 <Card title="Catatan proses">
                   {!r.history.length ? <p className="text-sm text-muted">Belum ada catatan.</p> : (
@@ -180,12 +207,13 @@ export default function ReportDetail() {
             <Button className="w-full lg:hidden print:hidden" variant={canDecide || canSign || canForward ? 'outline' : 'primary'} loading={pdfBusy} onClick={() => pdf(r)}><FileDown size={16} />{pdfLabel}</Button>
 
             <Modal open={modal === 'cancel'} title="Batalkan laporan?" onClose={() => setModal(null)}>
-              <p className="mb-4 text-sm text-muted">Laporan akan ditandai Dibatalkan dan tidak diproses lebih lanjut.</p>
-              <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setModal(null)}>Kembali</Button><Button variant="danger" loading={busy} onClick={() => act({ status: 'cancelled' }, 'Laporan dibatalkan oleh pelapor.', 'Laporan dibatalkan.')}>Ya, batalkan</Button></div>
+              <p className="mb-3 text-sm text-muted">Laporan akan ditandai Dibatalkan dan tidak diproses lebih lanjut. Pembatalan tidak bisa diurungkan.</p>
+              <Field as="textarea" rows={3} maxLength={500} label="Alasan (opsional)" value={cancelReason} onChange={e => setCancelReason(e.target.value)} />
+              <div className="mt-4 flex justify-end gap-2"><Button variant="outline" onClick={() => setModal(null)}>Kembali</Button><Button variant="danger" loading={busy} onClick={() => act(() => cancelMyReport(id, cancelReason.trim()), 'Laporan dibatalkan.')}>Ya, batalkan</Button></div>
             </Modal>
             <Modal open={modal === 'send'} title="Teruskan ke Pemerintah?" onClose={() => setModal(null)}>
               <p className="mb-4 text-sm text-muted">Laporan ditandai Diteruskan dan muncul di dashboard Pemerintah.</p>
-              <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setModal(null)}>Kembali</Button><Button loading={busy} onClick={() => act({ status: 'forwarded' }, 'Laporan diteruskan Admin ke Pemerintah.', 'Laporan terkirim ke Pemerintah.', user)}>Teruskan</Button></div>
+              <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setModal(null)}>Kembali</Button><Button loading={busy} onClick={() => act(() => forwardReport(id), 'Laporan terkirim ke Pemerintah.')}>Teruskan</Button></div>
             </Modal>
           </div>
         )

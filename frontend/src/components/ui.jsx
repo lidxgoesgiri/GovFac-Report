@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useId } from 'react'
 import { Link } from 'react-router-dom'
 import { Loader2, X, Inbox, AlertTriangle, Search, MapPin, CalendarDays, Clock, Loader, ShieldCheck, BadgeCheck, CalendarCheck, XCircle, Ban, Check, Send, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react'
 import { STATUS_STYLE, STATUS_HEX, STATUS_LABEL, PIPELINE } from '../constants'
@@ -23,15 +23,15 @@ export function useAsync(fn, deps = []) {
 export function Button({ variant = 'primary', loading, className, children, ...p }) {
   const v = {
     primary: 'bg-brand text-white hover:bg-brand-hover',
-    outline: 'border border-brand/30 bg-white text-ink hover:border-brand hover:bg-brand-50 hover:text-brand',
+    outline: 'border border-brand/30 bg-surface text-ink hover:border-brand hover:bg-brand-50 hover:text-brand',
     danger: 'bg-danger text-white hover:bg-[#9A1515]',
-    'danger-outline': 'border border-danger bg-white text-danger hover:bg-rose-50',
+    'danger-outline': 'border border-danger bg-surface text-danger hover:bg-rose-50 dark:hover:bg-[#3A1515]',
   }[variant]
   return <button {...p} disabled={loading || p.disabled} className={cx('inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50', v, className)}>{loading && <Loader2 className="h-4 w-4 animate-spin" />}{children}</button>
 }
 
 export function Field({ label, error, hint, required, icon: Icon, right, as: T = 'input', className, ...p }) {
-  return <label className="block text-[13px]"><span className="mb-1.5 block font-semibold text-ink">{label}{required && <span className="ml-0.5 text-rose-600" aria-hidden="true">*</span>}</span><div className="relative">{Icon && <Icon size={16} className={cx('pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2', error ? 'text-danger' : 'text-muted')} />}<T {...p} aria-invalid={!!error} className={cx('min-h-11 w-full rounded-ctl border bg-white px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm', Icon && 'pl-10', right && 'pr-11', error ? 'border-danger' : 'border-line', className)} />{right && <span className="absolute right-1.5 top-1/2 -translate-y-1/2">{right}</span>}</div>{error ? <span className="mt-1.5 block text-xs font-medium text-danger">{error}</span> : hint && <span className="mt-1.5 block text-xs text-muted">{hint}</span>}</label>
+  return <label className="block text-[13px]"><span className="mb-1.5 block font-semibold text-ink">{label}{required && <span className="ml-0.5 text-rose-600" aria-hidden="true">*</span>}</span><div className="relative">{Icon && <Icon size={16} className={cx('pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2', error ? 'text-danger' : 'text-muted')} />}<T {...p} aria-invalid={!!error} className={cx('min-h-11 w-full rounded-ctl border bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm', Icon && 'pl-10', right && 'pr-11', error ? 'border-danger' : 'border-line', className)} />{right && <span className="absolute right-1.5 top-1/2 -translate-y-1/2">{right}</span>}</div>{error ? <span className="mt-1.5 block text-xs font-medium text-danger">{error}</span> : hint && <span className="mt-1.5 block text-xs text-muted">{hint}</span>}</label>
 }
 export function Modal({ open, title, onClose, children }) {
   useEffect(() => {
@@ -41,35 +41,35 @@ export function Modal({ open, title, onClose, children }) {
     return () => window.removeEventListener('keydown', k)
   }, [open])
   if (!open) return null
-  return <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-ink/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}><div role="dialog" aria-modal="true" aria-label={title} className="anim-pop w-full max-w-md rounded-t-sheet bg-white p-5 shadow-pop sm:rounded-sheet sm:p-6" onClick={e => e.stopPropagation()}><div className="mb-4 flex items-center justify-between"><h3 className="text-base font-semibold text-ink">{title}</h3><button onClick={onClose} aria-label="Tutup" className="rounded-lg p-1.5 text-muted hover:bg-canvas"><X size={18} /></button></div>{children}</div></div>
+  return <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}><div role="dialog" aria-modal="true" aria-label={title} className="anim-pop w-full max-w-md rounded-t-sheet bg-surface p-5 shadow-pop sm:rounded-sheet sm:p-6" onClick={e => e.stopPropagation()}><div className="mb-4 flex items-center justify-between"><h3 className="text-base font-semibold text-ink">{title}</h3><button onClick={onClose} aria-label="Tutup" className="rounded-lg p-1.5 text-muted hover:bg-canvas"><X size={18} /></button></div>{children}</div></div>
 }
 export const StatusBadge = ({ status }) => <span className={cx('inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', STATUS_STYLE[status] || 'bg-slate-100 text-slate-600')}>{STATUS_LABEL[status] || status}</span>
 // Tombol panah bulat di pojok kartu, hanya untuk tautan ke halaman yang benar-benar ada.
-export const ArrowLink = ({ to, label, light }) => <Link to={to} aria-label={label} title={label} className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', light ? 'border-transparent bg-white text-panel hover:bg-brand-50' : 'border-line bg-white text-ink hover:border-brand hover:text-brand')}><ArrowUpRight size={16} /></Link>
-export const Card = ({ title, to, linkLabel, children, className }) => <section className={cx('rounded-card bg-white p-4 shadow-card sm:p-5', className)}>{title && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-[15px] font-semibold text-ink">{title}</h2>{to && <ArrowLink to={to} label={linkLabel || `Buka ${title.toLowerCase()}`} />}</div>}{children}</section>
+export const ArrowLink = ({ to, label, light }) => <Link to={to} aria-label={label} title={label} className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', light ? 'border-transparent bg-surface text-panel hover:bg-brand-50' : 'border-line bg-surface text-ink hover:border-brand hover:text-brand')}><ArrowUpRight size={16} /></Link>
+export const Card = ({ title, to, linkLabel, children, className }) => <section className={cx('rounded-card bg-surface p-4 shadow-card sm:p-5', className)}>{title && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-[15px] font-semibold text-ink">{title}</h2>{to && <ArrowLink to={to} label={linkLabel || `Buka ${title.toLowerCase()}`} />}</div>}{children}</section>
 // compact: di mobile judul sudah tampil di header atas, jadi blok judul halaman disembunyikan (tetap terbaca pembaca layar).
 export const PageHeader = ({ title, sub, action, compact }) => <div className="mb-5 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between"><div><h1 className={cx('text-[24px] font-semibold tracking-tight text-ink sm:text-[34px]', compact && 'max-lg:sr-only')}>{title}</h1>{sub && <p className={cx('max-w-2xl text-sm text-muted', !compact && 'mt-1.5', compact && 'lg:mt-1.5')}>{sub}</p>}</div>{action && <div className="flex flex-wrap gap-2 max-sm:*:block max-sm:*:flex-1 max-sm:[&_button]:w-full">{action}</div>}</div>
 // tone mewarnai angka: warning (menunggu), brand (disetujui), danger (ditolak).
-const TONE = { warning: 'text-[#B45309]', brand: 'text-brand', danger: 'text-danger' }
+const TONE = { warning: 'text-[#B45309] dark:text-[#FCD58A]', brand: 'text-brand', danger: 'text-danger' }
 // featured: kartu hijau tua untuk angka utama. to: tombol panah ke daftar yang dirangkum kartu ini.
 export const StatCard = ({ icon: I, label, value, alert, tone, featured, to, note }) => (
-  <div className={cx('flex flex-col rounded-card p-4 shadow-card sm:p-5', featured ? 'bg-linear-to-br from-brand to-panel text-white' : 'bg-white')}>
+  <div className={cx('flex flex-col rounded-card p-4 shadow-card sm:p-5', featured ? 'bg-linear-to-br from-brand to-panel text-white' : 'bg-surface')}>
     <div className="flex items-start justify-between gap-2">
       <p className={cx('pt-1.5 text-[13px] font-semibold sm:text-sm', featured ? 'text-white/85' : 'text-ink')}>{label}</p>
       {to ? <ArrowLink to={to} label={`Buka ${label.toLowerCase()}`} light={featured} /> : I && <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full', featured ? 'bg-white/15 text-white' : alert ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-brand-50 text-brand')}><I size={16} /></span>}
     </div>
     <p className={cx('mt-4 text-[34px] font-semibold leading-none tracking-tight tabular-nums sm:text-[42px]', featured ? 'text-white' : TONE[tone || (alert ? 'warning' : '')] || 'text-ink')}>{value}</p>
-    {note && <p className={cx('mt-3 text-xs font-medium', featured ? 'text-white/75' : alert ? 'text-[#B45309]' : 'text-muted')}>{note}</p>}
+    {note && <p className={cx('mt-3 text-xs font-medium', featured ? 'text-white/75' : alert ? 'text-[#B45309] dark:text-[#FCD58A]' : 'text-muted')}>{note}</p>}
   </div>
 )
-export const Empty = ({ text = 'Belum ada data.' }) => <div className="rounded-card bg-white px-5 py-12 text-center shadow-card"><div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand"><Inbox size={22} /></div><p className="text-sm font-medium text-muted">{text}</p></div>
+export const Empty = ({ text = 'Belum ada data.' }) => <div className="rounded-card bg-surface px-5 py-12 text-center shadow-card"><div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand"><Inbox size={22} /></div><p className="text-sm font-medium text-muted">{text}</p></div>
 export function Async({ state, children }) {
-  if (state.loading && !state.data) return <div className="flex justify-center rounded-card bg-white py-16 shadow-card" role="status" aria-label="Memuat"><Loader2 className="h-7 w-7 animate-spin text-brand" /></div>
-  if (state.error) return <div role="alert" className="rounded-card bg-white p-6 text-center text-sm text-danger shadow-card ring-1 ring-danger/30"><AlertTriangle className="mx-auto mb-2 h-6 w-6" />{state.error}<div className="mt-3"><Button variant="outline" onClick={state.reload}>Coba lagi</Button></div></div>
+  if (state.loading && !state.data) return <div className="flex justify-center rounded-card bg-surface py-16 shadow-card" role="status" aria-label="Memuat"><Loader2 className="h-7 w-7 animate-spin text-brand" /></div>
+  if (state.error) return <div role="alert" className="rounded-card bg-surface p-6 text-center text-sm text-danger shadow-card ring-1 ring-danger/30"><AlertTriangle className="mx-auto mb-2 h-6 w-6" />{state.error}<div className="mt-3"><Button variant="outline" onClick={state.reload}>Coba lagi</Button></div></div>
   return children(state.data)
 }
 
-const CTL = 'min-h-11 w-full rounded-ctl border border-line bg-white text-[15px] text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm'
+const CTL = 'min-h-11 w-full rounded-ctl border border-line bg-surface text-[15px] text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm'
 export function Filters({ q, setQ, status, setStatus, statuses, placeholder = 'Cari judul laporan...', children }) {
   return <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:gap-2.5"><div className="relative flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} aria-label={placeholder} className={cx(CTL, 'py-2.5 pl-10 pr-3')}/></div>{setStatus && <select value={status} onChange={e => setStatus(e.target.value)} aria-label="Saring menurut status" className={cx(CTL, 'px-3 py-2.5 font-medium sm:w-56')}><option value="">Semua status</option>{(statuses || Object.keys(STATUS_LABEL)).map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select>}{children}</div>
 }
@@ -77,7 +77,7 @@ export function Filters({ q, setQ, status, setStatus, statuses, placeholder = 'C
 // Mobile: tiap laporan satu kartu seperti desain. Desktop (lg): satu panel dengan baris bergaris pemisah.
 export function ReportList({ items, base, showAuthor }) {
   if (!items.length) return <Empty text="Tidak ada laporan yang cocok." />
-  return <div className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-card lg:bg-white lg:p-2 lg:shadow-card">{items.map((r, i) => <Link key={r.id} to={`${base}/${r.id}`} className={cx('group block rounded-card bg-white p-4 shadow-card transition hover:bg-subtle lg:rounded-2xl lg:px-4 lg:py-3.5 lg:shadow-none', i > 0 && 'lg:mt-1')}><div className="flex items-center justify-between gap-3"><p className="truncate font-mono text-xs text-muted">{r.code || `#${r.id}`}</p><StatusBadge status={r.status} /></div><p className="mt-1.5 text-[15px] font-semibold leading-snug text-ink group-hover:text-brand lg:text-sm">{r.title}</p><p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">{r.tags?.length > 0 && <span>{r.tags.map(t => `#${t}`).join(' ')}</span>}{r.location && <span className="inline-flex items-center gap-1"><MapPin size={12} />{r.location}</span>}{showAuthor && r.author && <span>{r.author}</span>}<span className="inline-flex items-center gap-1"><CalendarDays size={12} />{fmtDate(r.date)}</span>{r.schedule && <span className="inline-flex items-center gap-1 font-medium text-brand"><CalendarCheck size={12} />Jadwal: {fmtDate(r.schedule.date)}</span>}</p><StatusPipeline report={r} mini /></Link>)}</div>
+  return <div className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-card lg:bg-surface lg:p-2 lg:shadow-card">{items.map((r, i) => <Link key={r.id} to={`${base}/${r.id}`} className={cx('group block rounded-card bg-surface p-4 shadow-card transition hover:bg-subtle lg:rounded-2xl lg:px-4 lg:py-3.5 lg:shadow-none', i > 0 && 'lg:mt-1')}><div className="flex items-center justify-between gap-3"><p className="truncate font-mono text-xs text-muted">{r.code || `#${r.id}`}</p><StatusBadge status={r.status} /></div><p className="mt-1.5 text-[15px] font-semibold leading-snug text-ink group-hover:text-brand lg:text-sm">{r.title}</p><p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">{r.tags?.length > 0 && <span>{r.tags.map(t => `#${t}`).join(' ')}</span>}{r.location && <span className="inline-flex items-center gap-1"><MapPin size={12} />{r.location}</span>}{showAuthor && r.author && <span>{r.author}</span>}<span className="inline-flex items-center gap-1"><CalendarDays size={12} />{fmtDate(r.date)}</span>{r.schedule && <span className="inline-flex items-center gap-1 font-medium text-brand"><CalendarCheck size={12} />Jadwal: {fmtDate(r.schedule.date)}</span>}</p><StatusPipeline report={r} mini /></Link>)}</div>
 }
 export function SignaturePad({ onChange, label = 'Kotak tanda tangan' }) {
   const [empty, setEmpty] = useState(true)
@@ -88,7 +88,7 @@ export function SignaturePad({ onChange, label = 'Kotak tanda tangan' }) {
   const move = e => { if (!drawing.current) return; const g = ref.current.getContext('2d'); g.strokeStyle = '#123530'; g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineTo(...pos(e)); g.stroke() }
   const end = () => { if (drawing.current) { drawing.current = false; onChange(ref.current.toDataURL()) } }
   const clear = () => { const c = ref.current; c.getContext('2d').clearRect(0, 0, c.width, c.height); setEmpty(true); onChange(null) }
-  return <div><div className="relative"><canvas ref={ref} width={400} height={160} aria-label={label} onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerLeave={end} className="block w-full touch-none rounded-ctl border border-dashed border-slate-400 bg-subtle"/>{empty && <span className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-[13px] text-ink/80">Sentuh atau gambar tanda tangan di sini</span>}</div>{!empty && <button type="button" onClick={clear} className="mt-2 min-h-8 text-xs font-semibold text-brand hover:underline">Hapus tanda tangan dan ulangi</button>}</div>
+  return <div><div className="relative"><canvas ref={ref} width={400} height={160} aria-label={label} onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerLeave={end} className="block w-full touch-none rounded-ctl border border-dashed border-slate-400 bg-[#F6F8F7]"/>{empty && <span className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-[13px] text-[#3F4A44]">Sentuh atau gambar tanda tangan di sini</span>}</div>{!empty && <button type="button" onClick={clear} className="mt-2 min-h-8 text-xs font-semibold text-brand hover:underline">Hapus tanda tangan dan ulangi</button>}</div>
 }
 
 export const STATUS_ICON = { ai_validation: Loader, admin_review: Clock, approved: ShieldCheck, forwarded: Send, gov_approved: BadgeCheck, scheduled: CalendarCheck, rejected: XCircle, cancelled: Ban }
@@ -115,7 +115,7 @@ export function StatusPipeline({ report: r, mini }) {
     const at = [...r.history].reverse().find(h => h.status === s)?.at
     return <li key={s} className="relative flex gap-3 pb-5 last:pb-0">
       {i < PIPELINE.length - 1 && <span className={cx('absolute left-[11px] top-6 -bottom-1 w-0.5', done ? 'bg-brand' : 'bg-line')} />}
-      <span className={cx('z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-white', done || cur ? 'border-brand bg-brand' : 'border-line bg-white')}>{(done || cur) && <Check size={12} strokeWidth={3} />}</span>
+      <span className={cx('z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-white', done || cur ? 'border-brand bg-brand' : 'border-line bg-surface')}>{(done || cur) && <Check size={12} strokeWidth={3} />}</span>
       <div className="pt-0.5"><p className={cx('text-sm font-semibold', i > idx ? 'text-muted' : 'text-ink')}>{STATUS_LABEL[s]}</p>{at && <p className="text-xs text-muted">{fmtDateTime(at)}</p>}</div>
     </li>
   })}</ol>
@@ -159,10 +159,26 @@ export function TagColumns({ items, limit = 7 }) {
     {rows.map(([t, n], i) => <div key={t} className="flex h-full min-w-0 flex-1 flex-col items-center gap-2">
       <div className="flex w-full flex-1 items-end justify-center pt-7">
         <div title={`#${t}: ${n} laporan`} className={cx('anim-rise relative w-full max-w-11 rounded-full', i === 0 ? 'bg-brand' : 'hatch')} style={{ height: `${Math.max((n / max) * 100, 14)}%`, animationDelay: `${i * 60}ms` }}>
-          {i === 0 && <span className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-brand ring-1 ring-brand/30">{n}</span>}
+          {i === 0 && <span className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-bold text-brand ring-1 ring-brand/30">{n}</span>}
         </div>
       </div>
       <span className="w-full truncate text-center text-[11px] text-muted">#{t}</span>
     </div>)}
   </div>
+}
+
+// Logo Benahi: retakan hijau muda yang berubah menjadi centang putih (rusak, lalu dibenahi).
+// Sama dengan public/brand/benahi-mark.svg; ditulis inline supaya tajam di semua ukuran tanpa memuat berkas.
+export function BrandMark({ className = 'h-10 w-10', title }) {
+  const id = useId()
+  return (
+    <svg viewBox="0 0 100 100" className={cx('shrink-0', className)} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      <defs><clipPath id={id}><rect x="40" y="0" width="60" height="100" /></clipPath></defs>
+      <rect width="100" height="100" rx="26" fill="#1B7A46" />
+      <g transform="translate(0 4)" fill="none" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 47 L29 38 L49 62 L80 31" stroke="#7DC49B" />
+        <path d="M19 47 L29 38 L49 62 L80 31" stroke="#FFFFFF" clipPath={`url(#${id})`} />
+      </g>
+    </svg>
+  )
 }
