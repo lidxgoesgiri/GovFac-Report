@@ -8,3 +8,9 @@ Thumbs.db
 /.nova
 /.vscode
 /.zed
+
+# Sisa menjalankan composer/artisan di root sebelum kode pindah ke backend/
+/vendor/
+/bootstrap/
+/storage/
+/.phpunit.result.cache
