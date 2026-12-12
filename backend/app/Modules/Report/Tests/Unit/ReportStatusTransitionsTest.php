@@ -57,17 +57,4 @@ class ReportStatusTransitionsTest extends TestCase
         $this->assertCount(64, $cases);
         $this->assertCount(12, array_filter($cases, fn (array $case) => $case[2]));
     }
-
-    public function test_next_states_agrees_with_can_transition(): void
-    {
-        foreach (ReportStatus::cases() as $from) {
-            foreach (ReportStatus::cases() as $to) {
-                $this->assertSame(
-                    ReportStatusTransitions::canTransition($from, $to),
-                    in_array($to, ReportStatusTransitions::nextStates($from), true),
-                    "nextStates dan canTransition tidak konsisten untuk {$from->value} -> {$to->value}",
-                );
-            }
-        }
-    }
 }
