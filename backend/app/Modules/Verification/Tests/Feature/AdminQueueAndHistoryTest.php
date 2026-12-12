@@ -48,8 +48,10 @@ class AdminQueueAndHistoryTest extends TestCase
 
     public function test_queue_lists_admin_review_only_most_liked_first_then_longest_waiting(): void
     {
+        $threeDaysAgo = now()->subDays(3)->startOfSecond();
+        $expectedWaitingSince = $threeDaysAgo->toISOString();
         $newPopular = $this->awaitingReview(now()->subHour(), likes: 10);
-        $oldQuiet = $this->awaitingReview(now()->subDays(3), likes: 2);
+        $oldQuiet = $this->awaitingReview($threeDaysAgo, likes: 2);
         $newQuiet = $this->awaitingReview(now()->subDay(), likes: 2);
 
         foreach ([ReportStatus::AiValidation, ReportStatus::Approved, ReportStatus::Rejected, ReportStatus::Cancelled] as $status) {
@@ -60,7 +62,7 @@ class AdminQueueAndHistoryTest extends TestCase
             ->getJson('/api/v1/admin/reports/queue')
             ->assertOk()
             ->assertJsonPath('data.*.id', [$newPopular->id, $oldQuiet->id, $newQuiet->id])
-            ->assertJsonPath('data.1.waiting_since', now()->subDays(3)->startOfSecond()->toISOString())
+            ->assertJsonPath('data.1.waiting_since', $expectedWaitingSince)
             ->assertJsonPath('meta.total', 3);
     }
 
