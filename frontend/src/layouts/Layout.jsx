@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, X, ChevronRight, ArrowLeft, History, PhoneCall, ListChecks, Moon, Sun } from 'lucide-react'
+import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, X, ChevronRight, ArrowLeft, History, PhoneCall, ListChecks, Moon, Sun, Plus } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { getAdminQueue } from '../services'
 import { cx, BrandMark } from '../components/ui'
@@ -17,19 +17,22 @@ const NAV = {
 const CALL_NAV = [['/calls', 'Transkrip panggilan', PhoneCall], ['/calls/action-items', 'Tugas panggilan', ListChecks]]
 // Tab bawah di layar mobile, dengan label pendek. Menu lain (dan menu tambahan seperti transkrip
 // panggilan) yang tidak ada di sini otomatis tampil di lembar akun yang dibuka dari avatar.
+// Warga: tombol Lapor bulat di tengah (aksi utama), lalu tab Akun yang membuka lembar akun.
 const TAB = {
-  user: { '/user/community': 'Komunitas', '/user/reports/create': 'Buat', '/user/reports': 'Laporan', '/user/dashboard': 'Ringkasan' },
+  user: { '/user/community': 'Komunitas', '/user/reports': 'Laporan', '/user/reports/create': 'Lapor', '/user/dashboard': 'Ringkasan' },
   admin: { '/admin/dashboard': 'Dashboard', '/admin/reports': 'Masuk', '/admin/history': 'Riwayat' },
   government: { '/government/dashboard': 'Dashboard', '/government/verified-reports': 'Terverifikasi', '/government/schedules': 'Jadwal' },
 }
 const initials = n => (n || '').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase()
 const Avatar = ({ name, cls = 'h-9 w-9' }) => <div className={cx('flex shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand', cls)}>{initials(name)}</div>
 // Menu yang cocok dengan path: sama persis, atau awalan terpanjang (detail /user/reports/5 masuk ke Laporan saya).
-// Mode gelap jadi bawaan dashboard; pilihan pengguna disimpan. Halaman depan dan login tetap terang,
-// jadi kelas .dark dilepas lagi saat keluar dari Layout.
-const THEME_KEY = 'benahi-theme'
+// Mode terang jadi bawaan (redesign Desember 2026); mode gelap tetap bisa dipilih dan pilihannya disimpan.
+// Kunci lama 'benahi-theme' terisi "dark" otomatis untuk semua orang (bawaan sebelumnya), jadi kuncinya
+// diganti supaya semua pengguna mulai dari mode terang. Halaman depan dan login selalu terang.
+const THEME_KEY = 'benahi-tema'
+const FAB = '/user/reports/create'
 function useTheme() {
-  const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'dark')
+  const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'light')
   useEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', theme === 'dark')
@@ -53,7 +56,10 @@ export default function Layout() {
   const { pathname } = useLocation()
   const nav = useNavigate()
   const items = callOwner ? [...NAV[user.role], ...CALL_NAV] : NAV[user.role]
-  const tabs = items.filter(([to]) => TAB[user.role]?.[to])
+  // Urutan tab mengikuti TAB, bukan urutan menu samping, supaya tombol Lapor warga ada di tengah.
+  const tabOrder = Object.keys(TAB[user.role] || {})
+  const tabs = items.filter(([to]) => TAB[user.role]?.[to]).sort((a, b) => tabOrder.indexOf(a[0]) - tabOrder.indexOf(b[0]))
+  const isUser = user.role === 'user'
   const more = items.filter(([to]) => !TAB[user.role]?.[to])
 
   useEffect(() => {
@@ -91,12 +97,19 @@ export default function Layout() {
         <p className="px-6 pt-2 text-xs font-medium text-muted">Menu</p>
         <nav className="flex-1 space-y-1 px-3 py-2" aria-label="Navigasi utama">
           {items.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to} end className={({ isActive }) => cx('relative flex items-center gap-3 rounded-ctl px-3 py-2.5 text-sm transition', isActive ? 'font-semibold text-ink before:absolute before:-left-3 before:top-1/2 before:h-7 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-brand [&_svg]:text-brand' : 'font-medium text-muted hover:bg-subtle hover:text-ink')}>
+            <NavLink key={to} to={to} end className={({ isActive }) => cx('relative flex min-h-11 items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] transition', isActive ? 'bg-brand-50 font-bold text-on-brand-50 [&_svg]:text-brand' : 'font-semibold text-muted hover:bg-subtle hover:text-ink')}>
               <Icon size={19} /><span className="flex-1">{label}</span>
               {badge(to) > 0 && <span className="rounded-full bg-panel px-2 py-0.5 text-[11px] font-bold text-white">{badge(to)}</span>}
             </NavLink>
           ))}
         </nav>
+        {isUser && (
+          <div className="mx-3 mb-1 rounded-card bg-panel p-4">
+            <p className="text-[15px] font-bold leading-snug text-white">Melihat fasilitas rusak?</p>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-panel-muted">Foto, pilih jenisnya, lalu kirim.</p>
+            <Link to={FAB} className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-full bg-sun text-sm font-extrabold text-ink transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"><Plus size={17} strokeWidth={2.6} aria-hidden="true" />Lapor sekarang</Link>
+          </div>
+        )}
         <div className="m-3 rounded-card bg-subtle p-3">
           <div className="flex items-center gap-3 px-1 py-1"><Avatar name={user.name} /><div className="min-w-0"><p className="truncate text-[13px] font-semibold text-ink">{user.name}</p><p className="text-xs text-muted">{ROLE_LABEL[user.role]}</p></div></div>
           <button onClick={out} className="mt-2 flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-[13px] font-semibold text-muted transition hover:bg-surface hover:text-danger"><LogOut size={16} />Keluar</button>
@@ -117,7 +130,7 @@ export default function Layout() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <ThemeToggle theme={theme} onToggle={toggleTheme} />
             <NotificationBell />
-            <button onClick={() => setSheet(true)} aria-label="Akun dan menu lainnya" aria-haspopup="dialog" className="rounded-full lg:hidden"><Avatar name={user.name} cls="h-11 w-11" /></button>
+            {!isUser && <button onClick={() => setSheet(true)} aria-label="Akun dan menu lainnya" aria-haspopup="dialog" className="rounded-full lg:hidden"><Avatar name={user.name} cls="h-11 w-11" /></button>}
             <div className="hidden items-center gap-3 lg:flex"><Avatar name={user.name} cls="h-10 w-10" /><div className="leading-tight"><p className="text-sm font-semibold text-ink">{user.name}</p><p className="text-xs text-muted">{user.email || ROLE_LABEL[user.role]}</p></div></div>
           </div>
         </header>
@@ -125,13 +138,21 @@ export default function Layout() {
       </div>
 
       <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 rounded-t-sheet bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(18_26_22/.06)] lg:hidden print:hidden">
-        <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length + (isUser ? 1 : 0)}, minmax(0, 1fr))` }}>
           {tabs.map(([to, , Icon]) => {
             const on = to === activeTab
+            if (isUser && to === FAB) return (
+              <li key={to} className="flex justify-center">
+                <Link to={to} aria-current={on ? 'page' : undefined} className="-mt-8 flex flex-col items-center gap-1 text-xs font-extrabold text-ink focus:outline-none [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-brand">
+                  <span className="flex h-[60px] w-[60px] items-center justify-center rounded-full border-[5px] border-canvas bg-brand text-white shadow-[0_8px_18px_rgb(27_122_70/.35)]"><Plus size={26} strokeWidth={2.6} aria-hidden="true" /></span>
+                  {TAB.user[to]}
+                </Link>
+              </li>
+            )
             return (
               <li key={to}>
-                <Link to={to} aria-current={on ? 'page' : undefined} className={cx('relative flex h-14 flex-col items-center justify-center gap-1 text-xs font-medium transition', on ? 'text-brand' : 'text-muted hover:text-ink')}>
-                  <span className="relative"><Icon size={20} strokeWidth={on ? 2.4 : 2} />
+                <Link to={to} aria-current={on ? 'page' : undefined} className={cx('relative flex h-14 flex-col items-center justify-center gap-1 text-xs transition', on ? 'font-extrabold text-brand' : 'font-semibold text-muted hover:text-ink')}>
+                  <span className="relative"><Icon size={21} strokeWidth={on ? 2.4 : 2} />
                     {badge(to) > 0 && <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-rose-500 px-1 text-center text-[10px] font-bold leading-4 text-white">{badge(to)}</span>}
                   </span>
                   {TAB[user.role][to]}
@@ -139,6 +160,13 @@ export default function Layout() {
               </li>
             )
           })}
+          {isUser && (
+            <li>
+              <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" className="flex h-14 w-full flex-col items-center justify-center gap-1 text-xs font-semibold text-muted transition hover:text-ink">
+                <Avatar name={user.name} cls="h-6 w-6" />Akun
+              </button>
+            </li>
+          )}
         </ul>
       </nav>
 

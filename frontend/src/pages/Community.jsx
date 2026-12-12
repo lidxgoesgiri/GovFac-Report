@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarCheck, ChevronLeft, ChevronRight, ImageOff, Search, SlidersHorizontal, ThumbsUp, X } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, ChevronLeft, ChevronRight, ImageOff, MapPin, Search, SlidersHorizontal, ThumbsUp, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, Async, Card, Empty, PageHeader, Pager, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime } from '../components/ui'
-import { getFeed, getReport, setLike, suggestTags } from '../services'
+import { useAsync, Async, Card, Empty, PageHeader, Pager, StageBar, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime, stageText } from '../components/ui'
+import { getFeed, getMyReports, getReport, setLike, suggestTags } from '../services'
 import { ScheduleChanges } from './ReportDetail'
-import { CRITICALITY_LABEL, CRITICALITY_STYLE, FEED_STATUSES, PIPELINE, STATUS_LABEL } from '../constants'
+import { CATEGORIES, CATEGORY_LABEL, CRITICALITY_LABEL, CRITICALITY_STYLE, FEED_STATUSES, GROUP_INFO, PIPELINE, STATUS_LABEL, STEP_NEXT } from '../constants'
 
-// Feed Komunitas bergaya postingan: siapa yang melapor, foto, tombol dukung, lalu keterangan.
-// Urutan bawaan "Dukungan terbanyak", jadi laporan yang paling banyak didukung warga ada di atas.
+// Feed Komunitas bergaya postingan: siapa yang melapor, foto, tahap penanganan, lalu tombol dukung.
+// Urutan bawaan "Paling didukung", jadi laporan yang paling banyak didukung warga ada di atas.
 
 const initials = name => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('')
 const rtf = new Intl.RelativeTimeFormat('id', { numeric: 'auto' })
@@ -24,9 +24,13 @@ function timeAgo(iso) {
   return ''
 }
 
-function CriticalityChip({ level, className }) {
+// Di atas foto chip urgensi selalu putih dengan titik warna, supaya terbaca di foto terang maupun gelap.
+const LEVEL_DOT = { high: '#C8372A', medium: '#E09A12', low: '#8A938E' }
+function CriticalityChip({ level, className, onPhoto }) {
   if (!level) return null
-  return <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', CRITICALITY_STYLE[level], className)}>Urgensi {(CRITICALITY_LABEL[level] || level).toLowerCase()}</span>
+  const label = `Urgensi ${(CRITICALITY_LABEL[level] || level).toLowerCase()}`
+  if (onPhoto) return <span className={cx('inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[#14201A] shadow-card', className)}><span className="h-2 w-2 rounded-full" style={{ background: LEVEL_DOT[level] }} aria-hidden="true" />{label}</span>
+  return <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', CRITICALITY_STYLE[level], className)}>{label}</span>
 }
 
 function Avatar({ name, mine }) {
@@ -57,17 +61,20 @@ function useSupport() {
   return { get, toggle, busy, reset: () => setOver({}) }
 }
 
+// "Dukung" diartikan untuk warga sebagai "saya juga mengalami ini".
 function SupportBar({ report, mine, state, busy, onToggle }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <button type="button" onClick={onToggle} disabled={busy || mine} aria-pressed={state.liked}
         aria-label={mine ? `Laporan Anda, ${state.count} dukungan` : `${state.liked ? 'Batalkan dukungan' : 'Dukung laporan ini'}, ${state.count} dukungan`}
         title={mine ? 'Laporan sendiri tidak bisa didukung' : undefined}
-        className={cx('inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-60', state.liked ? 'border-brand bg-brand text-white hover:bg-brand-hover' : 'border-line bg-surface text-ink hover:border-brand hover:text-brand')}>
-        <ThumbsUp className={cx('h-4 w-4', state.liked && 'fill-current')} aria-hidden="true" />{state.liked ? 'Didukung' : 'Dukung'}
+        className={cx('inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] px-5 text-[15px] font-extrabold transition active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60', state.liked ? 'border-brand bg-brand text-white hover:bg-brand-hover' : 'border-brand bg-surface text-brand hover:bg-brand-50')}>
+        <ThumbsUp className={cx('h-[18px] w-[18px]', state.liked && 'fill-current')} aria-hidden="true" />{mine ? 'Laporan Anda' : state.liked ? 'Didukung' : 'Dukung'}
       </button>
-      <p className="text-sm text-ink">
-        {state.count > 0 ? <>Didukung <b className="font-bold tabular-nums">{state.count}</b> warga</> : <span className="text-muted">Belum ada dukungan{!mine && report.status !== 'scheduled' ? '. Jadilah yang pertama.' : '.'}</span>}
+      <p className="text-sm text-muted">
+        {state.count > 0
+          ? <><b className="font-bold tabular-nums text-ink">{state.count} warga</b> {mine ? 'mendukung laporan ini' : 'juga mengalami ini'}</>
+          : <>Belum ada dukungan{!mine && report.status !== 'scheduled' ? '. Jadilah yang pertama.' : '.'}</>}
       </p>
     </div>
   )
@@ -78,15 +85,89 @@ function PostHeader({ report, mine, extra }) {
     <div className="flex items-center gap-3">
       <Avatar name={report.author} mine={mine} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-ink">{mine ? `${report.author} (Anda)` : report.author || 'Warga'}</p>
-        <p className="truncate text-xs text-muted"><time dateTime={report.date} title={fmtDateTime(report.date)}>{timeAgo(report.date)}</time>{extra}</p>
+        <p className="truncate text-[15px] font-bold text-ink">{mine ? `${report.author} (Anda)` : report.author || 'Warga'}</p>
+        <p className="truncate text-[13px] text-muted"><time dateTime={report.date} title={fmtDateTime(report.date)}>{timeAgo(report.date)}</time>{extra}</p>
       </div>
       <StatusBadge status={report.status} />
     </div>
   )
 }
 
+// Kotak tahap di kartu feed: posisi laporan dari 6 tahap dan apa yang terjadi berikutnya.
+function StageBox({ report: r, to, state }) {
+  const next = r.schedule
+    ? <span className="inline-flex items-center gap-1.5 font-semibold text-brand"><CalendarCheck size={14} aria-hidden="true" />Perbaikan dijadwalkan mulai {fmtDate(r.schedule.date)}</span>
+    : STEP_NEXT[r.status] ? `Langkah berikutnya: ${STEP_NEXT[r.status]}` : null
+  return (
+    <Link to={to} state={state} className="block space-y-2.5 rounded-2xl bg-subtle p-3.5 transition hover:bg-brand-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+      <span className="flex items-center justify-between gap-3 text-[13px]"><b className="font-bold text-ink">{stageText(r.status)}</b><span className="shrink-0 font-bold text-brand"><span className="sm:hidden">Lacak</span><span className="hidden sm:inline">Lihat perkembangan</span></span></span>
+      <StageBar status={r.status} />
+      {next && <span className="block text-[13px] leading-relaxed text-muted">{next}</span>}
+    </Link>
+  )
+}
+
+function FeedCard({ report: r, mine, rank, support }) {
+  const st = support.get(r)
+  const to = `/user/community/${r.id}`
+  const nav = { liked: st.liked }
+  return (
+    <article className="overflow-hidden rounded-card bg-surface shadow-card" aria-label={r.title}>
+      <div className="px-4 py-3.5 sm:px-5"><PostHeader report={r} mine={mine} /></div>
+      <Link to={to} state={nav} className="relative block bg-subtle" aria-label={`Buka laporan ${r.title}`}>
+        <span className="absolute left-3 top-3 z-10 flex flex-wrap gap-1.5">
+          {rank && <span className="rounded-full bg-sun px-2.5 py-1 text-xs font-extrabold text-[#14201A] shadow-card">#{rank} paling didukung</span>}
+          <CriticalityChip level={r.criticality} onPhoto />
+        </span>
+        {r.photos[0]
+          ? <img src={r.photos[0].url} alt={`Foto laporan ${r.title}`} width={720} height={450} loading="lazy" className="aspect-[4/3] w-full object-cover sm:aspect-[16/10]" />
+          : <span className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 text-muted sm:aspect-[16/10]"><ImageOff className="h-7 w-7" aria-hidden="true" /><span className="text-xs">Tanpa foto</span></span>}
+      </Link>
+      <div className="space-y-3 p-4 sm:p-5">
+        <h2 className="text-lg font-extrabold leading-snug tracking-tight text-ink sm:text-xl"><Link to={to} state={nav} className="hover:text-brand">{r.title}</Link></h2>
+        {r.location && <p className="flex items-center gap-1.5 text-sm text-muted"><MapPin size={15} className="shrink-0 text-brand" aria-hidden="true" />{r.location}</p>}
+        <StageBox report={r} to={to} state={nav} />
+        <SupportBar report={r} mine={mine} state={st} busy={support.busy[r.id]} onToggle={() => support.toggle(r)} />
+      </div>
+    </article>
+  )
+}
+
+// Kolom kanan (desktop): progres laporan milik sendiri tanpa harus pindah halaman.
+function MyReportsRail({ user }) {
+  const s = useAsync(() => getMyReports(user, { perPage: 3 }), [])
+  return (
+    <section className="rounded-card bg-surface p-5 shadow-card" aria-labelledby="rail-mine">
+      <div className="mb-3 flex items-center justify-between gap-3"><h2 id="rail-mine" className="text-base font-extrabold text-ink">Laporan Anda</h2><Link to="/user/reports" className="text-sm font-bold text-brand hover:underline">Lihat semua</Link></div>
+      {s.loading && !s.data ? <div className="h-24 animate-pulse rounded-2xl bg-subtle" role="status" aria-label="Memuat laporan Anda" />
+        : s.error ? <p className="text-sm text-muted">Laporan Anda belum bisa dimuat. <button type="button" onClick={s.reload} className="font-bold text-brand hover:underline">Coba lagi</button></p>
+        : !s.data.items.length ? <div className="rounded-2xl bg-subtle p-4 text-sm text-muted">Anda belum mengirim laporan. <Link to="/user/reports/create" className="font-bold text-brand hover:underline">Buat laporan pertama</Link></div>
+        : <ul className="space-y-2">{s.data.items.map(r => (
+          <li key={r.id}>
+            <Link to={`/user/reports/${r.id}`} className="block space-y-2.5 rounded-2xl bg-subtle p-3.5 transition hover:bg-brand-50/70">
+              <span className="flex items-start justify-between gap-2"><span className="text-sm font-bold leading-snug text-ink">{r.title}</span><StatusBadge status={r.status} /></span>
+              <StageBar status={r.status} />
+              <span className="block text-xs text-muted">{r.status === 'rejected' ? 'Buka untuk melihat catatan Admin dan memperbaikinya.' : stageText(r.status, false)}</span>
+            </Link>
+          </li>
+        ))}</ul>}
+    </section>
+  )
+}
+
+function StatusLegend() {
+  return (
+    <section className="rounded-card bg-surface p-5 shadow-card" aria-labelledby="rail-legend">
+      <h2 id="rail-legend" className="mb-3 text-base font-extrabold text-ink">Arti warna status</h2>
+      <ul className="space-y-2.5 text-sm text-muted">{['checking', 'approved', 'working', 'fix'].map(g => (
+        <li key={g} className="flex items-center gap-2.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: GROUP_INFO[g].dot }} aria-hidden="true" /><span><b className="font-bold text-ink">{GROUP_INFO[g].label}</b>: {GROUP_INFO[g].hint.charAt(0).toLowerCase() + GROUP_INFO[g].hint.slice(1)}</span></li>
+      ))}</ul>
+    </section>
+  )
+}
+
 const SELECT_CLS = 'min-h-11 w-full rounded-ctl border border-line bg-surface px-3 py-2.5 text-[15px] font-medium text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm'
+const chipCls = on => cx('inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', on ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface text-ink hover:border-brand hover:text-brand')
 
 export function Community() {
   const { user } = useApp()
@@ -104,119 +185,123 @@ export function Community() {
   useEffect(() => { suggestTags('').then(setTags).catch(() => {}) }, [])
   const s = useAsync(() => getFeed({ q: term, status, tag, criticality: level, sort, page, perPage: 12 }, user), [term, status, tag, level, sort, page])
   useEffect(() => { support.reset() }, [s.data]) // eslint-disable-line react-hooks/exhaustive-deps
-  const activeCount = [status, level, tag].filter(Boolean).length
-  const filtered = Boolean(term || activeCount)
+  // Tag kategori sudah tampil sebagai chip, jadi hanya tag lain yang dihitung sebagai saringan tambahan.
+  const otherTag = tag && !CATEGORY_LABEL[tag] ? tag : ''
+  const activeCount = [status, level, otherTag].filter(Boolean).length
+  const filtered = Boolean(term || status || level || tag)
   const resetFilters = () => { setStatus(''); setLevel(''); setTag(''); setPage(1) }
+  const pickTag = t => { setTag(t); setPage(1) }
+  const pickSort = v => { setSort(v); setPage(1) }
   const chips = [
     status && { key: 'status', label: STATUS_LABEL[status] || status, clear: () => { setStatus(''); setPage(1) } },
     level && { key: 'level', label: `Urgensi ${(CRITICALITY_LABEL[level] || level).toLowerCase()}`, clear: () => { setLevel(''); setPage(1) } },
-    tag && { key: 'tag', label: `#${tag}`, clear: () => { setTag(''); setPage(1) } },
+    otherTag && { key: 'tag', label: `#${otherTag}`, clear: () => pickTag('') },
   ].filter(Boolean)
   return (
-    <div className="mx-auto max-w-xl">
-      <PageHeader compact title={`Halo, ${user.name.split(' ')[0]}`} sub="Laporan dengan dukungan terbanyak tampil paling atas. Dukung laporan yang juga Anda alami." />
-      <div className="mb-4 space-y-2.5">
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari laporan warga..." aria-label="Cari laporan warga" className="min-h-11 w-full rounded-ctl border border-line bg-surface py-2.5 pl-10 pr-3 text-[15px] text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm" />
+    <div className="mx-auto grid max-w-[1080px] gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div className="min-w-0">
+        <PageHeader compact title={`Halo, ${user.name.split(' ')[0]}`} sub="Laporan yang paling banyak didukung tampil paling atas. Dukung laporan yang juga Anda alami." />
+        <div className="mb-4 space-y-3">
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari jalan, lampu, atau nama tempat" aria-label="Cari laporan warga" className="min-h-12 w-full rounded-full border border-line bg-surface py-2.5 pl-11 pr-4 text-[15px] text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15" />
+            </div>
+            <button type="button" onClick={() => setShowFilters(v => !v)} aria-expanded={showFilters} aria-controls="community-filters"
+              className={cx('inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold transition', showFilters || activeCount ? 'border-brand bg-brand-50 text-brand' : 'border-line bg-surface text-ink hover:border-brand')}>
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <span>Saring</span>
+              {activeCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white tabular-nums">{activeCount}</span>}
+            </button>
           </div>
-          <button type="button" onClick={() => setShowFilters(v => !v)} aria-expanded={showFilters} aria-controls="community-filters"
-            className={cx('inline-flex min-h-11 shrink-0 items-center gap-2 rounded-ctl border px-3.5 text-sm font-semibold transition sm:hidden', showFilters || activeCount ? 'border-brand bg-brand-50 text-brand' : 'border-line bg-surface text-ink')}>
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>Saring</span>
-            {activeCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white tabular-nums">{activeCount}</span>}
-          </button>
-          <select value={sort} onChange={e => { setSort(e.target.value); setPage(1) }} aria-label="Urutkan" className={cx(SELECT_CLS, 'hidden sm:block sm:w-48')}>
-            <option value="likes">Dukungan terbanyak</option>
-            <option value="newest">Terbaru</option>
-          </select>
-        </div>
 
-        <div id="community-filters" className={cx(showFilters ? 'block' : 'hidden', 'rounded-card border border-line bg-surface p-3.5 shadow-card sm:block sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none')}>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-2">
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-muted sm:sr-only">Status</span>
-              <select value={status} onChange={e => { setStatus(e.target.value); setPage(1) }} aria-label="Saring menurut status" className={SELECT_CLS}>
-                <option value="">Semua status</option>
-                {FEED_STATUSES.map(k => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-muted sm:sr-only">Tingkat urgensi</span>
-              <select value={level} onChange={e => { setLevel(e.target.value); setPage(1) }} aria-label="Saring menurut tingkat urgensi" className={SELECT_CLS}>
-                <option value="">Semua urgensi</option>
-                {['high', 'medium', 'low'].map(k => <option key={k} value={k}>Urgensi {CRITICALITY_LABEL[k].toLowerCase()}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-muted sm:sr-only">Tag</span>
-              <select value={tag} onChange={e => { setTag(e.target.value); setPage(1) }} aria-label="Saring menurut tag" className={SELECT_CLS}>
-                <option value="">Semua tag</option>
-                {tags.map(t => <option key={t} value={t}>#{t}</option>)}
-              </select>
-            </label>
-            <label className="block sm:hidden">
-              <span className="mb-1 block text-xs font-semibold text-muted">Urutkan</span>
-              <select value={sort} onChange={e => { setSort(e.target.value); setPage(1) }} aria-label="Urutkan" className={SELECT_CLS}>
-                <option value="likes">Dukungan terbanyak</option>
-                <option value="newest">Terbaru</option>
-              </select>
-            </label>
-          </div>
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3 sm:hidden">
-            {activeCount > 0
-              ? <button type="button" onClick={resetFilters} className="min-h-9 text-xs font-semibold text-muted hover:text-ink">Atur ulang</button>
-              : <span className="text-xs text-muted">Pilih saringan laporan</span>}
-            <button type="button" onClick={() => setShowFilters(false)} className="min-h-9 rounded-full bg-brand px-4 text-xs font-semibold text-white">Selesai</button>
-          </div>
-        </div>
+          {showFilters && (
+            <div id="community-filters" className="anim-pop rounded-card bg-surface p-4 shadow-card">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-muted">Status</span>
+                  <select value={status} onChange={e => { setStatus(e.target.value); setPage(1) }} className={SELECT_CLS}>
+                    <option value="">Semua status</option>
+                    {FEED_STATUSES.map(k => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-muted">Tingkat urgensi</span>
+                  <select value={level} onChange={e => { setLevel(e.target.value); setPage(1) }} className={SELECT_CLS}>
+                    <option value="">Semua urgensi</option>
+                    {['high', 'medium', 'low'].map(k => <option key={k} value={k}>Urgensi {CRITICALITY_LABEL[k].toLowerCase()}</option>)}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-muted">Tag lain</span>
+                  <select value={tag} onChange={e => pickTag(e.target.value)} className={SELECT_CLS}>
+                    <option value="">Semua tag</option>
+                    {tags.map(t => <option key={t} value={t}>{CATEGORY_LABEL[t] ? `${CATEGORY_LABEL[t]} (#${t})` : `#${t}`}</option>)}
+                  </select>
+                </label>
+                <label className="block sm:hidden">
+                  <span className="mb-1 block text-xs font-bold text-muted">Urutkan</span>
+                  <select value={sort} onChange={e => pickSort(e.target.value)} className={SELECT_CLS}>
+                    <option value="likes">Paling didukung</option>
+                    <option value="newest">Terbaru</option>
+                  </select>
+                </label>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
+                {activeCount > 0
+                  ? <button type="button" onClick={resetFilters} className="min-h-9 text-xs font-bold text-muted hover:text-ink">Atur ulang</button>
+                  : <span className="text-xs text-muted">Pilih saringan laporan</span>}
+                <button type="button" onClick={() => setShowFilters(false)} className="min-h-9 rounded-full bg-brand px-4 text-xs font-bold text-white">Selesai</button>
+              </div>
+            </div>
+          )}
 
-        {chips.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {chips.map(c => (
-              <button key={c.key} type="button" onClick={c.clear} className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand transition hover:bg-brand hover:text-white">
-                <span>{c.label}</span>
-                <X size={12} aria-hidden="true" />
-              </button>
-            ))}
-            {chips.length > 1 && <button type="button" onClick={resetFilters} className="min-h-8 px-2 text-xs font-medium text-muted hover:text-ink">Hapus semua</button>}
+          <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+            <div role="group" aria-label="Urutkan" className="hidden shrink-0 rounded-full bg-quiet p-1 sm:flex">
+              {[['likes', 'Paling didukung'], ['newest', 'Terbaru']].map(([v, label]) => (
+                <button key={v} type="button" aria-pressed={sort === v} onClick={() => pickSort(v)} className={cx('min-h-9 rounded-full px-4 text-sm transition', sort === v ? 'bg-surface font-bold text-ink shadow-card' : 'font-semibold text-on-quiet hover:text-ink')}>{label}</button>
+              ))}
+            </div>
+            <div role="group" aria-label="Jenis kerusakan" className="flex gap-2">
+              <button type="button" aria-pressed={!tag} onClick={() => pickTag('')} className={chipCls(!tag)}>Semua</button>
+              {CATEGORIES.map(c => <button key={c.tag} type="button" aria-pressed={tag === c.tag} onClick={() => pickTag(tag === c.tag ? '' : c.tag)} className={chipCls(tag === c.tag)}>{c.label}</button>)}
+            </div>
           </div>
-        )}
-      </div>
-      <Async state={s}>{({ items, meta }) => (
-        !items.length
-          ? <Empty text={filtered ? 'Tidak ada laporan yang cocok dengan pencarian atau saringan ini.' : 'Belum ada laporan publik. Laporan muncul di sini setelah lolos validasi AI.'} />
-          : <>
-            <ul className={cx('space-y-4', s.loading && 'opacity-60')}>{items.map((r, i) => {
-              const mine = r.userId === user.id
-              const st = support.get(r)
-              const rank = sort === 'likes' && page === 1 && i < 3 && r.likesCount > 0 ? i + 1 : null
-              const to = `/user/community/${r.id}`
-              return (
+
+          {chips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {chips.map(c => (
+                <button key={c.key} type="button" onClick={c.clear} className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand transition hover:bg-brand hover:text-white">
+                  <span>{c.label}</span>
+                  <X size={12} aria-hidden="true" />
+                </button>
+              ))}
+              {chips.length > 1 && <button type="button" onClick={resetFilters} className="min-h-8 px-2 text-xs font-medium text-muted hover:text-ink">Hapus semua</button>}
+            </div>
+          )}
+        </div>
+        <Async state={s}>{({ items, meta }) => (
+          !items.length
+            ? <Empty text={filtered ? 'Tidak ada laporan yang cocok dengan pencarian atau saringan ini.' : 'Belum ada laporan publik. Laporan muncul di sini setelah lolos validasi AI.'} />
+            : <>
+              <ul className={cx('space-y-4', s.loading && 'opacity-60')}>{items.map((r, i) => (
                 <li key={r.id}>
-                  <article className="overflow-hidden rounded-card bg-surface shadow-card" aria-label={r.title}>
-                    <div className="p-4 pb-3"><PostHeader report={r} mine={mine} extra={rank && <span className="font-semibold text-brand">{` · #${rank} paling didukung`}</span>} /></div>
-                    <Link to={to} state={{ liked: st.liked }} className="relative block bg-subtle" aria-label={`Buka laporan ${r.title}`}>
-                      <CriticalityChip level={r.criticality} className="absolute left-3 top-3 z-10 shadow-card" />
-                      {r.photos[0]
-                        ? <img src={r.photos[0].url} alt={`Foto laporan ${r.title}`} width={600} height={450} loading="lazy" className="aspect-[4/3] w-full object-cover" />
-                        : <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 text-muted"><ImageOff className="h-7 w-7" aria-hidden="true" /><span className="text-xs">Tanpa foto</span></div>}
-                    </Link>
-                    <div className="space-y-2.5 p-4">
-                      <SupportBar report={r} mine={mine} state={st} busy={support.busy[r.id]} onToggle={() => support.toggle(r)} />
-                      <p className="text-sm leading-relaxed text-ink"><b className="font-semibold">{mine ? 'Anda' : r.author}</b> {r.title}</p>
-                      {r.tags.length > 0 && <p className="text-sm font-medium text-brand">{r.tags.map(t => `#${t}`).join(' ')}</p>}
-                      {r.schedule && <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand"><CalendarCheck size={13} aria-hidden="true" />Perbaikan dijadwalkan mulai {fmtDate(r.schedule.date)}</p>}
-                      <Link to={to} state={{ liked: st.liked }} className="block text-sm font-medium text-muted hover:text-brand">Lihat detail laporan</Link>
-                    </div>
-                  </article>
+                  <FeedCard report={r} mine={r.userId === user.id} support={support}
+                    rank={sort === 'likes' && page === 1 && i < 3 && support.get(r).count > 0 ? i + 1 : null} />
                 </li>
-              )
-            })}</ul>
-            <Pager meta={meta} onPage={setPage} />
-          </>
-      )}</Async>
+              ))}</ul>
+              <Pager meta={meta} onPage={setPage} />
+            </>
+        )}</Async>
+      </div>
+      <aside className="hidden space-y-4 lg:sticky lg:top-24 lg:block" aria-label="Informasi untuk Anda">
+        <MyReportsRail user={user} />
+        <StatusLegend />
+        <section className="rounded-card bg-brand-50 p-5" aria-labelledby="rail-why">
+          <h2 id="rail-why" className="text-base font-extrabold text-on-brand-50">Kenapa perlu mendukung?</h2>
+          <p className="mt-2 text-sm leading-relaxed text-on-brand-50">Laporan dengan dukungan terbanyak diperiksa Admin lebih dulu. Satu warga, satu dukungan per laporan.</p>
+        </section>
+      </aside>
     </div>
   )
 }
