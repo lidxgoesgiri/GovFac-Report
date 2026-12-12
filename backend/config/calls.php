@@ -34,12 +34,14 @@ return [
     | Antrean transkripsi
     |--------------------------------------------------------------------------
     |
-    | Koneksi antrean untuk job ProcessCall. Kosong berarti koneksi bawaan
-    | (QUEUE_CONNECTION). Di Docker diisi redis-calls, yang dibaca worker
-    | calls-worker dengan timeout 600 detik.
+    | Koneksi antrean untuk job ProcessCall, dibaca worker calls-worker.
+    | Kosong berarti redis-calls, yang retry_after-nya (660 detik) lebih lama
+    | dari timeout job (600 detik). Jangan memakai koneksi dengan retry_after
+    | lebih pendek seperti database (90 detik): job yang masih berjalan akan
+    | diambil worker kedua, sehingga Gemini dan Telegram terpanggil dua kali.
     |
     */
 
-    'queue_connection' => env('CALL_QUEUE_CONNECTION'),
+    'queue_connection' => env('CALL_QUEUE_CONNECTION') ?: 'redis-calls',
 
 ];

@@ -88,17 +88,32 @@ class CallRepository
             ->update(['status' => CallStatus::Processing, 'error_message' => null]) === 1;
     }
 
+    /**
+     * Only a call still pending or processing: a late failure, such as an attempt that timed out
+     * after the transcript was stored, never overwrites a finished call.
+     */
     public function markFailed(int $id, string $message): void
     {
-        Call::query()->whereKey($id)->update(['status' => CallStatus::Failed, 'error_message' => $message]);
+        Call::query()->whereKey($id)->whereIn('status', [CallStatus::Pending, CallStatus::Processing])
+            ->update(['status' => CallStatus::Failed, 'error_message' => $message]);
     }
 
     /**
-     * @return bool whether the call had failed and is now pending again
+     * Pending again when the call failed, or when it was confirmed as uploaded but has not moved
+     * since the given moment. The update refreshes updated_at, so a stuck call is requeued at most
+     * once per period.
+     *
+     * @return bool whether the call may be queued again
      */
-    public function resetFailed(int $id): bool
+    public function resetForRetry(int $id, CarbonInterface $stuckSince): bool
     {
-        return Call::query()->whereKey($id)->where('status', CallStatus::Failed)
+        return Call::query()->whereKey($id)
+            ->where(fn (Builder $query) => $query
+                ->where('status', CallStatus::Failed)
+                ->orWhere(fn (Builder $query) => $query
+                    ->where('status', CallStatus::Pending)
+                    ->whereNotNull('stable_at')
+                    ->where('updated_at', '<', $stuckSince)))
             ->update(['status' => CallStatus::Pending, 'error_message' => null]) === 1;
     }
 
