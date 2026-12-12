@@ -21,7 +21,7 @@ class DownloadReportPdfController extends Controller
 
         Gate::authorize('downloadPdf', $report);
 
-        return response($this->pdfs->render($report), 200, [
+        return response($this->pdfs->forDownload($report), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$report->code.'.pdf"',
         ]);
