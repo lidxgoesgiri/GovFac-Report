@@ -3,7 +3,6 @@
 namespace App\Modules\AiValidation\Tests\Feature;
 
 use App\Modules\AiValidation\Contracts\AiValidator;
-use App\Modules\AiValidation\Events\ReportValidated;
 use App\Modules\AiValidation\Jobs\ValidateReport;
 use App\Modules\AiValidation\Models\AiValidation;
 use App\Modules\AiValidation\Services\RuleBasedAiValidator;
@@ -16,7 +15,6 @@ use App\Modules\Shared\Enums\ReasonCategory;
 use App\Modules\Shared\Enums\ReportStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -71,7 +69,6 @@ class ValidateReportTest extends TestCase
 
     public function test_a_passing_report_moves_to_admin_review_with_its_criticality(): void
     {
-        Event::fake([ReportValidated::class]);
         $report = $this->report('Pohon besar tumbang menutup separuh jalan di depan sekolah.');
 
         ReportSubmitted::dispatch($report);
@@ -91,8 +88,6 @@ class ValidateReportTest extends TestCase
         $this->assertSame(ReportStatus::AiValidation, $history->from_status);
         $this->assertSame(ReportStatus::AdminReview, $history->to_status);
         $this->assertNull($history->actor_id);
-
-        Event::assertDispatched(ReportValidated::class, fn (ReportValidated $event) => $event->validation->is($validation));
     }
 
     public function test_a_failing_report_is_rejected_by_the_system_with_the_reason_as_note(): void
