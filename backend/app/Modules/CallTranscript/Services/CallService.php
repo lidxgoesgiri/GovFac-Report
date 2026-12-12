@@ -16,6 +16,12 @@ use Illuminate\Support\Facades\Storage;
 
 class CallService
 {
+    /**
+     * A confirmed call left pending this long lost its job (the queue was down or emptied): a
+     * running job moves it to processing at once.
+     */
+    private const STUCK_PENDING_HOURS = 2;
+
     public function __construct(
         private readonly CallRepository $calls,
         private readonly CallEraser $eraser,
@@ -64,17 +70,18 @@ class CallService
     }
 
     /**
-     * Puts a failed call back in the queue.
+     * Puts a failed call, or a call stuck in pending, back in the queue. A second job for a call
+     * whose first job does show up after all finds nothing to claim.
      *
      * @throws ModelNotFoundException
-     * @throws CallStateConflict when the call did not fail
+     * @throws CallStateConflict when the call neither failed nor is stuck
      */
     public function retry(int $id): Call
     {
         $call = $this->calls->findOrFail($id);
 
-        if (! $this->calls->resetFailed($id)) {
-            throw new CallStateConflict($call->status, 'Hanya panggilan yang gagal yang bisa diproses ulang.');
+        if (! $this->calls->resetForRetry($id, now()->subHours(self::STUCK_PENDING_HOURS))) {
+            throw new CallStateConflict($call->status, 'Hanya panggilan yang gagal, atau yang tertahan di antrean lebih dari '.self::STUCK_PENDING_HOURS.' jam, yang bisa diproses ulang.');
         }
 
         ProcessCall::dispatch($id);

@@ -189,7 +189,7 @@ class CallApiTest extends CallTranscriptTestCase
         Queue::assertPushed(ProcessCall::class, 1);
     }
 
-    public function test_only_a_failed_call_can_be_retried(): void
+    public function test_a_finished_call_cannot_be_retried(): void
     {
         $this->signInAsOwner();
         Queue::fake();
@@ -201,6 +201,28 @@ class CallApiTest extends CallTranscriptTestCase
 
         $this->assertSame(CallStatus::Done, $done->refresh()->status);
         Queue::assertNothingPushed();
+    }
+
+    public function test_a_confirmed_call_stuck_in_pending_for_two_hours_can_be_queued_again(): void
+    {
+        $this->signInAsOwner();
+        Queue::fake();
+        $stuck = Call::factory()->create(['stable_at' => now()]);
+        $stillUploading = Call::factory()->create(['stable_at' => null]);
+        $this->travel(3)->hours();
+        $justQueued = Call::factory()->create(['stable_at' => now()]);
+
+        $this->postJson("/api/v1/calls/{$justQueued->id}/retry")->assertConflict()->assertJsonPath('current_status', 'pending');
+        $this->postJson("/api/v1/calls/{$stillUploading->id}/retry")->assertConflict();
+        Queue::assertNothingPushed();
+
+        $this->postJson("/api/v1/calls/{$stuck->id}/retry")->assertOk()->assertJsonPath('data.status', 'pending');
+        Queue::assertPushed(ProcessCall::class, fn (ProcessCall $job) => $job->callId === $stuck->id);
+        Queue::assertPushed(ProcessCall::class, 1);
+
+        // The retry restarts the clock, so the same call cannot be queued again right away.
+        $this->postJson("/api/v1/calls/{$stuck->id}/retry")->assertConflict();
+        Queue::assertPushed(ProcessCall::class, 1);
     }
 
     public function test_audio_is_streamed_with_range_support(): void

@@ -8,9 +8,9 @@ use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
 /**
- * Transcribes one recording. The database queue hands each job to one worker (FOR UPDATE SKIP
- * LOCKED on PostgreSQL), and the status claim in CallProcessor stops a second job for the same
- * call from processing it again.
+ * Transcribes one recording. It runs on the redis-calls connection, whose retry_after (660 s) is
+ * longer than the timeout below, so a job that is still running is never handed to a second
+ * worker. The status claim in CallProcessor stops a second job for the same call from processing it.
  */
 class ProcessCall implements ShouldQueue
 {

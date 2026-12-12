@@ -176,6 +176,18 @@ class ProcessCallTest extends TestCase
         $this->assertSame(CallStatus::Processing, $call->refresh()->status);
     }
 
+    public function test_a_late_failure_does_not_overwrite_a_finished_call(): void
+    {
+        $call = $this->stableCall(['status' => CallStatus::Done]);
+
+        // What the worker reports when the last attempt timed out after the transcript was stored.
+        (new ProcessCall($call->id))->failed(new RuntimeException('Job melewati batas waktu.'));
+
+        $call->refresh();
+        $this->assertSame(CallStatus::Done, $call->status);
+        $this->assertNull($call->error_message);
+    }
+
     /**
      * @param  array<string, mixed>  $attributes
      */
