@@ -8,8 +8,8 @@ import NotificationBell from '../components/NotificationBell'
 import { HOME, ROLE_LABEL } from '../constants'
 
 const NAV = {
-  // Warga mendarat di Komunitas: feed laporan warga yang bisa didukung. Ringkasan pribadi dipindah ke urutan terakhir.
-  user: [['/user/community', 'Komunitas', Users], ['/user/reports/create', 'Buat laporan', FilePlus], ['/user/reports', 'Laporan saya', FileText], ['/user/dashboard', 'Ringkasan', LayoutDashboard]],
+  // Warga mendarat di Komunitas: ringkasan laporan sendiri di atas, lalu feed laporan warga yang bisa didukung.
+  user: [['/user/community', 'Komunitas', Users], ['/user/reports/create', 'Buat laporan', FilePlus], ['/user/reports', 'Laporan saya', FileText]],
   admin: [['/admin/dashboard', 'Dashboard', LayoutDashboard], ['/admin/reports', 'Laporan masuk', Inbox], ['/admin/history', 'Riwayat keputusan', History]],
   government: [['/government/dashboard', 'Dashboard', LayoutDashboard], ['/government/verified-reports', 'Laporan terverifikasi', BadgeCheck], ['/government/schedules', 'Penjadwalan', CalendarClock], ['/government/audit-log', 'Audit log', ScrollText]],
 }
@@ -17,9 +17,9 @@ const NAV = {
 const CALL_NAV = [['/calls', 'Transkrip panggilan', PhoneCall], ['/calls/action-items', 'Tugas panggilan', ListChecks]]
 // Tab bawah di layar mobile, dengan label pendek. Menu lain (dan menu tambahan seperti transkrip
 // panggilan) yang tidak ada di sini otomatis tampil di lembar akun yang dibuka dari avatar.
-// Warga: tombol Lapor bulat di tengah (aksi utama), lalu tab Akun yang membuka lembar akun.
+// Warga: tiga tab dengan tombol Lapor bulat di tengah (aksi utama). Akun dibuka dari avatar di header.
 const TAB = {
-  user: { '/user/community': 'Komunitas', '/user/reports': 'Laporan', '/user/reports/create': 'Lapor', '/user/dashboard': 'Ringkasan' },
+  user: { '/user/community': 'Komunitas', '/user/reports/create': 'Lapor', '/user/reports': 'Laporan' },
   admin: { '/admin/dashboard': 'Dashboard', '/admin/reports': 'Masuk', '/admin/history': 'Riwayat' },
   government: { '/government/dashboard': 'Dashboard', '/government/verified-reports': 'Terverifikasi', '/government/schedules': 'Jadwal' },
 }
@@ -130,7 +130,7 @@ export default function Layout() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <ThemeToggle theme={theme} onToggle={toggleTheme} />
             <NotificationBell />
-            {!isUser && <button onClick={() => setSheet(true)} aria-label="Akun dan menu lainnya" aria-haspopup="dialog" className="rounded-full lg:hidden"><Avatar name={user.name} cls="h-11 w-11" /></button>}
+            <button onClick={() => setSheet(true)} aria-label="Akun dan menu lainnya" aria-haspopup="dialog" className="rounded-full lg:hidden"><Avatar name={user.name} cls="h-11 w-11" /></button>
             <div className="hidden items-center gap-3 lg:flex"><Avatar name={user.name} cls="h-10 w-10" /><div className="leading-tight"><p className="text-sm font-semibold text-ink">{user.name}</p><p className="text-xs text-muted">{user.email || ROLE_LABEL[user.role]}</p></div></div>
           </div>
         </header>
@@ -138,7 +138,7 @@ export default function Layout() {
       </div>
 
       <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 rounded-t-sheet bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(18_26_22/.06)] lg:hidden print:hidden">
-        <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length + (isUser ? 1 : 0)}, minmax(0, 1fr))` }}>
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(([to, , Icon]) => {
             const on = to === activeTab
             if (isUser && to === FAB) return (
@@ -160,13 +160,6 @@ export default function Layout() {
               </li>
             )
           })}
-          {isUser && (
-            <li>
-              <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" className="flex h-14 w-full flex-col items-center justify-center gap-1 text-xs font-semibold text-muted transition hover:text-ink">
-                <Avatar name={user.name} cls="h-6 w-6" />Akun
-              </button>
-            </li>
-          )}
         </ul>
       </nav>
 

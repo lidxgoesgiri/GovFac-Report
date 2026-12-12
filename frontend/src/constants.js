@@ -10,24 +10,34 @@ export const STATUS_LABEL = {
   rejected: 'Ditolak',
   cancelled: 'Dibatalkan',
 }
-// Delapan status diringkas menjadi empat arti untuk warga (plus dibatalkan). Label tetap nama tahap,
-// hanya warnanya yang mengikuti arti, jadi warga cukup mengingat: kuning dicek, biru disetujui,
-// hijau dikerjakan, merah perlu perbaikan.
+// Delapan status diringkas menjadi empat arti untuk warga (plus dibatalkan), dipakai untuk kartu jumlah
+// dan saringan Laporan saya. Di aplikasi, status dibedakan lewat ikon dan nama tahapnya, bukan warna.
 export const STATUS_GROUP = {
   ai_validation: 'checking', admin_review: 'checking',
   approved: 'approved', forwarded: 'approved', gov_approved: 'approved',
   scheduled: 'working', rejected: 'fix', cancelled: 'cancelled',
 }
 export const GROUP_INFO = {
-  checking: { label: 'Sedang dicek', hint: 'Diperiksa AI atau Admin', dot: '#E09A12', badge: 'bg-sun-50 text-on-sun-50' },
-  approved: { label: 'Disetujui', hint: 'Disetujui Admin atau Pemerintah', dot: '#2F6FC4', badge: 'bg-info-50 text-on-info-50' },
-  working: { label: 'Dikerjakan', hint: 'Sudah ada jadwal perbaikan', dot: '#1B7A46', badge: 'bg-brand text-white' },
-  fix: { label: 'Perlu perbaikan', hint: 'Bisa diedit lalu dikirim ulang', dot: '#C8372A', badge: 'bg-danger-50 text-on-danger-50' },
-  cancelled: { label: 'Dibatalkan', hint: 'Dibatalkan oleh pelapor', dot: '#8A938E', badge: 'bg-quiet text-on-quiet' },
+  checking: { label: 'Sedang dicek', hint: 'Diperiksa AI atau Admin' },
+  approved: { label: 'Disetujui', hint: 'Disetujui Admin atau Pemerintah' },
+  working: { label: 'Dikerjakan', hint: 'Sudah ada jadwal perbaikan' },
+  fix: { label: 'Perlu perbaikan', hint: 'Bisa diedit lalu dikirim ulang' },
+  cancelled: { label: 'Dibatalkan', hint: 'Dibatalkan oleh pelapor' },
 }
 export const GROUPS = ['checking', 'approved', 'working', 'fix', 'cancelled']
-export const STATUS_STYLE = Object.fromEntries(Object.entries(STATUS_GROUP).map(([s, g]) => [s, GROUP_INFO[g].badge]))
-export const STATUS_HEX = Object.fromEntries(Object.entries(STATUS_GROUP).map(([s, g]) => [s, GROUP_INFO[g].dot]))
+// Jumlah laporan per arti status, dari by_status GET /me/report-stats.
+export const countGroups = (by = {}) => Object.fromEntries(GROUPS.map(g => [g, Object.entries(STATUS_GROUP).filter(([, x]) => x === g).reduce((n, [s]) => n + (by[s] || 0), 0)]))
+// Warna chip tahap khusus halaman depan (Landing), dibiarkan sama seperti sebelum redesign.
+export const STATUS_STYLE = {
+  ai_validation: 'bg-violet-50 text-violet-800 ring-1 ring-violet-200 dark:bg-[#2A1F45] dark:text-[#D4C4FF] dark:ring-[#46367A]',
+  admin_review: 'bg-[#FEF3C7] text-[#B45309] ring-1 ring-[#FDE68A] dark:bg-[#3A2A0C] dark:text-[#FCD58A] dark:ring-[#6B4E16]',
+  approved: 'bg-[#E0F2FE] text-[#0369A1] ring-1 ring-[#BAE6FD] dark:bg-[#0C2A3D] dark:text-[#9FD8FA] dark:ring-[#1D4A66]',
+  forwarded: 'bg-[#EEF2FF] text-[#4F46E5] ring-1 ring-[#C7D2FE] dark:bg-[#1E2145] dark:text-[#C3C8FF] dark:ring-[#363C7A]',
+  gov_approved: 'bg-[#ECFDF5] text-[#047857] ring-1 ring-[#A7F3D0] dark:bg-[#0D3324] dark:text-[#8EE6BD] dark:ring-[#1B5A3E]',
+  scheduled: 'bg-brand text-white',
+  rejected: 'bg-surface text-danger ring-1 ring-danger',
+  cancelled: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200 dark:bg-[#232B27] dark:text-[#AEB8B2] dark:ring-[#36413B]',
+}
 // Kalimat "Langkah berikutnya" di kartu laporan, dengan bahasa sehari-hari.
 export const STEP_NEXT = {
   ai_validation: 'Bila lolos pemeriksaan AI, laporan masuk antrean Admin.',

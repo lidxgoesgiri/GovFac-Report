@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarCheck, ChevronLeft, ChevronRight, ImageOff, MapPin, Search, SlidersHorizontal, ThumbsUp, X } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, CalendarCheck, ChevronLeft, ChevronRight, ImageOff, MapPin, PencilLine, ScanSearch, Search, SlidersHorizontal, ThumbsUp, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAsync, Async, Card, Empty, PageHeader, Pager, StageBar, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime, stageText } from '../components/ui'
-import { getFeed, getMyReports, getReport, setLike, suggestTags } from '../services'
+import { getFeed, getMyReports, getMyStats, getReport, setLike, suggestTags } from '../services'
 import { ScheduleChanges } from './ReportDetail'
-import { CATEGORIES, CATEGORY_LABEL, CRITICALITY_LABEL, CRITICALITY_STYLE, FEED_STATUSES, GROUP_INFO, PIPELINE, STATUS_LABEL, STEP_NEXT } from '../constants'
+import { CATEGORIES, CATEGORY_LABEL, CRITICALITY_LABEL, CRITICALITY_STYLE, FEED_STATUSES, GROUP_INFO, PIPELINE, STATUS_LABEL, STEP_NEXT, countGroups } from '../constants'
 
 // Feed Komunitas bergaya postingan: siapa yang melapor, foto, tahap penanganan, lalu tombol dukung.
 // Urutan bawaan "Paling didukung", jadi laporan yang paling banyak didukung warga ada di atas.
@@ -134,11 +134,45 @@ function FeedCard({ report: r, mine, rank, support }) {
 }
 
 // Kolom kanan (desktop): progres laporan milik sendiri tanpa harus pindah halaman.
+// Ikon per arti status; kartu sengaja satu warna supaya halaman tidak penuh kombinasi warna.
+const GROUP_ICON = { checking: ScanSearch, approved: BadgeCheck, working: CalendarCheck, fix: PencilLine }
+
+// Kartu jumlah laporan sendiri per arti status (dulu di halaman Ringkasan). Tiap kartu membuka Laporan saya
+// yang sudah tersaring. Di HP keempatnya muat satu baris supaya feed tetap terlihat di layar pertama.
+function MyReportStats({ user }) {
+  const s = useAsync(() => getMyStats(user), [])
+  const counts = s.data ? countGroups(s.data.by) : null
+  return (
+    <section aria-labelledby="my-stats">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 id="my-stats" className="text-base font-extrabold text-ink sm:text-lg">Laporan Anda</h2>
+        <Link to="/user/reports" className="text-sm font-bold text-brand hover:underline">Lihat semua</Link>
+      </div>
+      {s.error
+        ? <p className="rounded-2xl bg-surface p-4 text-sm text-muted shadow-card">Jumlah laporan Anda belum bisa dimuat. <button type="button" onClick={s.reload} className="font-bold text-brand hover:underline">Coba lagi</button></p>
+        : <ul className="grid grid-cols-4 gap-2 sm:gap-3 lg:gap-4">{Object.entries(GROUP_ICON).map(([group, Icon]) => {
+          const info = GROUP_INFO[group]
+          return (
+            <li key={group}>
+              <Link to={`/user/reports?arti=${group}`} className="flex h-full flex-col gap-1.5 rounded-2xl bg-surface p-2.5 shadow-card transition max-sm:justify-between hover:ring-2 hover:ring-brand/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:gap-2 sm:rounded-card sm:p-5">
+                <span className="flex flex-col items-start gap-1 text-[11px] font-bold leading-tight text-ink sm:flex-row sm:items-center sm:gap-2 sm:text-sm"><Icon className="h-3.5 w-3.5 shrink-0 text-muted sm:h-[18px] sm:w-[18px]" strokeWidth={2.2} aria-hidden="true" />{info.label}</span>
+                {counts
+                  ? <span className="text-2xl font-extrabold leading-none text-ink sm:text-[42px]">{counts[group]}</span>
+                  : <span className="block h-6 w-8 animate-pulse rounded-md bg-subtle sm:h-10 sm:w-12" aria-hidden="true" />}
+                <span className="hidden text-[13px] leading-snug text-muted sm:block">{info.hint}</span>
+              </Link>
+            </li>
+          )
+        })}</ul>}
+    </section>
+  )
+}
+
 function MyReportsRail({ user }) {
   const s = useAsync(() => getMyReports(user, { perPage: 3 }), [])
   return (
     <section className="rounded-card bg-surface p-5 shadow-card" aria-labelledby="rail-mine">
-      <div className="mb-3 flex items-center justify-between gap-3"><h2 id="rail-mine" className="text-base font-extrabold text-ink">Laporan Anda</h2><Link to="/user/reports" className="text-sm font-bold text-brand hover:underline">Lihat semua</Link></div>
+      <div className="mb-3 flex items-center justify-between gap-3"><h2 id="rail-mine" className="text-base font-extrabold text-ink">Perkembangan terbaru</h2><Link to="/user/reports" className="text-sm font-bold text-brand hover:underline">Lihat semua</Link></div>
       {s.loading && !s.data ? <div className="h-24 animate-pulse rounded-2xl bg-subtle" role="status" aria-label="Memuat laporan Anda" />
         : s.error ? <p className="text-sm text-muted">Laporan Anda belum bisa dimuat. <button type="button" onClick={s.reload} className="font-bold text-brand hover:underline">Coba lagi</button></p>
         : !s.data.items.length ? <div className="rounded-2xl bg-subtle p-4 text-sm text-muted">Anda belum mengirim laporan. <Link to="/user/reports/create" className="font-bold text-brand hover:underline">Buat laporan pertama</Link></div>
@@ -155,16 +189,6 @@ function MyReportsRail({ user }) {
   )
 }
 
-function StatusLegend() {
-  return (
-    <section className="rounded-card bg-surface p-5 shadow-card" aria-labelledby="rail-legend">
-      <h2 id="rail-legend" className="mb-3 text-base font-extrabold text-ink">Arti warna status</h2>
-      <ul className="space-y-2.5 text-sm text-muted">{['checking', 'approved', 'working', 'fix'].map(g => (
-        <li key={g} className="flex items-center gap-2.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: GROUP_INFO[g].dot }} aria-hidden="true" /><span><b className="font-bold text-ink">{GROUP_INFO[g].label}</b>: {GROUP_INFO[g].hint.charAt(0).toLowerCase() + GROUP_INFO[g].hint.slice(1)}</span></li>
-      ))}</ul>
-    </section>
-  )
-}
 
 const SELECT_CLS = 'min-h-11 w-full rounded-ctl border border-line bg-surface px-3 py-2.5 text-[15px] font-medium text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm'
 const chipCls = on => cx('inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', on ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface text-ink hover:border-brand hover:text-brand')
@@ -199,8 +223,16 @@ export function Community() {
   ].filter(Boolean)
   return (
     <div className="mx-auto grid max-w-[1080px] gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      {/* Baris penuh di atas grid: sapaan dan jumlah laporan sendiri, lalu feed dan kolom kanan di bawahnya. */}
+      <div className="min-w-0 lg:col-span-2">
+        <PageHeader compact title={`Halo, ${user.name.split(' ')[0]}`} sub="Pantau laporan Anda, lalu dukung laporan warga yang juga Anda alami." />
+        <MyReportStats user={user} />
+      </div>
       <div className="min-w-0">
-        <PageHeader compact title={`Halo, ${user.name.split(' ')[0]}`} sub="Laporan yang paling banyak didukung tampil paling atas. Dukung laporan yang juga Anda alami." />
+        <div className="mb-3">
+          <h2 className="text-base font-extrabold text-ink sm:text-lg">Laporan warga</h2>
+          <p className="mt-0.5 text-sm text-muted">Yang paling banyak didukung tampil paling atas.</p>
+        </div>
         <div className="mb-4 space-y-3">
           <div className="flex gap-2">
             <div className="relative flex-1">
@@ -296,7 +328,6 @@ export function Community() {
       </div>
       <aside className="hidden space-y-4 lg:sticky lg:top-24 lg:block" aria-label="Informasi untuk Anda">
         <MyReportsRail user={user} />
-        <StatusLegend />
         <section className="rounded-card bg-brand-50 p-5" aria-labelledby="rail-why">
           <h2 id="rail-why" className="text-base font-extrabold text-on-brand-50">Kenapa perlu mendukung?</h2>
           <p className="mt-2 text-sm leading-relaxed text-on-brand-50">Laporan dengan dukungan terbanyak diperiksa Admin lebih dulu. Satu warga, satu dukungan per laporan.</p>

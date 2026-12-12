@@ -4,16 +4,10 @@ import { Camera, Check, CircleAlert, Droplets, Ellipsis, Footprints, ImageOff, L
 import { useApp } from '../context/AppContext'
 import { useAsync, Async, Button, Empty, Field, PageHeader, Pager, StageBar, StatusBadge, cx, fmtDate, stageText } from '../components/ui'
 import { createReport, getMyReports, getMyStats, getReport, suggestTags, updateMyReport } from '../services'
-import { CATEGORIES, CATEGORY_LABEL, EDITABLE, GROUP_INFO, GROUPS, PIPELINE, REPORT_LIMITS as LIMIT, STATUS_GROUP } from '../constants'
+import { CATEGORIES, CATEGORY_LABEL, EDITABLE, GROUP_INFO, GROUPS, PIPELINE, REPORT_LIMITS as LIMIT, STATUS_GROUP, countGroups } from '../constants'
 
 const BTN = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-extrabold text-white transition hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2'
 const BTN_FIX = 'inline-flex min-h-10 items-center justify-center rounded-full bg-danger px-4 text-sm font-extrabold text-white transition hover:bg-[#9A1515] focus:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2'
-// Warna angka per arti status; token sudah punya pasangan mode gelap.
-const GROUP_NUM = { checking: 'text-on-sun-50', approved: 'text-on-info-50', working: 'text-brand', fix: 'text-on-danger-50', cancelled: 'text-on-quiet' }
-const FOCUS_GROUPS = ['checking', 'approved', 'working', 'fix']
-
-// Jumlah laporan per arti status, dari by_status GET /me/report-stats.
-const countGroups = (by = {}) => Object.fromEntries(GROUPS.map(g => [g, Object.entries(STATUS_GROUP).filter(([, x]) => x === g).reduce((n, [s]) => n + (by[s] || 0), 0)]))
 // Catatan penolakan terakhir (dari AI atau Admin) ada di riwayat status detail laporan.
 const rejectNote = r => [...(r?.history || [])].reverse().find(h => h.status === 'rejected' && h.note)?.note
 // Dukungan dihitung dari laporan yang dimuat (maksimal 50 terbaru), karena backend belum punya totalnya.
@@ -33,120 +27,6 @@ function StartEmpty() {
       <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted">Melihat fasilitas umum yang rusak? Foto, pilih jenisnya, lalu kirim. Perkembangannya akan muncul di sini.</p>
       <Link to="/user/reports/create" className={cx(BTN, 'mt-5')}><Plus size={17} strokeWidth={2.6} aria-hidden="true" />Buat laporan pertama</Link>
     </div>
-  )
-}
-
-// ---------- RINGKASAN ----------
-
-function GroupTile({ group, n }) {
-  const info = GROUP_INFO[group]
-  return (
-    <Link to={`/user/reports?arti=${group}`} className="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card transition hover:ring-2 hover:ring-brand/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:p-5">
-      <span className="flex items-center gap-2 text-[13px] font-bold text-ink sm:text-sm"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: info.dot }} aria-hidden="true" />{info.label}</span>
-      <span className={cx('text-[34px] font-extrabold leading-none sm:text-[42px]', GROUP_NUM[group])}>{n}</span>
-      <span className="text-xs leading-snug text-muted sm:text-[13px]">{info.hint}</span>
-    </Link>
-  )
-}
-
-function FixCallout({ report: r }) {
-  const note = rejectNote(r)
-  return (
-    <section className="flex flex-wrap items-center gap-4 rounded-card bg-danger-50 p-4 sm:p-5" aria-labelledby="fix-title">
-      <Thumb report={r} className="h-16 w-16" />
-      <div className="min-w-0 flex-1 basis-56">
-        <p className="text-[13px] font-extrabold text-on-danger-50">Perlu tindakan Anda</p>
-        <h2 id="fix-title" className="mt-0.5 text-base font-extrabold leading-snug text-ink">{r.title} ditolak</h2>
-        <p className="mt-1 text-sm leading-relaxed text-on-danger-50">{note ? `Catatan: ${note}` : 'Buka laporan untuk membaca catatannya, lalu perbaiki dan kirim ulang.'}</p>
-      </div>
-      <Link to={`/user/reports/${r.id}/edit`} className={BTN_FIX}>Perbaiki laporan</Link>
-    </section>
-  )
-}
-
-function ScheduleCard({ report: r }) {
-  const d = r?.schedule?.date ? new Date(`${r.schedule.date}T00:00:00`) : null
-  return (
-    <section className="rounded-card bg-surface p-5 shadow-card" aria-labelledby="plan-title">
-      <h2 id="plan-title" className="text-base font-extrabold text-ink">Jadwal perbaikan</h2>
-      {d ? (
-        <Link to={`/user/reports/${r.id}`} className="mt-3 flex items-center gap-3.5 rounded-2xl bg-brand-50 p-3.5 transition hover:ring-2 hover:ring-brand/30">
-          <span className="w-14 shrink-0 rounded-xl bg-surface py-1.5 text-center" aria-hidden="true">
-            <span className="block text-[11px] font-extrabold uppercase text-brand">{d.toLocaleDateString('id-ID', { month: 'short' })}</span>
-            <span className="block text-[22px] font-extrabold leading-tight text-ink">{d.getDate()}</span>
-          </span>
-          <span className="min-w-0 space-y-0.5">
-            <span className="block text-[15px] font-bold leading-snug text-ink">{r.title}</span>
-            <span className="block text-[13px] text-on-brand-50">{fmtDate(r.schedule.date)}{r.schedule.endDate && ` s.d. ${fmtDate(r.schedule.endDate)}`}{r.schedule.executor && ` · ${r.schedule.executor}`}</span>
-          </span>
-        </Link>
-      ) : <p className="mt-2 text-sm leading-relaxed text-muted">Belum ada jadwal. Jadwal muncul di sini setelah Pemerintah menyetujui laporan Anda.</p>}
-    </section>
-  )
-}
-
-export function UserDashboard() {
-  const { user } = useApp()
-  const s = useAsync(async () => {
-    const [st, list] = await Promise.all([getMyStats(user), getMyReports(user, { perPage: 50 })])
-    // Catatan penolakan dan jadwal tidak ada di daftar, jadi diambil dari detail satu laporan saja.
-    const rejected = list.items.find(r => r.status === 'rejected')
-    const scheduled = list.items.find(r => r.status === 'scheduled')
-    const [fix, plan] = await Promise.all([
-      rejected ? getReport(rejected.id, 'user').catch(() => rejected) : null,
-      scheduled ? getReport(scheduled.id, 'user').catch(() => null) : null,
-    ])
-    return { st, list, fix, plan }
-  }, [])
-  const total = s.data?.st.total
-  return (
-    <>
-      {/* Tanpa tombol "Buat laporan" di sini: di HP sudah ada tombol Lapor di navigasi bawah, di desktop ada di menu samping. */}
-      <PageHeader title={`Halo, ${user.name.split(' ')[0]}`}
-        sub={total ? `Perkembangan ${total} laporan yang sudah Anda kirim.` : 'Ringkasan laporan dan perkembangannya.'} />
-      <Async state={s}>{({ st, list, fix, plan }) => {
-        if (!st.total) return <StartEmpty />
-        const g = countGroups(st.by)
-        return (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{FOCUS_GROUPS.map(k => <GroupTile key={k} group={k} n={g[k]} />)}</div>
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-              <div className="min-w-0 space-y-4">
-                {fix && <FixCallout report={fix} />}
-                <section className="rounded-card bg-surface p-3 shadow-card sm:p-4" aria-labelledby="recent-title">
-                  <div className="flex items-center justify-between gap-3 px-2 pb-2 pt-1"><h2 id="recent-title" className="text-base font-extrabold text-ink">Laporan terbaru</h2><Link to="/user/reports" className="text-sm font-bold text-brand hover:underline">Lihat semua</Link></div>
-                  <ul>{list.items.slice(0, 5).map(r => (
-                    <li key={r.id}>
-                      <Link to={`/user/reports/${r.id}`} className="flex items-center gap-3.5 rounded-2xl px-2 py-3 transition hover:bg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-                        <Thumb report={r} className="h-12 w-14" />
-                        <span className="min-w-0 flex-1 space-y-1.5">
-                          <span className="line-clamp-2 text-[15px] font-bold leading-snug text-ink sm:line-clamp-1">{r.title}</span>
-                          <span className="block sm:hidden"><StatusBadge status={r.status} /></span>
-                          <StageBar status={r.status} className="max-w-64" />
-                        </span>
-                        <span className="hidden w-28 shrink-0 text-[13px] text-muted sm:block">{stageText(r.status, false)}</span>
-                        <span className="hidden shrink-0 sm:block"><StatusBadge status={r.status} /></span>
-                      </Link>
-                    </li>
-                  ))}</ul>
-                </section>
-              </div>
-              <div className="space-y-4">
-                <section className="rounded-card bg-panel p-5 text-white" aria-labelledby="impact-title">
-                  <h2 id="impact-title" className="text-base font-extrabold">Dampak laporan Anda</h2>
-                  <div className="mt-4 flex gap-4">
-                    <div className="flex-1"><p className="text-[40px] font-extrabold leading-none text-sun">{sumSupport(list.items)}</p><p className="mt-1.5 text-[13px] leading-snug text-panel-muted">dukungan dari warga</p></div>
-                    <div className="flex-1 border-l border-panel-line pl-4"><p className="text-[40px] font-extrabold leading-none">{g.working}</p><p className="mt-1.5 text-[13px] leading-snug text-panel-muted">perbaikan sudah dijadwalkan</p></div>
-                  </div>
-                </section>
-                <ScheduleCard report={plan} />
-                {g.cancelled > 0 && <p className="px-1 text-[13px] text-muted">{g.cancelled} laporan Anda batalkan. Laporan yang dibatalkan tidak diproses lagi.</p>}
-              </div>
-            </div>
-          </div>
-        )
-      }}</Async>
-    </>
   )
 }
 
