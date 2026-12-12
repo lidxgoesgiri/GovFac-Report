@@ -36,12 +36,13 @@ class CallEraser
     }
 
     /**
-     * Daily job. Audio goes after audio_retention_days, the whole call after transcript_retention_days.
-     * One call that cannot be cleaned (rescue() reports it) does not stop the others.
+     * Daily job. Audio goes after audio_retention_days, the whole call after transcript_retention_days,
+     * both counted from the call time. One call that cannot be cleaned (rescue() reports it) does not
+     * stop the others.
      */
     public function purgeExpired(): void
     {
-        $this->calls->createdBefore(now()->subDays((int) config('calls.transcript_retention_days')))
+        $this->calls->calledBefore(now()->subDays((int) config('calls.transcript_retention_days')))
             ->each(fn (Call $call) => rescue(function () use ($call): void {
                 // The transcript is ours to delete even when Drive refuses its file.
                 $this->tryDeleteFromDrive($call);
@@ -80,14 +81,26 @@ class CallEraser
         }
     }
 
+    /**
+     * The local copy goes first. Gemini drops uploaded files by itself after 48 hours, so a Gemini
+     * error (a changed key, a file that already expired) is only logged and never keeps the audio
+     * here or blocks a permanent delete whose Drive file is already gone.
+     */
     private function deleteCopies(Call $call): void
     {
-        if ($call->gemini_file_name !== null) {
-            $this->gemini->delete($call->gemini_file_name);
-        }
-
         if ($call->audio_path !== null) {
             Storage::disk('local')->delete($call->audio_path);
+        }
+
+        if ($call->gemini_file_name !== null) {
+            try {
+                $this->gemini->delete($call->gemini_file_name);
+            } catch (Throwable $exception) {
+                Log::warning('File audio belum terhapus dari Gemini; Gemini menghapusnya sendiri setelah 48 jam.', [
+                    'call_id' => $call->id,
+                    'reason' => $exception::class,
+                ]);
+            }
         }
     }
 }
