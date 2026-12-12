@@ -13,11 +13,15 @@ use Illuminate\Support\Facades\Route;
 /*
 | Routes modul Report.
 | Sudah otomatis berada di bawah prefix /api/v1 dengan middleware "api".
+|
+| Kirim dan edit laporan dibatasi 10 permintaan per menit (throttle:10,1). Karena
+| berjalan setelah auth:api, jatahnya dihitung per user; argumen ketiga (prefix
+| kunci) memberi tiap endpoint jatah sendiri.
 */
 
 // PBI-5
 Route::middleware('auth:api')->group(function (): void {
-    Route::post('reports', CreateReportController::class)->middleware('role:user')->name('reports.store');
+    Route::post('reports', CreateReportController::class)->middleware(['role:user', 'throttle:10,1,reports-store'])->name('reports.store');
     Route::get('tags', TagController::class)->name('tags.index');
 });
 
@@ -30,7 +34,7 @@ Route::middleware('auth:api')->group(function () {
 
 // PBI-8
 Route::middleware(['auth:api', 'role:user'])->group(function (): void {
-    Route::put('reports/{id}', UpdateReportController::class)->whereNumber('id')->name('reports.update');
+    Route::put('reports/{id}', UpdateReportController::class)->whereNumber('id')->middleware('throttle:10,1,reports-update')->name('reports.update');
 });
 
 // PBI-9
