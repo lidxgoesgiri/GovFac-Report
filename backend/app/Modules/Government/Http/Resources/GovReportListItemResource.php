@@ -3,10 +3,10 @@
 namespace App\Modules\Government\Http\Resources;
 
 use App\Modules\Report\Models\Report;
+use App\Modules\Shared\Support\FileUrl;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * A list item of the government dashboard: no description and only the first photo.
@@ -29,7 +29,7 @@ class GovReportListItemResource extends JsonResource
             'status' => $this->status->value,
             'criticality' => $this->criticality?->value,
             'tags' => $this->tags->pluck('name')->values(),
-            'photos' => $photo === null ? [] : [['id' => $photo->id, 'url' => $this->photoUrl($photo->path)]],
+            'photos' => $photo === null ? [] : [['id' => $photo->id, 'url' => FileUrl::for($photo->path)]],
             'likes_count' => $this->likes_count,
             'reporter' => ['id' => $this->reporter->id, 'name' => $this->reporter->name],
             'pdf_url' => route('reports.pdf', ['id' => $this->id]),
@@ -37,14 +37,5 @@ class GovReportListItemResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
-    }
-
-    private function photoUrl(string $path): string
-    {
-        $disk = Storage::disk(config('filesystems.default'));
-
-        return $disk->providesTemporaryUrls()
-            ? $disk->temporaryUrl($path, now()->addMinutes(15))
-            : $disk->url($path);
     }
 }

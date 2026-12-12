@@ -3,10 +3,10 @@
 namespace App\Modules\Verification\Http\Resources;
 
 use App\Modules\Report\Models\ReportPhoto;
+use App\Modules\Shared\Support\FileUrl;
 use App\Modules\Verification\Services\ReviewedReport;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * The report object from the API contract plus the AI result, for the admin.
@@ -33,7 +33,7 @@ class AdminReportResource extends JsonResource
             'tags' => $report->tags->pluck('name')->values(),
             'photos' => $report->photos->map(fn (ReportPhoto $photo): array => [
                 'id' => $photo->id,
-                'url' => $this->photoUrl($photo->path),
+                'url' => FileUrl::for($photo->path),
             ])->values(),
             'likes_count' => $report->likes_count,
             'reporter' => ['id' => $report->reporter->id, 'name' => $report->reporter->name],
@@ -41,14 +41,5 @@ class AdminReportResource extends JsonResource
             'created_at' => $report->created_at,
             'updated_at' => $report->updated_at,
         ];
-    }
-
-    private function photoUrl(string $path): string
-    {
-        $disk = Storage::disk(config('filesystems.default'));
-
-        return $disk->providesTemporaryUrls()
-            ? $disk->temporaryUrl($path, now()->addMinutes(15))
-            : $disk->url($path);
     }
 }
