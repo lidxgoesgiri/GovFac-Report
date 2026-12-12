@@ -88,7 +88,7 @@ const CATEGORY_ICON = { jalan_rusak: Route, trotoar: Footprints, penerangan_jala
 const STEPS = ['Foto', 'Ceritakan', 'Kirim']
 const TIPS = ['Kerusakan terlihat jelas, tidak terlalu gelap.', 'Ada patokan sekitar, misalnya papan nama atau halte.', 'Hindari memotret wajah orang atau pelat nomor kendaraan.']
 // Validator yang terpasang sekarang (RuleBasedAiValidator) hanya membaca teks, belum foto. Ubah kalimat ini
-// bila validator Gemini (PBI-27) sudah dipasang dan ikut memeriksa foto.
+// bila validator Gemini (SCRUM-81) sudah dipasang dan ikut memeriksa foto.
 const AFTER = ['AI memeriksa keterangan laporan dan menilai tingkat urgensinya secara otomatis.', 'Admin meninjau, lalu meneruskan laporan yang disetujui ke Pemerintah.', 'Anda mendapat notifikasi saat laporan diputuskan dan saat perbaikan dijadwalkan.']
 const STEP_TITLE = 'text-[22px] font-extrabold tracking-tight text-ink sm:text-2xl'
 
