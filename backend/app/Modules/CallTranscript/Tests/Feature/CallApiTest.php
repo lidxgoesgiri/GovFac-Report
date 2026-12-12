@@ -44,7 +44,7 @@ class CallApiTest extends CallTranscriptTestCase
     #[DataProvider('ownerOnlyEndpoints')]
     public function test_any_other_account_gets_403_whatever_its_role(string $method, string $uri): void
     {
-        config(['calls.owner_email' => 'owner@example.com']);
+        config(['calls.owner_user_id' => User::factory()->create()->id]);
         Call::factory()->create();
 
         $this->actingAs(User::factory()->admin()->create(['email' => 'admin@example.com']), 'api')
@@ -52,21 +52,25 @@ class CallApiTest extends CallTranscriptTestCase
             ->assertForbidden();
     }
 
-    public function test_nobody_gets_in_while_owner_email_is_not_set(): void
+    public function test_nobody_gets_in_while_owner_user_id_is_not_set(): void
     {
-        config(['calls.owner_email' => null]);
+        $user = User::factory()->create();
 
-        $this->actingAs(User::factory()->create(), 'api')->getJson('/api/v1/calls')->assertForbidden();
-        $this->actingAs(User::factory()->create(['email' => '']), 'api')->getJson('/api/v1/calls')->assertForbidden();
+        config(['calls.owner_user_id' => null]);
+        $this->actingAs($user, 'api')->getJson('/api/v1/calls')->assertForbidden();
+
+        config(['calls.owner_user_id' => '']);
+        $this->actingAs($user, 'api')->getJson('/api/v1/calls')->assertForbidden();
     }
 
     public function test_the_access_check_tells_the_frontend_whether_to_show_the_menu(): void
     {
         $this->getJson('/api/v1/calls/access')->assertUnauthorized();
 
-        config(['calls.owner_email' => 'Owner@Example.com']);
+        $owner = User::factory()->create();
+        config(['calls.owner_user_id' => (string) $owner->id]);
 
-        $this->actingAs(User::factory()->create(['email' => 'owner@example.com']), 'api')
+        $this->actingAs($owner, 'api')
             ->getJson('/api/v1/calls/access')
             ->assertOk()
             ->assertExactJson(['data' => ['owner' => true]]);
@@ -75,6 +79,30 @@ class CallApiTest extends CallTranscriptTestCase
             ->getJson('/api/v1/calls/access')
             ->assertOk()
             ->assertExactJson(['data' => ['owner' => false]]);
+    }
+
+    public function test_registering_with_the_owner_email_does_not_make_an_account_the_owner(): void
+    {
+        $owner = User::factory()->create(['email' => 'pemilik@example.com']);
+        config(['calls.owner_user_id' => (string) $owner->id]);
+
+        // Anyone can register the address the old OWNER_EMAIL setting named; it must grant nothing.
+        $intruderId = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Penyusup',
+            'email' => 'owner@example.com',
+            'password' => 'rahasia-123',
+            'password_confirmation' => 'rahasia-123',
+        ])->assertCreated()->json('data.id');
+
+        $this->actingAs(User::query()->findOrFail($intruderId), 'api')
+            ->getJson('/api/v1/calls/access')
+            ->assertExactJson(['data' => ['owner' => false]]);
+        $this->getJson('/api/v1/calls')->assertForbidden();
+
+        $this->actingAs($owner, 'api')
+            ->getJson('/api/v1/calls/access')
+            ->assertExactJson(['data' => ['owner' => true]]);
+        $this->getJson('/api/v1/calls')->assertOk();
     }
 
     public function test_the_feed_lists_the_newest_call_first_with_its_summary(): void

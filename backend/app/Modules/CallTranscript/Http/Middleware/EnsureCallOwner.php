@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The call transcripts are one person's private phone calls: only the account whose email is
- * OWNER_EMAIL may reach them, whatever its role. Use after `auth:api`.
+ * The call transcripts are one person's private phone calls: only the account whose id is
+ * OWNER_USER_ID may reach them, whatever its role. Use after `auth:api`.
  */
 class EnsureCallOwner
 {
