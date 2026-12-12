@@ -21,9 +21,8 @@ abstract class CallTranscriptTestCase extends TestCase
 
     protected function signInAsOwner(): User
     {
-        config(['calls.owner_email' => 'owner@example.com']);
-
-        $owner = User::factory()->create(['email' => 'owner@example.com']);
+        $owner = User::factory()->create();
+        config(['calls.owner_user_id' => $owner->id]);
         $this->actingAs($owner, 'api');
 
         return $owner;

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 /*
 | Routes modul CallTranscript (dashboard pribadi transkrip telepon, Sprint 6).
 | Sudah otomatis berada di bawah prefix /api/v1 dengan middleware "api".
-| Hanya akun dengan email OWNER_EMAIL yang boleh membuka data panggilan.
+| Hanya akun dengan ID OWNER_USER_ID yang boleh membuka data panggilan.
 */
 
 // PBI-30 sampai PBI-33: dashboard (feed, pencarian, detail, audio, tukar label, tugas)
