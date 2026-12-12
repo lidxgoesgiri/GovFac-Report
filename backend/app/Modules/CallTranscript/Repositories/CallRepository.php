@@ -137,22 +137,25 @@ class CallRepository
     }
 
     /**
+     * Calls made before the given moment. The call time is the one in the file name, else when the
+     * file was first seen, as in the feed.
+     *
      * @return LazyCollection<int, Call>
      */
-    public function createdBefore(CarbonInterface $moment): LazyCollection
+    public function calledBefore(CarbonInterface $moment): LazyCollection
     {
-        return Call::query()->where('created_at', '<', $moment)->lazyById();
+        return Call::query()->where(DB::raw('coalesce(called_at, created_at)'), '<', $moment)->lazyById();
     }
 
     /**
-     * Finished calls created before the given moment whose audio is still kept here or in Drive.
+     * Finished calls made before the given moment whose audio is still kept here or in Drive.
      *
      * @return LazyCollection<int, Call>
      */
     public function finishedWithAudioBefore(CarbonInterface $moment): LazyCollection
     {
         return Call::query()
-            ->where('created_at', '<', $moment)
+            ->where(DB::raw('coalesce(called_at, created_at)'), '<', $moment)
             ->whereIn('status', [CallStatus::Done, CallStatus::Failed])
             ->where(fn (Builder $query) => $query->whereNull('audio_deleted_at')->orWhereNull('drive_deleted_at'))
             ->lazyById();
