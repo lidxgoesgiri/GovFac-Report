@@ -26,6 +26,14 @@ class ValidateReportTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // These tests cover the rule-based validator, whatever GEMINI_API_KEY the developer has in .env.
+        config(['services.gemini.key' => null]);
+    }
+
     private function report(string $description, ReportStatus $status = ReportStatus::AiValidation, int $revision = 1): Report
     {
         return Report::factory()->status($status)->create(['description' => $description, 'revision' => $revision]);
