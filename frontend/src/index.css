@@ -1,15 +1,25 @@
 @import "tailwindcss";
-/* Token mengikuti referensi dashboard hijau: latar abu netral, kartu putih membulat, aksen hijau hutan. */
+/* Token redesign Desember 2026: latar krem hangat, kartu putih, hijau Benahi tetap, kuning matahari untuk sorotan.
+   Warna status diringkas menjadi empat arti (lihat STATUS_GROUP di constants.js); tiap arti punya pasangan latar dan teks. */
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --color-brand: #1B7A46; --color-brand-hover: #15633A; --color-brand-2: #7DC49B; --color-brand-50: #E8F4EC; --color-on-brand-50: #0B3D25;
-  --color-panel: #0F3F27; --color-panel-muted: #A9CDB8; --color-panel-line: #24583B;
-  --color-ink: #121A16; --color-muted: #6B7570; --color-line: #E6E9E7; --color-canvas: #F2F4F3; --color-subtle: #F6F8F7; --color-surface: #FFFFFF;
+  --color-brand: #1B7A46; --color-brand-hover: #15633A; --color-brand-2: #7DC49B; --color-brand-50: #E3F1E8; --color-on-brand-50: #0B3D25;
+  --color-panel: #0F3F27; --color-panel-muted: #B9D7C4; --color-panel-line: #24583B;
+  --color-ink: #14201A; --color-muted: #5E6A63; --color-line: #E4E2DA; --color-canvas: #F6F5F0; --color-subtle: #F4F3EE; --color-surface: #FFFFFF;
   --color-danger: #BA1A1A;
+  --color-sun: #F2B33D; --color-sun-50: #FDF1D6; --color-on-sun-50: #7A4B00;
+  --color-info-50: #E4EEFB; --color-on-info-50: #1D4F91;
+  --color-danger-50: #FBE7E5; --color-on-danger-50: #A42A1E;
+  --color-quiet: #EEEEEA; --color-on-quiet: #4B5550;
   --radius-ctl: 12px; --radius-card: 24px; --radius-sheet: 28px;
   --shadow-card: 0 1px 2px rgb(18 26 22 / .04);
   --shadow-pop: 0 24px 64px rgb(15 63 39 / .22);
+}
+/* Baris chip yang bisa digeser di HP: tetap bisa digulir, tanpa batang gulir yang mengganggu. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 }
 /* Arsiran diagonal untuk nilai pembanding di grafik: ciri khas referensi. */
 @utility hatch {
@@ -23,6 +33,10 @@
   --color-canvas: #0B120E; --color-surface: #141D18; --color-subtle: #1B2620; --color-line: #26332C;
   --color-ink: #E4ECE7; --color-muted: #94A39B;
   --color-brand-50: #15301F; --color-on-brand-50: #CDEBD8; --color-danger: #C03535;
+  --color-sun-50: #3A2A0C; --color-on-sun-50: #FCD58A;
+  --color-info-50: #0C2A3D; --color-on-info-50: #9FD8FA;
+  --color-danger-50: #3A1515; --color-on-danger-50: #FFB4B4;
+  --color-quiet: #232B27; --color-on-quiet: #AEB8B2;
   --color-panel: #123C27; --color-panel-line: #2A5E41;
   --shadow-card: 0 0 0 1px rgb(255 255 255 / .04);
   --shadow-pop: 0 24px 64px rgb(0 0 0 / .55);

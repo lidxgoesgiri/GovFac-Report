@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useId } from 'react'
 import { Link } from 'react-router-dom'
-import { Loader2, X, Inbox, AlertTriangle, Search, MapPin, CalendarDays, Clock, Loader, ShieldCheck, BadgeCheck, CalendarCheck, XCircle, Ban, Check, Send, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react'
-import { STATUS_STYLE, STATUS_HEX, STATUS_LABEL, PIPELINE } from '../constants'
+import { Loader2, X, Inbox, AlertTriangle, Search, MapPin, CalendarDays, Clock, Loader, ShieldCheck, BadgeCheck, CalendarCheck, XCircle, Ban, Check, Send, ChevronLeft, ChevronRight, ArrowUpRight, Sparkles } from 'lucide-react'
+import { STATUS_LABEL, PIPELINE } from '../constants'
 
 export const cx = (...a) => a.filter(Boolean).join(' ')
 
@@ -43,7 +43,23 @@ export function Modal({ open, title, onClose, children }) {
   if (!open) return null
   return <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}><div role="dialog" aria-modal="true" aria-label={title} className="anim-pop w-full max-w-md rounded-t-sheet bg-surface p-5 shadow-pop sm:rounded-sheet sm:p-6" onClick={e => e.stopPropagation()}><div className="mb-4 flex items-center justify-between"><h3 className="text-base font-semibold text-ink">{title}</h3><button onClick={onClose} aria-label="Tutup" className="rounded-lg p-1.5 text-muted hover:bg-canvas"><X size={18} /></button></div>{children}</div></div>
 }
-export const StatusBadge = ({ status }) => <span className={cx('inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', STATUS_STYLE[status] || 'bg-slate-100 text-slate-600')}>{STATUS_LABEL[status] || status}</span>
+// Label tahap netral: tahap dibedakan lewat ikon dan namanya, bukan warna, supaya halaman tidak penuh kombinasi warna.
+// Ikonnya sama dengan halaman depan dan login, kecuali Validasi AI (ikon Loader terlihat seperti sedang memuat).
+export const StatusBadge = ({ status }) => {
+  const Icon = status === 'ai_validation' ? Sparkles : STATUS_ICON[status]
+  return <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-ink ring-1 ring-line">{Icon && <Icon size={13} strokeWidth={2.4} className="shrink-0 text-muted" aria-hidden="true" />}{STATUS_LABEL[status] || status}</span>
+}
+// Enam ruas tahap laporan dalam satu warna: tahap yang sudah lewat hijau penuh, tahap sekarang hijau muda, sisanya abu-abu.
+// Laporan ditolak atau dibatalkan keluar dari alur, jadi semua ruasnya abu-abu.
+export function StageBar({ status, className }) {
+  const idx = PIPELINE.indexOf(status)
+  const finished = status === 'scheduled'
+  return <div className={cx('flex gap-1', className)} aria-hidden="true">{PIPELINE.map((s, i) => <span key={s} className={cx('h-1.5 flex-1 rounded-full', i < idx || finished ? 'bg-brand' : i === idx ? 'bg-brand/40' : 'bg-line')} />)}</div>
+}
+// "Tahap 2 dari 6 · Ditinjau Admin"; withLabel=false hanya "Tahap 2 dari 6". Di luar alur: nama statusnya saja.
+export const stageText = (status, withLabel = true) => (PIPELINE.includes(status)
+  ? `Tahap ${PIPELINE.indexOf(status) + 1} dari ${PIPELINE.length}${withLabel ? ` · ${STATUS_LABEL[status]}` : ''}`
+  : STATUS_LABEL[status] || status)
 // Tombol panah bulat di pojok kartu, hanya untuk tautan ke halaman yang benar-benar ada.
 export const ArrowLink = ({ to, label, light }) => <Link to={to} aria-label={label} title={label} className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', light ? 'border-transparent bg-surface text-panel hover:bg-brand-50' : 'border-line bg-surface text-ink hover:border-brand hover:text-brand')}><ArrowUpRight size={16} /></Link>
 export const Card = ({ title, to, linkLabel, children, className }) => <section className={cx('rounded-card bg-surface p-4 shadow-card sm:p-5', className)}>{title && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-[15px] font-semibold text-ink">{title}</h2>{to && <ArrowLink to={to} label={linkLabel || `Buka ${title.toLowerCase()}`} />}</div>}{children}</section>
@@ -109,7 +125,7 @@ export function Pager({ meta, onPage }) {
 // Posisi laporan pada alur. mini = garis progres ringkas untuk daftar; tanpa mini = timeline vertikal untuk detail.
 export function StatusPipeline({ report: r, mini }) {
   const idx = PIPELINE.indexOf(r.status)
-  if (mini) return <div className="mt-3 flex gap-1" aria-hidden="true">{PIPELINE.map((s, i) => <span key={s} className={cx('h-1.5 flex-1 rounded-full lg:h-1', i < idx ? 'bg-brand' : i > idx || idx < 0 ? 'bg-line' : '')} style={i === idx ? { background: STATUS_HEX[s] } : undefined} />)}</div>
+  if (mini) return <div className="mt-3 flex gap-1" aria-hidden="true">{PIPELINE.map((s, i) => <span key={s} className={cx('h-1.5 flex-1 rounded-full lg:h-1', i < idx || r.status === 'scheduled' ? 'bg-brand' : i > idx || idx < 0 ? 'bg-line' : 'bg-brand/40')} />)}</div>
   return <ol>{PIPELINE.map((s, i) => {
     const done = i < idx, cur = i === idx
     const at = [...r.history].reverse().find(h => h.status === s)?.at

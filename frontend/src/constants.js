@@ -10,7 +10,24 @@ export const STATUS_LABEL = {
   rejected: 'Ditolak',
   cancelled: 'Dibatalkan',
 }
-// Warna badge mengikuti token status pada desain Stitch (status-warning, -info, -forwarded, -approved, -success).
+// Delapan status diringkas menjadi empat arti untuk warga (plus dibatalkan), dipakai untuk kartu jumlah
+// dan saringan Laporan saya. Di aplikasi, status dibedakan lewat ikon dan nama tahapnya, bukan warna.
+export const STATUS_GROUP = {
+  ai_validation: 'checking', admin_review: 'checking',
+  approved: 'approved', forwarded: 'approved', gov_approved: 'approved',
+  scheduled: 'working', rejected: 'fix', cancelled: 'cancelled',
+}
+export const GROUP_INFO = {
+  checking: { label: 'Sedang dicek', hint: 'Diperiksa AI atau Admin' },
+  approved: { label: 'Disetujui', hint: 'Disetujui Admin atau Pemerintah' },
+  working: { label: 'Dikerjakan', hint: 'Sudah ada jadwal perbaikan' },
+  fix: { label: 'Perlu perbaikan', hint: 'Bisa diedit lalu dikirim ulang' },
+  cancelled: { label: 'Dibatalkan', hint: 'Dibatalkan oleh pelapor' },
+}
+export const GROUPS = ['checking', 'approved', 'working', 'fix', 'cancelled']
+// Jumlah laporan per arti status, dari by_status GET /me/report-stats.
+export const countGroups = (by = {}) => Object.fromEntries(GROUPS.map(g => [g, Object.entries(STATUS_GROUP).filter(([, x]) => x === g).reduce((n, [s]) => n + (by[s] || 0), 0)]))
+// Warna chip tahap khusus halaman depan (Landing), dibiarkan sama seperti sebelum redesign.
 export const STATUS_STYLE = {
   ai_validation: 'bg-violet-50 text-violet-800 ring-1 ring-violet-200 dark:bg-[#2A1F45] dark:text-[#D4C4FF] dark:ring-[#46367A]',
   admin_review: 'bg-[#FEF3C7] text-[#B45309] ring-1 ring-[#FDE68A] dark:bg-[#3A2A0C] dark:text-[#FCD58A] dark:ring-[#6B4E16]',
@@ -21,7 +38,25 @@ export const STATUS_STYLE = {
   rejected: 'bg-surface text-danger ring-1 ring-danger',
   cancelled: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200 dark:bg-[#232B27] dark:text-[#AEB8B2] dark:ring-[#36413B]',
 }
-export const STATUS_HEX = { ai_validation: '#7C3AED', admin_review: '#D97706', approved: '#0284C7', forwarded: '#4F46E5', gov_approved: '#10B981', scheduled: '#1B7A46', rejected: '#BA1A1A', cancelled: '#94A3B8' }
+// Kalimat "Langkah berikutnya" di kartu laporan, dengan bahasa sehari-hari.
+export const STEP_NEXT = {
+  ai_validation: 'Bila lolos pemeriksaan AI, laporan masuk antrean Admin.',
+  admin_review: 'Admin menyetujui laporan atau meminta pelapor melengkapinya.',
+  approved: 'Admin meneruskan laporan ke Pemerintah.',
+  forwarded: 'Pemerintah menyetujui dan menandatangani laporan.',
+  gov_approved: 'Pemerintah menetapkan jadwal perbaikan.',
+  scheduled: 'Petugas datang sesuai jadwal perbaikan.',
+}
+// Jenis kerusakan di formulir dan saringan Komunitas. Tetap dikirim ke backend sebagai tag biasa.
+export const CATEGORIES = [
+  { tag: 'jalan_rusak', label: 'Jalan' },
+  { tag: 'trotoar', label: 'Trotoar' },
+  { tag: 'penerangan_jalan', label: 'Lampu jalan' },
+  { tag: 'drainase', label: 'Saluran air' },
+  { tag: 'jembatan', label: 'Jembatan' },
+  { tag: 'fasilitas_umum', label: 'Lainnya' },
+]
+export const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map(c => [c.tag, c.label]))
 // Alur normal sesuai tabel transisi backend (ReportStatusTransitions). rejected dan cancelled keluar dari alur.
 export const PIPELINE = ['ai_validation', 'admin_review', 'approved', 'forwarded', 'gov_approved', 'scheduled']
 export const STEP_INFO = {

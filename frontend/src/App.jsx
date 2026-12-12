@@ -20,7 +20,6 @@ const Login = lazyNamed(loadAuth, 'Login')
 const Register = lazyNamed(loadAuth, 'Register')
 const Forgot = lazyNamed(loadAuth, 'Forgot')
 const Reset = lazyNamed(loadAuth, 'Reset')
-const UserDashboard = lazyNamed(loadUser, 'UserDashboard')
 const ReportForm = lazyNamed(loadUser, 'ReportForm')
 const MyReports = lazyNamed(loadUser, 'MyReports')
 const Community = lazyNamed(loadCommunity, 'Community')
@@ -75,7 +74,8 @@ export default function App() {
 
         <Route path="/user" element={<Guard role="user" />}>
           <Route index element={<Navigate to="community" replace />} />
-          <Route path="dashboard" element={<UserDashboard />} />
+          {/* Halaman Ringkasan dihapus; kartu statusnya pindah ke atas Komunitas. Tautan lama tetap mendarat di sana. */}
+          <Route path="dashboard" element={<Navigate to="/user/community" replace />} />
           <Route path="reports" element={<MyReports />} />
           <Route path="reports/create" element={<ReportForm />} />
           <Route path="reports/:id" element={<ReportDetail />} />
