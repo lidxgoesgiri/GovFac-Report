@@ -113,8 +113,10 @@ class DriveInbox
             $size = (int) ($file['size'] ?? 0);
 
             if ($md5 !== null && $md5 === $call->md5_checksum && $size === $call->size_bytes) {
-                $call->update(['stable_at' => now()]);
+                // Queued before it is marked stable, so a failed push is retried by the next poll.
+                // Should the push succeed and the update fail, the extra job finds nothing to claim.
                 ProcessCall::dispatch($call->id);
+                $call->update(['stable_at' => now()]);
 
                 return;
             }

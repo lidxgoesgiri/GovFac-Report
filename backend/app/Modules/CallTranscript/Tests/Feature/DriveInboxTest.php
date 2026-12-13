@@ -12,6 +12,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use RuntimeException;
 
 class DriveInboxTest extends TestCase
 {
@@ -98,6 +99,27 @@ class DriveInboxTest extends TestCase
         // Once confirmed the call is never dispatched again.
         $this->travel(2)->minutes();
         app(DriveInbox::class)->poll();
+        Queue::assertPushed(ProcessCall::class, 1);
+    }
+
+    public function test_a_recording_that_could_not_be_queued_is_queued_by_the_next_poll(): void
+    {
+        $this->changePages = [['newStartPageToken' => 'token-2', 'changes' => [['fileId' => 'rec-1', 'file' => $this->file('rec-1', 'a.m4a', 100, 'md5-a')]]]];
+        $this->fileReads['rec-1'] = [$this->file('rec-1', 'a.m4a', 100, 'md5-a')];
+        DB::table('call_sync_states')->insert(['key' => 'drive.page_token', 'value' => 'token-1']);
+        app(DriveInbox::class)->poll();
+
+        // The upload is confirmed while the queue is unreachable.
+        Queue::fake()->beforePushing(fn () => throw new RuntimeException('Redis tidak bisa dihubungi.'));
+        $this->travel(2)->minutes();
+        $this->assertThrows(fn () => app(DriveInbox::class)->poll(), RuntimeException::class, 'Redis tidak bisa dihubungi.');
+        $this->assertNull(Call::query()->sole()->stable_at);
+
+        Queue::fake();
+        $this->travel(2)->minutes();
+        app(DriveInbox::class)->poll();
+
+        $this->assertNotNull(Call::query()->sole()->stable_at);
         Queue::assertPushed(ProcessCall::class, 1);
     }
 

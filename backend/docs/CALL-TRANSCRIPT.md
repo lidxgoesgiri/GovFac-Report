@@ -43,7 +43,7 @@ Semua di bawah `/api/v1`, wajib login (`auth:api`). Selain `calls/access`, akun 
 | GET | `calls/{id}` | Detail: ringkasan, segmen (`mine` = "Saya"), action items |
 | GET | `calls/{id}/audio` | Audio dengan dukungan Range; 410 bila sudah lewat masa simpan |
 | PATCH | `calls/{id}/speakers` | Tukar label Saya dan Lawan |
-| POST | `calls/{id}/retry` | Proses ulang panggilan `failed`; status lain 409 |
+| POST | `calls/{id}/retry` | Proses ulang panggilan `failed`, atau `pending` yang sudah terunggah penuh tetapi tidak bergerak lebih dari 2 jam (job-nya hilang dari antrean); status lain 409 |
 | DELETE | `calls/{id}` | Hapus permanen (204); 409 saat `processing` atau Drive menolak |
 | GET | `calls/action-items` | Tugas yang belum selesai |
 | PATCH | `calls/action-items/{id}` | Body `{ "done": true }` |
