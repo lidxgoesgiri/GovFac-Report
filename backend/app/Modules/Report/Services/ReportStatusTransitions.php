@@ -28,41 +28,7 @@ class ReportStatusTransitions
      */
     public static function canTransition(ReportStatus $from, ReportStatus $to): bool
     {
-        return match ($from) {
-            ReportStatus::AiValidation => in_array($to, [
-                ReportStatus::AdminReview,
-                ReportStatus::Rejected,
-                ReportStatus::Cancelled,
-            ], true),
-
-            ReportStatus::AdminReview => in_array($to, [
-                ReportStatus::Approved,
-                ReportStatus::Rejected,
-                ReportStatus::Cancelled,
-            ], true),
-
-            ReportStatus::Rejected => in_array($to, [
-                ReportStatus::AiValidation,
-            ], true),
-
-            ReportStatus::Approved => in_array($to, [
-                ReportStatus::Forwarded,
-                ReportStatus::Cancelled,
-            ], true),
-
-            ReportStatus::Forwarded => in_array($to, [
-                ReportStatus::GovApproved,
-                ReportStatus::Cancelled,
-            ], true),
-
-            ReportStatus::GovApproved => in_array($to, [
-                ReportStatus::Scheduled,
-            ], true),
-
-            // Akhir: tidak boleh transisi lagi
-            ReportStatus::Scheduled,
-            ReportStatus::Cancelled => false,
-        };
+        return in_array($to, self::nextStates($from), true);
     }
 
     /**
@@ -103,6 +69,7 @@ class ReportStatusTransitions
                 ReportStatus::Scheduled,
             ],
 
+            // Akhir: tidak boleh transisi lagi
             ReportStatus::Scheduled,
             ReportStatus::Cancelled => [],
         };
