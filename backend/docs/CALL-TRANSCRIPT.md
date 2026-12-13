@@ -1,6 +1,6 @@
 # Call Transcript
 
-Dashboard pribadi untuk rekaman telepon Android. Ponsel mengunggah rekaman ke Google Drive, lalu Gemini mentranskrip dan meringkasnya, dan hasilnya bisa dibaca, dicari, dan diputar di frontend GovFac. Hanya akun GovFac dengan email `OWNER_EMAIL` yang bisa membukanya, apa pun perannya.
+Dashboard pribadi untuk rekaman telepon Android. Ponsel mengunggah rekaman ke Google Drive, lalu Gemini mentranskrip dan meringkasnya, dan hasilnya bisa dibaca, dicari, dan diputar di frontend GovFac. Hanya akun GovFac dengan ID `OWNER_USER_ID` yang bisa membukanya, apa pun perannya.
 
 Bagian dari backend GovFac sebagai modul `app/Modules/CallTranscript` (Controller, Service, Repository, Model seperti modul lain). Halamannya ada di frontend: `/calls`, `/calls/:id`, dan `/calls/action-items`. Backlog: epic `[Call Transcript]` di Jira PPL, PBI-23 sampai PBI-34.
 
@@ -52,7 +52,7 @@ Semua di bawah `/api/v1`, wajib login (`auth:api`). Selain `calls/access`, akun 
 
 | Variabel | Isi |
 | --- | --- |
-| `OWNER_EMAIL` | Email akun GovFac yang boleh membuka transkrip. Kosong berarti tidak ada yang bisa. |
+| `OWNER_USER_ID` | ID akun GovFac yang boleh membuka transkrip. Daftar dan login dulu, lalu ambil `id` dari `GET /api/v1/auth/me`. Kosong berarti tidak ada yang bisa. Menggantikan `OWNER_EMAIL`: registrasi terbuka, jadi siapa pun bisa mendaftar lebih dulu dengan email pemilik. |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Path kunci service account. Di Docker sudah diisi `/run/secrets/google-service-account.json`. |
 | `DRIVE_INBOX_FOLDER_ID` | ID folder `Call_Recordings_Inbox` (bagian terakhir URL folder) |
 | `GEMINI_API_KEY`, `GEMINI_PAID_TIER` | Key dari project berbilling; `GEMINI_PAID_TIER=true` baru diisi setelah billing aktif |

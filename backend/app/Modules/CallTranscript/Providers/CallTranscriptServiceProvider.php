@@ -9,7 +9,7 @@ use Illuminate\Console\Scheduling\Schedule;
 
 /**
  * Personal call transcript dashboard (Sprint 6): recordings from a Drive folder are transcribed by
- * Gemini and shown only to the account whose email is OWNER_EMAIL.
+ * Gemini and shown only to the account whose id is OWNER_USER_ID.
  */
 class CallTranscriptServiceProvider extends ModuleServiceProvider
 {

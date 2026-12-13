@@ -7,12 +7,14 @@ return [
     | Pemilik dashboard transkrip panggilan
     |--------------------------------------------------------------------------
     |
-    | Hanya akun GovFac dengan email ini yang bisa membuka transkrip panggilan.
-    | Selama kosong, tidak ada yang bisa membukanya.
+    | Hanya akun GovFac dengan ID ini yang bisa membuka transkrip panggilan.
+    | Selama kosong, tidak ada yang bisa membukanya. Pemilik tidak dikenali
+    | lewat email karena registrasi terbuka: siapa pun bisa lebih dulu
+    | mendaftar dengan email pemilik.
     |
     */
 
-    'owner_email' => env('OWNER_EMAIL'),
+    'owner_user_id' => env('OWNER_USER_ID'),
 
     /*
     |--------------------------------------------------------------------------

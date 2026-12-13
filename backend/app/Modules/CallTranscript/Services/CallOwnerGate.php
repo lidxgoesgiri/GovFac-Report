@@ -7,12 +7,13 @@ use App\Modules\Auth\Models\User;
 class CallOwnerGate
 {
     /**
-     * Nobody is the owner while OWNER_EMAIL is empty.
+     * The owner is one account id, never an email: registration is public, so anyone could sign up
+     * with the owner's email first. Nobody is the owner while OWNER_USER_ID is empty.
      */
     public function isOwner(User $user): bool
     {
-        $ownerEmail = trim((string) config('calls.owner_email'));
+        $ownerId = trim((string) config('calls.owner_user_id'));
 
-        return $ownerEmail !== '' && strcasecmp($ownerEmail, (string) $user->email) === 0;
+        return $ownerId !== '' && $ownerId === (string) $user->getKey();
     }
 }
