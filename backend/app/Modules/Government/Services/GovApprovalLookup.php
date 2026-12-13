@@ -19,6 +19,7 @@ class GovApprovalLookup implements ReportApprovalLookup
             signerTitle: $approval->signer_title,
             signedAt: $approval->signed_at,
             signaturePath: $approval->signature_path,
+            documentPath: $approval->document_path,
         );
     }
 }

@@ -4,16 +4,20 @@ namespace App\Modules\Government\Tests\Feature;
 
 use App\Modules\Auth\Models\User;
 use App\Modules\Government\Models\GovApproval;
+use App\Modules\Report\Events\ReportStatusChanged;
 use App\Modules\Report\Models\Report;
 use App\Modules\Report\Models\ReportStatusHistory;
 use App\Modules\Report\Services\ReportPdfService;
 use App\Modules\Shared\Enums\ReportStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class GovApprovalTest extends TestCase
@@ -76,6 +80,55 @@ class GovApprovalTest extends TestCase
         Storage::disk('local')->assertExists($approval->document_path);
         $this->assertSame(hash('sha256', Storage::disk('local')->get($approval->document_path)), $approval->document_hash);
         $this->assertStringStartsWith('%PDF', Storage::disk('local')->get($approval->document_path));
+    }
+
+    public function test_the_pdf_download_is_the_stored_signed_copy(): void
+    {
+        $this->approve($this->report)->assertOk();
+        // A copy rendered now carries another print date, so its hash would not match.
+        $this->travel(5)->minutes();
+
+        $pdf = $this->actingAs($this->government, 'api')
+            ->get("/api/v1/reports/{$this->report->id}/pdf")
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->assertSame(GovApproval::query()->sole()->document_hash, hash('sha256', $pdf->getContent()));
+    }
+
+    public function test_a_missing_signed_pdf_is_an_error_rather_than_a_new_copy(): void
+    {
+        $this->approve($this->report)->assertOk();
+        Storage::disk('local')->delete(GovApproval::query()->sole()->document_path);
+
+        $this->actingAs($this->government, 'api')
+            ->getJson("/api/v1/reports/{$this->report->id}/pdf")
+            ->assertServerError();
+    }
+
+    public function test_a_failure_after_the_commit_keeps_the_files_of_the_approval(): void
+    {
+        // ReportStatusChanged is dispatched after the commit, where a queued listener may fail to reach Redis.
+        Event::listen(ReportStatusChanged::class, fn (): never => throw new RuntimeException('Redis tidak tersedia.'));
+
+        $this->approve($this->report)->assertServerError();
+
+        $approval = GovApproval::query()->sole();
+        Storage::disk('local')->assertExists([$approval->signature_path, $approval->document_path]);
+    }
+
+    public function test_a_pdf_that_cannot_be_stored_rolls_the_approval_back(): void
+    {
+        $uuid = Str::freezeUuids();
+        // A directory in its place makes put() fail; it returns false because no disk is set to throw.
+        Storage::disk('local')->makeDirectory("gov-approvals/{$this->report->id}/{$uuid}.pdf");
+
+        $this->approve($this->report)->assertServerError();
+
+        $this->assertSame(ReportStatus::Forwarded, $this->report->fresh()->status);
+        $this->assertSame(0, GovApproval::query()->count());
+        $this->assertSame(0, ReportStatusHistory::query()->count());
+        $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
     public function test_the_report_pdf_carries_the_approval_block_after_signing(): void
