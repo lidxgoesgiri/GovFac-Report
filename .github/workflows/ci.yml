@@ -22,6 +22,22 @@ jobs:
       run:
         working-directory: backend
 
+    # Produksi memakai PostgreSQL; SQLite mengabaikan lockForUpdate dan operator JSON.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: govfac_test
+          POSTGRES_USER: govfac
+          POSTGRES_PASSWORD: secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U govfac -d govfac_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,7 +48,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, gd, intl
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, pgsql, pdo_pgsql, bcmath, gd, intl
           coverage: none
 
       - name: Get Composer cache directory
@@ -75,6 +91,20 @@ jobs:
 
       - name: Run PHPUnit test suite
         run: php artisan test --compact
+
+      # phpunit.xml memaksa SQLite (force="true") supaya tes lokal tidak menghapus basis data
+      # pengembangan, jadi salinan konfigurasinya diarahkan ke service postgres di atas.
+      - name: Run PHPUnit test suite on PostgreSQL
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_USERNAME: govfac
+          DB_PASSWORD: secret
+        run: |
+          sed -e 's|name="DB_CONNECTION" value="sqlite"|name="DB_CONNECTION" value="pgsql"|' \
+              -e 's|name="DB_DATABASE" value=":memory:"|name="DB_DATABASE" value="govfac_test"|' \
+              phpunit.xml > phpunit.pgsql.xml
+          vendor/bin/phpunit --configuration phpunit.pgsql.xml
 
   frontend:
     name: Frontend Build

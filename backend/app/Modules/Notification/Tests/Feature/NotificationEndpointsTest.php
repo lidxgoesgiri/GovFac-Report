@@ -6,6 +6,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Notification\Notifications\LoginDetected;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -61,7 +62,7 @@ class NotificationEndpointsTest extends TestCase
         $user = User::factory()->create();
         $this->notifyLogin($user, '10.0.0.1');
         $this->notifyLogin($user, '10.0.0.2');
-        $user->notifications()->where('data->ip', '10.0.0.1')->first()->markAsRead();
+        $user->notifications->first(fn (DatabaseNotification $notification): bool => $notification->data['ip'] === '10.0.0.1')->markAsRead();
 
         $this->actingAs($user, 'api')
             ->getJson('/api/v1/notifications?unread=1')
