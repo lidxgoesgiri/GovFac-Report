@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * PBI-27: Gemini looks at a report's photos and text and answers through a response schema.
+ * SCRUM-81: Gemini looks at a report's photos and text and answers through a response schema.
  * Throwing counts as a failed attempt (see AiValidator), and that includes an answer outside the schema.
  */
 class GeminiAiValidator implements AiValidator

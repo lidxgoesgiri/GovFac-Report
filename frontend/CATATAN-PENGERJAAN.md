@@ -131,10 +131,10 @@ Wajib dipatuhi:
 - [ ] Menyelidiki kenapa laporan tertahan di `ai_validation` (cek worker antrean di Docker, hanya membaca).
 
 ### Backend (urusan tim backend, jangan dikerjakan tanpa izin)
-- [ ] **PBI-27** validator AI Gemini (`GeminiAiValidator`). Butuh `GEMINI_API_KEY` yang diisi pemilik sendiri.
-- [ ] **PBI-28 s.d. PBI-38** Hotline Pengaduan untuk Admin: `POST /calls/ingest` dengan `X-API-KEY`, endpoint `/admin/calls/*`, dan **PBI-37** "Jadikan laporan dari panggilan". Modul `CallTranscript` yang ada masih dashboard pribadi satu pemilik. Rincian kekurangannya ada di `backend/docs/GAP-HOTLINE.md` (branch `docs/catatan-gap-hotline`).
-- [ ] **PBI-39** uji end-to-end lintas peran.
-- [ ] Deploy (PBI-40 s.d. 51), masih backlog.
+- [ ] **SCRUM-81** validator AI Gemini (`GeminiAiValidator`). Butuh `GEMINI_API_KEY` yang diisi pemilik sendiri.
+- [ ] **HP-1 s.d. HP-11** Hotline Pengaduan untuk Admin (rancangan, belum masuk backlog): `POST /calls/ingest` dengan `X-API-KEY`, endpoint `/admin/calls/*`, dan **HP-10** "Jadikan laporan dari panggilan". Modul `CallTranscript` yang ada masih dashboard pribadi satu pemilik. Rincian kekurangannya ada di `backend/docs/GAP-HOTLINE.md` (branch `docs/catatan-gap-hotline`).
+- [ ] **SCRUM-93** uji end-to-end lintas peran.
+- [ ] Deploy (SCRUM-60 s.d. SCRUM-71), masih backlog.
 
 ### Pertanyaan PRD yang masih terbuka (README.md)
 - Field **lokasi** laporan (alamat atau titik peta) belum ada di formulir.
@@ -155,7 +155,7 @@ Wajib dipatuhi:
 9. Menghapus tombol "Buat laporan" di atas feed, membuat laporan dengan dukungan terbanyak berada paling atas, dan membuat detail tiap laporan dengan referensi postingan Instagram (siapa pengirimnya, dan lainnya).
 10. Menampilkan level laporan (tingkat urgensi dan tahapan status), dan menjadikan dashboard **mode gelap secara bawaan**.
 11. Memberi foto pada data demo, diambil dari web.
-12. Membandingkan PRD dengan kode, lalu mengerjakan kekurangan frontend PBI-23, 25, 26.
+12. Membandingkan PRD dengan kode, lalu mengerjakan kekurangan frontend SCRUM-77, SCRUM-79, SCRUM-80.
 13. Commit dan push, lalu pindah ke Antigravity dengan catatan ini.
 
 ---
@@ -168,7 +168,7 @@ Kamu melanjutkan pengerjaan frontend proyek GovFac-Report (nama aplikasi: Benahi
 Sebelum mengubah apa pun, baca berurutan:
 1. frontend/CATATAN-PENGERJAAN.md (konteks lengkap: yang sudah, yang belum, keputusan, aturan pemilik)
 2. CLAUDE.md, backend/AGENTS.md, dan backend/docs/ATURAN-TIM.md (aturan tim)
-3. README.md bagian PRD (daftar PBI-1 sampai PBI-39)
+3. README.md bagian PRD (daftar PBI-1 sampai PBI-34 dan tiket SCRUM)
 4. frontend/src/services/index.js, api.js, mock.js (pola data: api.js dan mock.js harus mengembalikan bentuk yang sama)
 
 Aturan wajib:

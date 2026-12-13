@@ -28,7 +28,7 @@ class AiValidationServiceProvider extends ModuleServiceProvider
     {
         parent::register();
 
-        // PBI-27: Gemini once GEMINI_API_KEY is set. Without a key (local development, tests) we keep the rule-based validator.
+        // SCRUM-81: Gemini once GEMINI_API_KEY is set. Without a key (local development, tests) we keep the rule-based validator.
         // Resolved on every use, so the key is read when a job runs rather than when the app boots.
         $this->app->bind(AiValidator::class, fn (Application $app): AiValidator => filled(config('services.gemini.key'))
             ? $app->make(GeminiAiValidator::class)
