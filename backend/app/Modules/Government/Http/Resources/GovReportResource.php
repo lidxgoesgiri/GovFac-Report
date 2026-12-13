@@ -4,9 +4,9 @@ namespace App\Modules\Government\Http\Resources;
 
 use App\Modules\Government\Services\GovReportDetail;
 use App\Modules\Report\Models\ReportPhoto;
+use App\Modules\Shared\Support\FileUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * The report object from the API contract, as the government sees it, with its approval.
@@ -34,7 +34,7 @@ class GovReportResource extends JsonResource
             'tags' => $report->tags->pluck('name')->values(),
             'photos' => $report->photos->map(fn (ReportPhoto $photo): array => [
                 'id' => $photo->id,
-                'url' => $this->fileUrl($photo->path),
+                'url' => FileUrl::for($photo->path),
             ])->values(),
             'likes_count' => $report->likes_count,
             'reporter' => ['id' => $report->reporter->id, 'name' => $report->reporter->name],
@@ -42,7 +42,7 @@ class GovReportResource extends JsonResource
             'gov_approval' => $approval === null ? null : [
                 'signer_name' => $approval->signer_name,
                 'signer_title' => $approval->signer_title,
-                'signature_url' => $this->fileUrl($approval->signature_path),
+                'signature_url' => FileUrl::for($approval->signature_path),
                 'document_hash' => $approval->document_hash,
                 'signed_at' => $approval->signed_at,
             ],
@@ -50,14 +50,5 @@ class GovReportResource extends JsonResource
             'created_at' => $report->created_at,
             'updated_at' => $report->updated_at,
         ];
-    }
-
-    private function fileUrl(string $path): string
-    {
-        $disk = Storage::disk(config('filesystems.default'));
-
-        return $disk->providesTemporaryUrls()
-            ? $disk->temporaryUrl($path, now()->addMinutes(15))
-            : $disk->url($path);
     }
 }
