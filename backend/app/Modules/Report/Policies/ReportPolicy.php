@@ -3,9 +3,9 @@
 namespace App\Modules\Report\Policies;
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Report\Contracts\GovernmentReports;
 use App\Modules\Report\Contracts\ReportFeed;
 use App\Modules\Report\Models\Report;
-use App\Modules\Shared\Enums\ReportStatus;
 use App\Modules\Shared\Enums\UserRole;
 use Illuminate\Auth\Access\Response;
 
@@ -15,15 +15,6 @@ use Illuminate\Auth\Access\Response;
  */
 class ReportPolicy
 {
-    /**
-     * Status yang sudah boleh dilihat pemerintah (forwarded dan sesudahnya).
-     */
-    private const GOVERNMENT_VISIBLE = [
-        ReportStatus::Forwarded,
-        ReportStatus::GovApproved,
-        ReportStatus::Scheduled,
-    ];
-
     public function view(User $user, Report $report): Response
     {
         if ($user->getKey() === $report->reporter_id) {
@@ -32,7 +23,7 @@ class ReportPolicy
 
         $allowed = match ($user->role) {
             UserRole::Admin => true,
-            UserRole::Government => in_array($report->status, self::GOVERNMENT_VISIBLE, true),
+            UserRole::Government => in_array($report->status, GovernmentReports::VISIBLE_STATUSES, true),
             // User lain hanya melihat laporan yang tampil di feed komunitas (PBI-11).
             default => in_array($report->status, ReportFeed::VISIBLE_STATUSES, true),
         };
