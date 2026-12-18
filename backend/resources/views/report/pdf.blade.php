@@ -39,6 +39,18 @@
         <tr><td class="label">Tingkat kekritisan</td><td>{{ $report->criticality ? $criticalityLabels[$report->criticality->value] : '-' }}</td></tr>
         <tr><td class="label">Revisi</td><td>{{ $report->revision }}</td></tr>
         <tr><td class="label">Pelapor</td><td>{{ $report->reporter?->name ?? '-' }}</td></tr>
+        @if ($report->location || ($report->latitude !== null && $report->longitude !== null))
+            <tr>
+                <td class="label">Lokasi</td>
+                <td>
+                    {{ $report->location ?: '' }}
+                    @if ($report->latitude !== null && $report->longitude !== null)
+                        @if ($report->location)<br>@endif
+                        <span>{{ number_format($report->latitude, 6, '.', '') }}, {{ number_format($report->longitude, 6, '.', '') }}</span>
+                    @endif
+                </td>
+            </tr>
+        @endif
         <tr><td class="label">Dibuat</td><td>{{ $formatDate($report->created_at) }}</td></tr>
         <tr><td class="label">Tagar</td><td>{{ $report->tags->map(fn ($tag) => '#'.$tag->name)->implode(' ') ?: '-' }}</td></tr>
     </table>

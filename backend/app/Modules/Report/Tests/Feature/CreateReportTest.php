@@ -40,8 +40,15 @@ class CreateReportTest extends TestCase
 
     private function payload(): array
     {
-        return ['title' => 'Lampu jalan mati', 'description' => 'Lampu di depan taman mati.',
-            'photos' => [$this->photo(), $this->photo('second.png')], 'tags' => ['#LampuJalan', 'lampujalan']];
+        return [
+            'title' => 'Lampu jalan mati',
+            'description' => 'Lampu di depan taman mati.',
+            'latitude' => -7.257472,
+            'longitude' => 112.752088,
+            'location' => 'Jl. Raya Darmo, Surabaya',
+            'photos' => [$this->photo(), $this->photo('second.png')],
+            'tags' => ['#LampuJalan', 'lampujalan'],
+        ];
     }
 
     public function test_user_can_submit_report_with_ordered_photos_and_normalized_tags(): void
@@ -54,6 +61,9 @@ class CreateReportTest extends TestCase
         $response = $this->actingAs($user, 'api')->post('/api/v1/reports', $this->payload(), ['Accept' => 'application/json'])
             ->assertCreated()->assertJsonPath('data.status', 'ai_validation')
             ->assertJsonPath('data.revision', 1)->assertJsonPath('data.tags', ['lampujalan'])
+            ->assertJsonPath('data.latitude', -7.257472)
+            ->assertJsonPath('data.longitude', 112.752088)
+            ->assertJsonPath('data.location', 'Jl. Raya Darmo, Surabaya')
             ->assertJsonPath('data.reporter', ['id' => $user->id, 'name' => $user->name])
             ->assertJsonCount(2, 'data.photos')->assertJsonMissingPath('data.reporter.email');
 
@@ -83,6 +93,9 @@ class CreateReportTest extends TestCase
             'no tags' => ['tags', []], 'six tags' => ['tags', array_fill(0, 6, 'jalan')],
             'invalid tag' => ['tags', ['jalan-rusak']], 'long tag' => ['tags', [str_repeat('a', 31)]],
             'non-string tag' => ['tags', [42]],
+            'missing latitude' => ['latitude', ''], 'latitude out of range' => ['latitude', 91],
+            'missing longitude' => ['longitude', ''], 'longitude out of range' => ['longitude', -181],
+            'long location' => ['location', str_repeat('a', 256)],
         ];
     }
 
