@@ -35,6 +35,9 @@ class TokenController
 
         foreach ($this->cookies->make($session['token']) as $cookie) {
             $response->withCookie($cookie);
+            if ($cookie->getName() === AuthCookieFactory::XSRF_COOKIE) {
+                $response->header(AuthCookieFactory::XSRF_HEADER, (string) $cookie->getValue());
+            }
         }
 
         return $response;

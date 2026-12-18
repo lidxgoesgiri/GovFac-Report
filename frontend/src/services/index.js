@@ -35,8 +35,17 @@ export const { getGovReports, getGovQueue, getGovSchedules, getGovOverview, govA
 // PBI-22 audit log: penetapan dan perubahan jadwal
 export const { getAudit } = src
 
-// Transkrip panggilan (Sprint 6): selalu API asli. Di mode mock menunya disembunyikan.
-export const getCallAccess = USE_MOCK ? () => Promise.resolve(false) : api.getCallAccess
-export const { getCalls, getCall, callAudioUrl, retryCall, swapCallSpeakers, deleteCall, getCallActionItems, setCallActionItemDone } = api
+// Hotline pengaduan Admin (PBI-28 s.d. PBI-38): selalu memakai API asli, khusus peran admin.
+export const {
+  getCalls,
+  getCall,
+  callAudioUrl,
+  retryCall,
+  swapCallSpeakers,
+  deleteCall,
+  createReportFromCall,
+  getCallActionItems,
+  setCallActionItemDone,
+} = api
 
 

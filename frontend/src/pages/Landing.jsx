@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AnimatePresence, motion, MotionConfig, useScroll, useSpring, useTransform } from 'motion/react'
+import { AnimatePresence, motion, MotionConfig, useScroll, useSpring } from 'motion/react'
 import { Check, Users, ClipboardCheck, Landmark, Pause, Play, Route } from 'lucide-react'
 import { STATUS_ICON, BrandMark } from '../components/ui'
 import { ScrollIsland, SplitAccordion, ShimmerLink } from '../components/landing/watermelon'
@@ -174,27 +174,23 @@ function Problem() {
   )
 }
 
-const ABOUT = 'Benahi adalah tempat warga melaporkan kerusakan fasilitas umum dan mengikuti penanganannya sampai selesai. Admin memeriksa setiap laporan, Pemerintah menyetujui dan menjadwalkan perbaikan, dan semua langkah itu tercatat dalam satu riwayat yang bisa dibaca pelapor.'
-
-function RevealWord({ word, progress, range }) {
-  const opacity = useTransform(progress, range, [0.18, 1])
-  return <motion.span style={{ opacity }} className="motion-reduce:!opacity-100">{word} </motion.span>
-}
-
-/** Siapa kami: paragraf besar yang menebal kata demi kata saat digulir, supaya pembaca membacanya utuh. */
+/** Siapa kami: pengenalan singkat dua kolom yang sejajar dengan bagian lain, dilanjutkan galeri fasilitas umum. */
 function About() {
-  const ref = useRef(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 80%', 'end 45%'] })
-  const words = ABOUT.split(' ')
   return (
     <section id="tentang" tabIndex={-1} aria-labelledby="tentang-title" className="scroll-mt-4 bg-white py-20 outline-none sm:py-28">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <h2 id="tentang-title" className="text-sm font-bold text-brand">Siapa kami</h2>
-        <p ref={ref} className="mt-5 max-w-5xl text-[26px] font-bold leading-[1.3] tracking-tight text-ink sm:text-4xl lg:text-[44px]">
-          <span className="sr-only">{ABOUT}</span>
-          <span aria-hidden="true">{words.map((w, i) => <RevealWord key={i} word={w} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]} />)}</span>
-        </p>
-        <div className="mt-14 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
+          <div>
+            <p className="text-sm font-bold text-brand">Siapa kami</p>
+            <h2 id="tentang-title" className="mt-3 text-[28px] font-bold leading-[1.15] tracking-tight text-ink sm:text-4xl">
+              Tempat warga melaporkan kerusakan fasilitas umum dan memantau penanganannya sampai selesai.
+            </h2>
+          </div>
+          <p className="text-[15px] leading-7 text-muted sm:text-base">
+            Admin memeriksa setiap laporan yang masuk, Pemerintah menyetujui dan menjadwalkan perbaikan, dan semua langkah itu tercatat dalam satu riwayat transparan yang selalu bisa dibaca pelapor.
+          </p>
+        </div>
+        <div className="mt-12 grid grid-cols-2 gap-3 sm:mt-14 sm:grid-cols-4 sm:gap-4">
           {[PHOTOS.trotoar, PHOTOS.jembatan, PHOTOS.lampu, PHOTOS.bangku].map((p, i) => (
             <figure key={p.id} className={`overflow-hidden rounded-card ${i % 2 ? 'sm:translate-y-8' : ''}`}><Photo p={p} w={600} ratio="3 / 4" /></figure>
           ))}

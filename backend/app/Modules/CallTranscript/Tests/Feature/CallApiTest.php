@@ -27,6 +27,7 @@ class CallApiTest extends CallTranscriptTestCase
             'detail' => ['GET', '/api/v1/admin/calls/1'],
             'audio' => ['GET', '/api/v1/admin/calls/1/audio'],
             'retry' => ['POST', '/api/v1/admin/calls/1/retry'],
+            'convert to report' => ['POST', '/api/v1/admin/calls/1/report'],
             'swap speakers' => ['PATCH', '/api/v1/admin/calls/1/speakers'],
             'delete' => ['DELETE', '/api/v1/admin/calls/1'],
             'open action items' => ['GET', '/api/v1/admin/calls/action-items'],
@@ -211,6 +212,7 @@ class CallApiTest extends CallTranscriptTestCase
         $this->getJson('/api/v1/admin/calls/999')->assertNotFound();
         $this->patchJson('/api/v1/admin/calls/999/speakers')->assertNotFound();
         $this->postJson('/api/v1/admin/calls/999/retry')->assertNotFound();
+        $this->postJson('/api/v1/admin/calls/999/report')->assertNotFound();
         $this->deleteJson('/api/v1/admin/calls/999')->assertNotFound();
     }
 

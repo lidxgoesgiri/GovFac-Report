@@ -3,15 +3,35 @@
 // cookie (withCredentials) dan header X-XSRF-TOKEN yang nilainya dibaca dari cookie XSRF-TOKEN.
 import axios from 'axios'
 
+const SAFE_METHODS = ['get', 'head', 'options']
+
+// Untuk deploy lintas domain (mis. Vercel + Azure), cookie XSRF-TOKEN milik domain backend
+// tidak dapat dibaca oleh document.cookie di domain frontend. Backend mengekspos nilai
+// X-XSRF-TOKEN lewat response header CORS pada /auth/login, /auth/refresh, dan /auth/me;
+// kita simpan di memori lalu kirim balik pada setiap request mutasi.
+let memoryXsrfToken = null
+export const clearXsrfToken = () => { memoryXsrfToken = null }
+
 export const http = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1',
   withCredentials: true,
   // Header XSRF hanya dikirim untuk permintaan yang mengubah data (backend memang hanya memeriksanya
   // di situ). GET tanpa header khusus tidak memicu preflight CORS, jadi satu permintaan lebih hemat.
-  withXSRFToken: config => !['get', 'head', 'options'].includes((config.method || 'get').toLowerCase()),
+  withXSRFToken: config => !SAFE_METHODS.includes((config.method || 'get').toLowerCase()),
   xsrfCookieName: 'XSRF-TOKEN',
   xsrfHeaderName: 'X-XSRF-TOKEN',
   headers: { Accept: 'application/json' },
+})
+
+http.interceptors.request.use(config => {
+  const method = (config.method || 'get').toLowerCase()
+  if (!SAFE_METHODS.includes(method) && memoryXsrfToken) {
+    config.headers = config.headers || {}
+    if (!config.headers['X-XSRF-TOKEN']) {
+      config.headers['X-XSRF-TOKEN'] = memoryXsrfToken
+    }
+  }
+  return config
 })
 
 const STATUS_MESSAGE = {
@@ -47,19 +67,27 @@ let refreshing = null
 let onSessionExpired = () => {}
 export const setSessionExpiredHandler = fn => { onSessionExpired = fn }
 
-http.interceptors.response.use(r => r, async err => {
-  const { config, response } = err
-  const canRefresh = response?.status === 401 && config && !config._retried && !NO_REFRESH.some(p => config.url.startsWith(p))
-  if (canRefresh) {
-    config._retried = true
-    try {
-      refreshing ??= http.post('/auth/refresh').finally(() => { refreshing = null })
-      await refreshing
-    } catch {
-      onSessionExpired()
-      throw toError(err)
+http.interceptors.response.use(
+  response => {
+    const token = response?.headers?.['x-xsrf-token']
+    if (token) memoryXsrfToken = token
+    return response
+  },
+  async err => {
+    const { config, response } = err
+    const canRefresh = response?.status === 401 && config && !config._retried && !NO_REFRESH.some(p => config.url.startsWith(p))
+    if (canRefresh) {
+      config._retried = true
+      try {
+        refreshing ??= http.post('/auth/refresh').finally(() => { refreshing = null })
+        await refreshing
+      } catch {
+        clearXsrfToken()
+        onSessionExpired()
+        throw toError(err)
+      }
+      return http(config)
     }
-    return http(config)
-  }
-  throw toError(err)
-})
+    throw toError(err)
+  },
+)

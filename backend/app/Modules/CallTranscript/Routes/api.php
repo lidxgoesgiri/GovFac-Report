@@ -23,6 +23,9 @@ Route::middleware(['auth:api', 'role:admin'])->prefix('admin/calls')->group(func
     // PBI-28: proses ulang panggilan yang gagal
     Route::post('{id}/retry', [CallController::class, 'retry'])->whereNumber('id')->name('admin.calls.retry');
 
+    // PBI-37: konversi panggilan hotline menjadi laporan
+    Route::post('{id}/report', [CallController::class, 'createReport'])->whereNumber('id')->name('admin.calls.report');
+
     // PBI-34: hapus permanen
     Route::delete('{id}', [CallController::class, 'destroy'])->whereNumber('id')->name('admin.calls.destroy');
 });

@@ -42,15 +42,7 @@ const Guard = ({ role }) => {
   if (user.role !== role) return <Navigate to={HOME[user.role]} replace />
   return <Layout />
 }
-// Transkrip panggilan: peran apa pun, asalkan akun ini pemilik (OWNER_EMAIL di backend).
 const Loading = () => <div className="flex min-h-screen items-center justify-center bg-canvas" role="status" aria-label="Memuat"><Loader2 className="h-7 w-7 animate-spin text-brand" /></div>
-const CallGuard = () => {
-  const { user, callOwner } = useApp()
-  if (!user) return <Navigate to="/login" replace />
-  if (callOwner === null) return <Loading />
-  if (!callOwner) return <Navigate to={HOME[user.role]} replace />
-  return <Layout />
-}
 const Public = () => {
   const { user } = useApp()
   return user ? <Navigate to={HOME[user.role]} replace /> : <Outlet />
@@ -90,6 +82,9 @@ export default function App() {
           <Route path="reports" element={<AdminReports />} />
           <Route path="reports/:id" element={<ReportDetail />} />
           <Route path="history" element={<AdminHistory />} />
+          <Route path="calls" element={<CallFeed />} />
+          <Route path="calls/action-items" element={<CallActionItems />} />
+          <Route path="calls/:id" element={<CallDetail />} />
         </Route>
 
         <Route path="/government" element={<Guard role="government" />}>
@@ -99,12 +94,6 @@ export default function App() {
           <Route path="reports/:id" element={<ReportDetail />} />
           <Route path="schedules" element={<Schedules />} />
           <Route path="audit-log" element={<AuditLog />} />
-        </Route>
-
-        <Route path="/calls" element={<CallGuard />}>
-          <Route index element={<CallFeed />} />
-          <Route path="action-items" element={<CallActionItems />} />
-          <Route path=":id" element={<CallDetail />} />
         </Route>
 
         <Route path="*" element={<Navigate to={user ? HOME[user.role] : '/'} replace />} />

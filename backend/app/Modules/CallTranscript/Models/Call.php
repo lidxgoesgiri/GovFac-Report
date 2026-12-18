@@ -2,13 +2,16 @@
 
 namespace App\Modules\CallTranscript\Models;
 
+use App\Modules\Auth\Models\User;
 use App\Modules\CallTranscript\Database\Factories\CallFactory;
 use App\Modules\CallTranscript\Enums\CallCategory;
 use App\Modules\CallTranscript\Enums\CallStatus;
 use App\Modules\CallTranscript\Support\PhoneMasker;
+use App\Modules\Report\Models\Report;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -18,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'drive_file_id', 'file_name', 'md5_checksum', 'size_bytes', 'phone_number', 'contact_name', 'called_at',
     'observed_at', 'stable_at', 'status', 'error_message', 'audio_path', 'audio_deleted_at', 'drive_deleted_at',
     'gemini_file_name', 'duration_seconds', 'summary', 'category', 'suggested_title', 'suggested_tags', 'tags',
-    'me_speaker', 'me_confidence', 'one_sided', 'speakers_swapped', 'processed_at',
+    'me_speaker', 'me_confidence', 'one_sided', 'speakers_swapped', 'processed_at', 'report_id', 'converted_by',
 ])]
 class Call extends Model
 {
@@ -54,7 +57,21 @@ class Call extends Model
             'me_confidence' => 'float',
             'one_sided' => 'boolean',
             'speakers_swapped' => 'boolean',
+            'report_id' => 'integer',
+            'converted_by' => 'integer',
         ];
+    }
+
+    /** @return BelongsTo<Report, $this> */
+    public function report(): BelongsTo
+    {
+        return $this->belongsTo(Report::class, 'report_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function converter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'converted_by');
     }
 
     /** @return HasMany<CallSegment, $this> */

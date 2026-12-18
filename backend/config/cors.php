@@ -26,9 +26,9 @@ return [
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['Content-Type', 'Accept', 'X-Requested-With', 'X-XSRF-TOKEN'],
+    'allowed_headers' => ['Content-Type', 'Accept', 'X-Requested-With', 'X-XSRF-TOKEN', 'Range'],
 
-    'exposed_headers' => [],
+    'exposed_headers' => ['X-XSRF-TOKEN', 'Content-Disposition', 'Content-Range', 'Accept-Ranges', 'Content-Length'],
 
     'max_age' => 600,
 

@@ -10,17 +10,21 @@ import { HOME, ROLE_LABEL } from '../constants'
 const NAV = {
   // Warga mendarat di Komunitas: ringkasan laporan sendiri di atas, lalu feed laporan warga yang bisa didukung.
   user: [['/user/community', 'Komunitas', Users], ['/user/reports/create', 'Buat laporan', FilePlus], ['/user/reports', 'Laporan saya', FileText]],
-  admin: [['/admin/dashboard', 'Dashboard', LayoutDashboard], ['/admin/reports', 'Laporan masuk', Inbox], ['/admin/history', 'Riwayat keputusan', History]],
+  admin: [
+    ['/admin/dashboard', 'Dashboard', LayoutDashboard],
+    ['/admin/reports', 'Laporan masuk', Inbox],
+    ['/admin/calls', 'Hotline', PhoneCall],
+    ['/admin/calls/action-items', 'Tindak lanjut', ListChecks],
+    ['/admin/history', 'Riwayat keputusan', History],
+  ],
   government: [['/government/dashboard', 'Dashboard', LayoutDashboard], ['/government/verified-reports', 'Laporan terverifikasi', BadgeCheck], ['/government/schedules', 'Penjadwalan', CalendarClock], ['/government/audit-log', 'Audit log', ScrollText]],
 }
-// Hanya muncul untuk pemilik dashboard transkrip panggilan.
-const CALL_NAV = [['/calls', 'Transkrip panggilan', PhoneCall], ['/calls/action-items', 'Tugas panggilan', ListChecks]]
-// Tab bawah di layar mobile, dengan label pendek. Menu lain (dan menu tambahan seperti transkrip
-// panggilan) yang tidak ada di sini otomatis tampil di lembar akun yang dibuka dari avatar.
+// Tab bawah di layar mobile, dengan label pendek. Menu lain yang tidak ada di sini
+// otomatis tampil di lembar akun yang dibuka dari avatar.
 // Warga: tiga tab dengan tombol Lapor bulat di tengah (aksi utama). Akun dibuka dari avatar di header.
 const TAB = {
   user: { '/user/community': 'Komunitas', '/user/reports/create': 'Lapor', '/user/reports': 'Laporan' },
-  admin: { '/admin/dashboard': 'Dashboard', '/admin/reports': 'Masuk', '/admin/history': 'Riwayat' },
+  admin: { '/admin/dashboard': 'Dashboard', '/admin/reports': 'Masuk', '/admin/calls': 'Hotline', '/admin/history': 'Riwayat' },
   government: { '/government/dashboard': 'Dashboard', '/government/verified-reports': 'Terverifikasi', '/government/schedules': 'Jadwal' },
 }
 const initials = n => (n || '').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase()
@@ -49,13 +53,13 @@ function ThemeToggle({ theme, onToggle }) {
 const match = (list, pathname) => list.filter(([to]) => pathname === to || pathname.startsWith(to + '/')).sort((a, b) => b[0].length - a[0].length)[0]
 
 export default function Layout() {
-  const { user, callOwner, signOut } = useApp()
+  const { user, signOut } = useApp()
   const [sheet, setSheet] = useState(false)
   const [pending, setPending] = useState(0)
   const [theme, toggleTheme] = useTheme()
   const { pathname } = useLocation()
   const nav = useNavigate()
-  const items = callOwner ? [...NAV[user.role], ...CALL_NAV] : NAV[user.role]
+  const items = NAV[user.role] || []
   // Urutan tab mengikuti TAB, bukan urutan menu samping, supaya tombol Lapor warga ada di tengah.
   const tabOrder = Object.keys(TAB[user.role] || {})
   const tabs = items.filter(([to]) => TAB[user.role]?.[to]).sort((a, b) => tabOrder.indexOf(a[0]) - tabOrder.indexOf(b[0]))
@@ -76,8 +80,8 @@ export default function Layout() {
   // Breadcrumb kontekstual: halaman utama, atau "Menu induk > #id" untuk detail/edit
   const cur = items.find(([to]) => to === pathname)
   const parent = cur ? null : items.filter(([to]) => pathname.startsWith(to + '/')).sort((a, b) => b[0].length - a[0].length)[0]
-  const isCall = pathname.startsWith('/calls/')
-  const id = pathname.split('/')[isCall ? 2 : 3]
+  const isCall = pathname.startsWith('/admin/calls/') && pathname !== '/admin/calls/action-items'
+  const id = pathname.split('/')[3]
   const detail = isCall ? 'Detail panggilan' : 'Detail laporan'
   const crumb = cur ? [cur[1]] : parent ? [parent[1], pathname.endsWith('/edit') ? `Edit #${id}` : `#${id}`] : [detail]
   const title = cur ? cur[1] : pathname.endsWith('/edit') ? 'Edit laporan' : detail

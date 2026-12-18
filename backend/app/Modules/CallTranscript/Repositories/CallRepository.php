@@ -32,6 +32,7 @@ class CallRepository
         $matches = fn (Builder|HasMany $segments) => $segments->whereLike('text', '%'.$keyword.'%');
 
         return Call::query()
+            ->with(['report:id,code,title,status', 'converter:id,name'])
             ->when($keyword !== '', fn (Builder $query) => $query
                 ->whereHas('segments', $matches)
                 ->with(['segments' => fn (HasMany $segments) => $matches($segments)->limit(1)]))
@@ -55,9 +56,25 @@ class CallRepository
     /**
      * @throws ModelNotFoundException
      */
+    public function lockByIdOrFail(int $id): Call
+    {
+        return Call::query()->lockForUpdate()->findOrFail($id);
+    }
+
+    /**
+     * @throws ModelNotFoundException
+     */
     public function findWithTranscriptOrFail(int $id): Call
     {
-        return Call::query()->with(['segments', 'actionItems'])->findOrFail($id);
+        return Call::query()->with(['segments', 'actionItems', 'report:id,code,title,status', 'converter:id,name'])->findOrFail($id);
+    }
+
+    public function markConverted(Call $call, int $reportId, int $convertedBy): void
+    {
+        $call->update([
+            'report_id' => $reportId,
+            'converted_by' => $convertedBy,
+        ]);
     }
 
     /**
