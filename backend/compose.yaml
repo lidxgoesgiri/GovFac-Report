@@ -32,6 +32,12 @@ x-app: &app
     CACHE_STORE: redis
     QUEUE_CONNECTION: redis
     SESSION_DRIVER: redis
+    BROADCAST_CONNECTION: reverb
+    REVERB_HOST: reverb
+    REVERB_PORT: 8080
+    REVERB_SCHEME: http
+    REVERB_SERVER_HOST: 0.0.0.0
+    REVERB_SERVER_PORT: 8080
     # Job transkripsi panggilan memakai koneksi sendiri (lihat service calls-worker).
     CALL_QUEUE_CONNECTION: redis-calls
     GOOGLE_SERVICE_ACCOUNT_JSON: /run/secrets/google-service-account.json
@@ -64,6 +70,14 @@ services:
   scheduler:
     <<: *app
     command: php artisan schedule:work
+    restart: unless-stopped
+
+  # WebSocket server (Laravel Reverb) untuk status laporan & streaming validasi AI real-time.
+  reverb:
+    <<: *app
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    ports:
+      - "${REVERB_FORWARD_PORT:-8081}:8080"
     restart: unless-stopped
 
   nginx:
