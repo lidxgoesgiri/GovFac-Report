@@ -7,9 +7,24 @@ use App\Modules\Report\Models\ReportPhoto;
 
 class ReportRevisionRepository
 {
-    public function revise(Report $report, string $title, string $description): void
-    {
-        $report->fill(['title' => $title, 'description' => $description]);
+    public function revise(
+        Report $report,
+        string $title,
+        string $description,
+        ?float $latitude = null,
+        ?float $longitude = null,
+        ?string $location = null,
+        bool $updateLocation = false,
+    ): void {
+        $attributes = ['title' => $title, 'description' => $description];
+
+        if ($updateLocation) {
+            $attributes['latitude'] = $latitude;
+            $attributes['longitude'] = $longitude;
+            $attributes['location'] = $location;
+        }
+
+        $report->fill($attributes);
         $report->revision++;
         $report->save();
     }

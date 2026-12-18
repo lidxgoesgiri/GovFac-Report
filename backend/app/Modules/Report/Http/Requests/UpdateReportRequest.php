@@ -18,6 +18,9 @@ class UpdateReportRequest extends StoreReportRequest
         return [
             ...parent::rules(),
             'photos' => ['sometimes', 'array', 'min:1', 'max:5'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            'location' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }
 }

@@ -29,7 +29,7 @@ class UpdateReportService
     ) {}
 
     /**
-     * @param  array{title: string, description: string, photos?: array<UploadedFile>, tags: array<string>}  $data
+     * @param  array{title: string, description: string, latitude?: float|int|string|null, longitude?: float|int|string|null, location?: string|null, photos?: array<UploadedFile>, tags: array<string>}  $data
      *
      * @throws InvalidStatusTransition when the report is not `rejected`
      */
@@ -51,7 +51,24 @@ class UpdateReportService
                     );
                 }
 
-                $this->revisions->revise($locked, $data['title'], $data['description']);
+                $hasLocationUpdate = array_key_exists('latitude', $data)
+                    || array_key_exists('longitude', $data)
+                    || array_key_exists('location', $data);
+                $latitude = isset($data['latitude']) ? (float) $data['latitude'] : null;
+                $longitude = isset($data['longitude']) ? (float) $data['longitude'] : null;
+                $location = isset($data['location']) && trim((string) $data['location']) !== ''
+                    ? trim((string) $data['location'])
+                    : null;
+
+                $this->revisions->revise(
+                    $locked,
+                    $data['title'],
+                    $data['description'],
+                    $latitude,
+                    $longitude,
+                    $location,
+                    $hasLocationUpdate,
+                );
 
                 if (isset($data['photos'])) {
                     $oldPaths = $this->revisions->removePhotos($locked);

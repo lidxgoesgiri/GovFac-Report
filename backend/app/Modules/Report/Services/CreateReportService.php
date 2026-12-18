@@ -23,7 +23,7 @@ class CreateReportService
         private ReportStatusService $statuses,
     ) {}
 
-    /** @param array{title: string, description: string, photos: array<UploadedFile>, tags: array<string>} $data */
+    /** @param array{title: string, description: string, latitude?: float|int|string|null, longitude?: float|int|string|null, location?: string|null, photos: array<UploadedFile>, tags: array<string>} $data */
     public function create(User $actor, array $data): Report
     {
         $disk = config('filesystems.default');
@@ -31,7 +31,13 @@ class CreateReportService
 
         try {
             $report = DB::transaction(function () use ($actor, $data, $disk, &$paths): Report {
-                $report = $this->reports->create($actor, $data['title'], $data['description']);
+                $latitude = isset($data['latitude']) ? (float) $data['latitude'] : null;
+                $longitude = isset($data['longitude']) ? (float) $data['longitude'] : null;
+                $location = isset($data['location']) && trim((string) $data['location']) !== ''
+                    ? trim((string) $data['location'])
+                    : null;
+
+                $report = $this->reports->create($actor, $data['title'], $data['description'], $latitude, $longitude, $location);
                 $this->reports->assignCode($report, $this->codes->generate($report->id, $report->created_at));
 
                 foreach (array_values($data['photos']) as $order => $photo) {

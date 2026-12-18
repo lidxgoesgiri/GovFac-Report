@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * `status` sengaja tidak fillable: status hanya berubah lewat ReportStatusService.
  */
-#[Fillable(['code', 'reporter_id', 'title', 'description', 'criticality', 'revision'])]
+#[Fillable(['code', 'reporter_id', 'title', 'description', 'latitude', 'longitude', 'location', 'criticality', 'revision'])]
 class Report extends Model
 {
     /** @use HasFactory<ReportFactory> */
@@ -36,6 +36,8 @@ class Report extends Model
         return [
             'status' => ReportStatus::class,
             'criticality' => Criticality::class,
+            'latitude' => 'float',
+            'longitude' => 'float',
             'revision' => 'integer',
             'likes_count' => 'integer',
         ];
