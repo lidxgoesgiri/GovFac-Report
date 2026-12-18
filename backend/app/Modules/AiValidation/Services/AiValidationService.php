@@ -3,8 +3,14 @@
 namespace App\Modules\AiValidation\Services;
 
 use App\Modules\AiValidation\Contracts\AiValidationResult;
+use App\Modules\AiValidation\Contracts\AiValidationStreamProgress;
 use App\Modules\AiValidation\Contracts\AiValidator;
+use App\Modules\AiValidation\Contracts\AiVerdict;
+use App\Modules\AiValidation\Contracts\StreamingAiValidator;
+use App\Modules\AiValidation\Events\AiValidationUpdated;
+use App\Modules\AiValidation\Models\AiValidation;
 use App\Modules\AiValidation\Repositories\AiValidationRepository;
+use App\Modules\Report\Contracts\ReportContentReviser;
 use App\Modules\Report\Contracts\ReportCriticalityWriter;
 use App\Modules\Report\Contracts\ReportStatusService;
 use App\Modules\Report\Models\Report;
@@ -19,13 +25,24 @@ class AiValidationService
         private readonly AiValidationRepository $validations,
         private readonly ReportStatusService $statuses,
         private readonly ReportCriticalityWriter $criticality,
+        private readonly ReportContentReviser $reviser,
     ) {}
 
     public function validate(Report $report, int $revision): void
     {
-        if ($this->awaitsValidation($report, $revision)) {
-            $this->record($report, $revision, $this->validator->validate($report));
+        if (! $this->awaitsValidation($report, $revision)) {
+            return;
         }
+
+        $this->broadcast(AiValidationUpdated::started($report, $revision, $this->configuredModel()));
+
+        $result = $this->validator instanceof StreamingAiValidator
+            ? $this->validator->validateStreaming($report, function (AiValidationStreamProgress $progress) use ($report, $revision): void {
+                $this->broadcast(AiValidationUpdated::progress($report, $revision, $progress));
+            })
+            : $this->validator->validate($report);
+
+        $this->record($report, $revision, $result);
     }
 
     /**
@@ -45,8 +62,11 @@ class AiValidationService
 
     private function record(Report $report, int $revision, AiValidationResult $result): void
     {
+        $autoCorrected = false;
+        $correctionSummary = [];
+
         try {
-            DB::transaction(function () use ($report, $revision, $result): void {
+            $validation = DB::transaction(function () use ($report, $revision, $result, &$autoCorrected, &$correctionSummary): AiValidation {
                 $this->statuses->transition(
                     $report,
                     $result->verdict->nextStatus(),
@@ -58,10 +78,51 @@ class AiValidationService
                     $this->criticality->assign($report, $result->criticality);
                 }
 
-                $this->validations->create($report, $revision, $result);
+                if ($result->verdict !== AiVerdict::Fail && $result->correction !== null) {
+                    $autoCorrected = $this->reviser->reviseContent(
+                        $report,
+                        $result->correction->title,
+                        $result->correction->description,
+                        $result->correction->tags,
+                    );
+
+                    if ($autoCorrected) {
+                        $correctionSummary = $result->correction->summary;
+                    }
+                }
+
+                return $this->validations->create($report, $revision, $result);
             });
         } catch (InvalidStatusTransition) {
             // The reporter cancelled the report while we were validating it.
+            return;
         }
+
+        $report->loadMissing('tags');
+
+        $this->broadcast(AiValidationUpdated::completed(
+            $report,
+            $revision,
+            $result,
+            $validation->created_at,
+            $autoCorrected,
+            $correctionSummary,
+        ));
+    }
+
+    private function broadcast(AiValidationUpdated $event): void
+    {
+        // Broadcasting is best-effort so a WebSocket outage never stalls or breaks report validation.
+        rescue(fn () => event($event), report: false);
+    }
+
+    private function configuredModel(): ?string
+    {
+        return match (true) {
+            $this->validator instanceof ClaudeAiValidator => (string) config('services.anthropic.model', 'claude-haiku-5-5'),
+            $this->validator instanceof GeminiAiValidator => (string) config('services.gemini.model'),
+            $this->validator instanceof RuleBasedAiValidator => RuleBasedAiValidator::MODEL,
+            default => null,
+        };
     }
 }

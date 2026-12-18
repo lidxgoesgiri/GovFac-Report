@@ -36,6 +36,23 @@ return [
     ],
 
     /*
+    | Validasi laporan (modul AiValidation). Memakai Claude (Anthropic) sebagai
+    | provider utama bila ANTHROPIC_API_KEY diisi; tanpa key jatuh ke rule_based.
+    | Transkrip panggilan hotline (CallTranscript) tetap memakai Gemini.
+    */
+
+    'ai_validation' => [
+        'driver' => env('AI_VALIDATION_DRIVER', 'claude'),
+    ],
+
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+        'version' => env('ANTHROPIC_VERSION', '2026-10-21'),
+        'timeout' => (int) env('ANTHROPIC_TIMEOUT', 20),
+    ],
+
+    /*
     | Transkrip panggilan (modul CallTranscript). Kunci service account Google
     | dibaca dari berkas, bukan dari env, supaya private key tidak masuk log.
     */

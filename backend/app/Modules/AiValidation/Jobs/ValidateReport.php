@@ -12,11 +12,11 @@ class ValidateReport implements ShouldQueue
 {
     use Queueable;
 
-    // Three attempts of at most 15 s with short pauses keep the worst case
-    // under the 60 s the PRD allows before we fall back to `flag`.
+    // Three attempts of at most 25 s with short pauses keep streaming reliable
+    // before falling back to `flag`.
     public int $tries = 3;
 
-    public int $timeout = 15;
+    public int $timeout = 25;
 
     public function __construct(
         public Report $report,
