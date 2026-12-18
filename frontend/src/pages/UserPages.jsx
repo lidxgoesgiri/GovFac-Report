@@ -4,6 +4,7 @@ import { Camera, Check, CircleAlert, Droplets, Ellipsis, Footprints, ImageOff, L
 import { useApp } from '../context/AppContext'
 import { useAsync, Async, Button, Empty, Field, PageHeader, Pager, StageBar, StatusBadge, cx, fmtDate, stageText } from '../components/ui'
 import { createReport, getMyReports, getMyStats, getReport, suggestTags, updateMyReport } from '../services'
+import { subscribeUserReports } from '../services/realtime'
 import { CATEGORIES, CATEGORY_LABEL, EDITABLE, GROUP_INFO, GROUPS, PIPELINE, REPORT_LIMITS as LIMIT, STATUS_GROUP, countGroups } from '../constants'
 
 const BTN = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-extrabold text-white transition hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2'
@@ -87,9 +88,7 @@ function BridgeIcon({ size = 24, className }) {
 const CATEGORY_ICON = { jalan_rusak: Route, trotoar: Footprints, penerangan_jalan: Lightbulb, drainase: Droplets, jembatan: BridgeIcon, fasilitas_umum: Ellipsis }
 const STEPS = ['Foto', 'Ceritakan', 'Kirim']
 const TIPS = ['Kerusakan terlihat jelas, tidak terlalu gelap.', 'Ada patokan sekitar, misalnya papan nama atau halte.', 'Hindari memotret wajah orang atau pelat nomor kendaraan.']
-// Validator yang terpasang sekarang (RuleBasedAiValidator) hanya membaca teks, belum foto. Ubah kalimat ini
-// bila validator Gemini (SCRUM-81) sudah dipasang dan ikut memeriksa foto.
-const AFTER = ['AI memeriksa keterangan laporan dan menilai tingkat urgensinya secara otomatis.', 'Admin meninjau, lalu meneruskan laporan yang disetujui ke Pemerintah.', 'Anda mendapat notifikasi saat laporan diputuskan dan saat perbaikan dijadwalkan.']
+const AFTER = ['AI memeriksa foto dan keterangan laporan serta menilai tingkat urgensinya secara otomatis.', 'Admin meninjau, lalu meneruskan laporan yang disetujui ke Pemerintah.', 'Anda mendapat notifikasi saat laporan diputuskan dan saat perbaikan dijadwalkan.']
 const STEP_TITLE = 'text-[22px] font-extrabold tracking-tight text-ink sm:text-2xl'
 
 // URL pratinjau dibuat dan dicabut di efek yang sama. Bila dibuat di useMemo, pembersihan efek saat
@@ -290,7 +289,15 @@ export function ReportForm() {
     const er = { ...checkPhotos(), ...checkStory() }
     if (Object.keys(er).length) { setErr(er); setStep(er.photos ? 0 : 1); return }
     setBusy(true)
-    try { setRes(await (id ? updateMyReport(id, f) : createReport(f, user))) }
+    try {
+      const saved = await (id ? updateMyReport(id, f) : createReport(f, user))
+      if (saved.status === 'ai_validation') {
+        toast(id ? 'Laporan dikirim ulang. Memantau pemeriksaan AI secara langsung...' : 'Laporan terkirim! Memantau pemeriksaan AI secara langsung...')
+        nav(`/user/reports/${saved.id}`, { replace: true })
+        return
+      }
+      setRes(saved)
+    }
     catch (x) {
       // Pesan validasi backend datang per field; photos.0 dan tags.1 digabung ke field induknya,
       // lalu formulir kembali ke langkah tempat field itu berada.
@@ -383,6 +390,11 @@ export function MyReports() {
   // Backend hanya bisa menyaring satu status, sedangkan satu arti bisa berisi beberapa status. Jadi daftar
   // diambil per 50 (batas per_page) lalu disaring di sini; jumlah tiap arti diambil dari GET /me/report-stats.
   const s = useAsync(() => Promise.all([getMyStats(user), getMyReports(user, { perPage: 50, page })]), [page])
+  useEffect(() => subscribeUserReports(user?.id, {
+    onEvent: payload => {
+      if (payload?.phase === 'completed') s.reload(true)
+    },
+  }), [user?.id, s.reload])
   return (
     <>
       <PageHeader compact title="Laporan saya" sub="Pantau setiap laporan yang pernah Anda kirim." />
