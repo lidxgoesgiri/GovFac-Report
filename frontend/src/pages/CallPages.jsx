@@ -78,7 +78,7 @@ const SuggestedTags = ({ tags }) => (
   )
 )
 
-const SELECT = 'min-h-11 rounded-ctl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15'
+const SELECT = 'min-h-11 rounded-ctl border border-line bg-surface px-3 py-2 text-base font-medium text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-[13px]'
 
 // Aturan tag sesuai CreateReportFromCallRequest di backend: huruf, angka, garis bawah, atau tanda hubung.
 const cleanTag = v => v.trim().replace(/^#+/, '').replace(/\s+/g, '_').toLowerCase()
@@ -272,7 +272,7 @@ export function CallFeed() {
             onChange={e => setKeyword(e.target.value)}
             maxLength={100}
             placeholder="Cari kata di transkrip, judul, atau ringkasan..."
-            className="min-h-11 w-full rounded-ctl border border-line bg-surface py-2 pl-10 pr-3 text-[13px] text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15"
+            className="min-h-11 w-full rounded-ctl border border-line bg-surface py-2 pl-10 pr-3 text-base text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-[13px]"
           />
         </label>
         <select aria-label="Filter kategori panggilan" value={filters.category} onChange={e => apply({ category: e.target.value })} className={SELECT}>

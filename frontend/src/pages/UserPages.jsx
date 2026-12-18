@@ -419,7 +419,7 @@ export function MyReports() {
             </section>
             <div className="relative">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari judul atau kode laporan" aria-label="Cari judul atau kode laporan" className="min-h-12 w-full rounded-full border border-line bg-surface py-2.5 pl-11 pr-4 text-[15px] text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15" />
+              <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari judul atau kode laporan" aria-label="Cari judul atau kode laporan" className="min-h-12 w-full rounded-full border border-line bg-surface py-2.5 pl-11 pr-4 text-base text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-[15px]" />
             </div>
             <div role="group" aria-label="Saring menurut arti status" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
               {filters.map(([k, label, n]) => (
