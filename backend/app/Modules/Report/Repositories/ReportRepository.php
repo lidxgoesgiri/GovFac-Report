@@ -24,6 +24,13 @@ class ReportRepository
         $report->save();
     }
 
+    public function updateContent(Report $report, string $title, string $description): void
+    {
+        $report->title = $title;
+        $report->description = $description;
+        $report->save();
+    }
+
     /** @param array{path: string, mime: string, size: int} $photo */
     public function addPhoto(Report $report, array $photo, int $sortOrder): ReportPhoto
     {
