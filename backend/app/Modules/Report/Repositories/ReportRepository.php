@@ -9,9 +9,23 @@ use App\Modules\Shared\Enums\ReportStatus;
 
 class ReportRepository
 {
-    public function create(User $actor, string $title, string $description): Report
-    {
-        $report = new Report(['reporter_id' => $actor->id, 'title' => $title, 'description' => $description, 'revision' => 1]);
+    public function create(
+        User $actor,
+        string $title,
+        string $description,
+        ?float $latitude = null,
+        ?float $longitude = null,
+        ?string $location = null,
+    ): Report {
+        $report = new Report([
+            'reporter_id' => $actor->id,
+            'title' => $title,
+            'description' => $description,
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'location' => $location,
+            'revision' => 1,
+        ]);
         $report->status = ReportStatus::AiValidation;
         $report->save();
 

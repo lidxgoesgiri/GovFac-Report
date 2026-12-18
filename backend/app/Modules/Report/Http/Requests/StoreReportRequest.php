@@ -26,6 +26,9 @@ class StoreReportRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:100'],
             'description' => ['required', 'string', 'max:2000'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'location' => ['nullable', 'string', 'max:255'],
             'photos' => ['required', 'array', 'min:1', 'max:5'],
             'photos.*' => ['required', 'image', 'mimes:jpeg,png', 'max:5120'],
             'tags' => ['required', 'array', 'min:1', 'max:5'],
@@ -40,6 +43,11 @@ class StoreReportRequest extends FormRequest
                 fn ($tag) => is_string($tag) ? mb_strtolower(ltrim($tag, '#')) : $tag,
                 $this->input('tags'),
             )]);
+        }
+
+        if (is_string($this->input('location'))) {
+            $trimmed = trim($this->input('location'));
+            $this->merge(['location' => $trimmed === '' ? null : $trimmed]);
         }
     }
 }

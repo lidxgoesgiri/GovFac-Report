@@ -38,6 +38,9 @@ class DownloadReportPdfTest extends TestCase
             'code' => 'GFR-2026-000123',
             'title' => 'Lampu jalan mati di Jl. Darmo',
             'description' => 'Tiga lampu mati sejak dua minggu.',
+            'latitude' => -7.257472,
+            'longitude' => 112.752088,
+            'location' => 'Jl. Raya Darmo, Surabaya',
             'criticality' => Criticality::High,
             'revision' => 2,
         ]);
@@ -87,6 +90,8 @@ class DownloadReportPdfTest extends TestCase
             'Diteruskan',
             'Tinggi',
             'Budi Santoso',
+            'Jl. Raya Darmo, Surabaya',
+            '-7.257472, 112.752088',
             '#penerangan',
             'Admin Kota',
             '[Bukti kurang jelas]',

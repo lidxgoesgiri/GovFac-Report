@@ -173,8 +173,30 @@ class UpdateReportTest extends TestCase
                 'title' => str_repeat('a', 101),
                 'tags' => [],
                 'photos' => [],
+                'latitude' => -7.257472,
             ]))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['title', 'tags', 'photos']);
+            ->assertJsonValidationErrors(['title', 'tags', 'photos', 'longitude']);
+    }
+
+    public function test_owner_can_update_report_location_coordinates_and_address(): void
+    {
+        $report = $this->report();
+
+        $this->actingAs($this->owner, 'api')
+            ->putJson("/api/v1/reports/{$report->id}", $this->payload([
+                'latitude' => -7.289166,
+                'longitude' => 112.734398,
+                'location' => 'Taman Bungkul, Jl. Raya Darmo, Surabaya',
+            ]))
+            ->assertOk()
+            ->assertJsonPath('data.latitude', -7.289166)
+            ->assertJsonPath('data.longitude', 112.734398)
+            ->assertJsonPath('data.location', 'Taman Bungkul, Jl. Raya Darmo, Surabaya');
+
+        $report->refresh();
+        $this->assertSame(-7.289166, $report->latitude);
+        $this->assertSame(112.734398, $report->longitude);
+        $this->assertSame('Taman Bungkul, Jl. Raya Darmo, Surabaya', $report->location);
     }
 }

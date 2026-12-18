@@ -16,7 +16,7 @@ const users = [
   { id: 3, name: 'Dinas PU', email: 'gov@demo.com', password: 'password123', role: 'government' },
 ]
 const seed = (id, title, tag, location, status, userId, author, likes, x = {}) => ({
-  id, code: `GFR-DEMO-${String(id).padStart(4, '0')}`, title, tags: [tag], location, status, userId, author, likes, likesCount: likes.length,
+  id, code: `GFR-DEMO-${String(id).padStart(4, '0')}`, title, tags: [tag], location, latitude: x.latitude ?? -7.257472, longitude: x.longitude ?? 112.752088, status, userId, author, likes, likesCount: likes.length,
   description: `${title}. Kondisi sudah mengganggu pengguna jalan dan perlu segera ditangani oleh instansi terkait.`,
   criticality: null, photos: [], date: today(-id), schedule: null, signature: null, history: [h(status, 'Data contoh (dummy).')], ...x,
 })
@@ -110,7 +110,7 @@ export const createReport = (d, user) => {
   const id = reports.length + 1
   const r = {
     id, code: `GFR-DEMO-${String(id).padStart(4, '0')}`, title: d.title.trim(), description: d.description.trim(), tags: d.tags, photos: toPhotos(d.photos),
-    location: null, criticality, userId: user.id, author: user.name, date: now(), likes: [], likesCount: 0, schedule: null, signature: null, history: [h(status, note)], status,
+    latitude: d.latitude ?? null, longitude: d.longitude ?? null, location: d.location?.trim() || null, criticality, userId: user.id, author: user.name, date: now(), likes: [], likesCount: 0, schedule: null, signature: null, history: [h(status, note)], status,
   }
   reports.push(r)
   return wait(r, 1200)
@@ -122,6 +122,7 @@ export const updateMyReport = (id, d) => {
   if (r.status !== 'rejected') return fail(`Laporan berstatus ${r.status} tidak bisa diedit.`, 409)
   const { status, criticality, note } = aiResult(d)
   Object.assign(r, { title: d.title.trim(), description: d.description.trim(), tags: d.tags, status, criticality })
+  if (d.latitude != null && d.longitude != null) Object.assign(r, { latitude: d.latitude, longitude: d.longitude, location: d.location?.trim() || null })
   if (d.photos.length) r.photos = toPhotos(d.photos)
   r.history.push(h(status, `Laporan diedit. ${note}`))
   return wait(r, 1200)

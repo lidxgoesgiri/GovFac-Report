@@ -59,6 +59,9 @@ class ValidateReportTest extends TestCase
             ->post('/api/v1/reports', [
                 'title' => 'Lampu jalan mati',
                 'description' => 'Tiga lampu di depan taman mati sejak dua minggu.',
+                'latitude' => -7.257472,
+                'longitude' => 112.752088,
+                'location' => 'Jl. Taman Bungkul, Surabaya',
                 'photos' => [$photo],
                 'tags' => ['penerangan'],
             ], ['Accept' => 'application/json'])
