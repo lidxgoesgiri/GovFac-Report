@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, CalendarCheck, ChevronLeft, ChevronRight, ImageOff, MapPin, PencilLine, ScanSearch, Search, SlidersHorizontal, ThumbsUp, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAsync, Async, Card, Empty, PageHeader, Pager, StageBar, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime, stageText } from '../components/ui'
+import { LocationPreviewMap } from '../components/LocationMap'
 import { getFeed, getMyReports, getMyStats, getReport, setLike, suggestTags } from '../services'
 import { ScheduleChanges } from './ReportDetail'
 import { CATEGORIES, CATEGORY_LABEL, CRITICALITY_LABEL, CRITICALITY_STYLE, FEED_STATUSES, GROUP_INFO, PIPELINE, STATUS_LABEL, STEP_NEXT, countGroups } from '../constants'
@@ -400,6 +401,11 @@ export function CommunityPost() {
                 <div className="border-t border-line p-4"><SupportBar report={r} mine={mine} state={st} busy={support.busy[r.id]} onToggle={() => support.toggle(r)} /></div>
               </div>
             </article>
+            {r.latitude != null && r.longitude != null && (
+              <Card title="Lokasi kejadian">
+                <LocationPreviewMap latitude={r.latitude} longitude={r.longitude} location={r.location} height="h-52" />
+              </Card>
+            )}
             <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
             <Card title="Tahap penanganan" className="lg:self-start">
               {PIPELINE.includes(r.status) ? <StatusPipeline report={r} /> : <p className="text-sm text-muted">Laporan berstatus {STATUS_LABEL[r.status] || r.status} dan tidak melanjutkan alur penanganan.</p>}

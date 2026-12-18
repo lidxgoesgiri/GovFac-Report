@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, FileDown, Pencil, Send, XCircle, BadgeCheck, ImageOff, MapPin, CalendarDays, User, ShieldCheck, AlertTriangle, Sparkles, Loader2, CheckCircle2, Radio } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAsync, Async, Button, Card, Field, Modal, SignaturePad, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime } from '../components/ui'
+import { LocationPreviewMap } from '../components/LocationMap'
 import { approveReport, cancelMyReport, downloadReportPdf, forwardReport, getReport, govApprove, rejectReport } from '../services'
 import { subscribeReportAi } from '../services/realtime'
 import { CANCELLABLE, CRITICALITY_LABEL, EDITABLE, PIPELINE, REASON_LABEL, STATUS_LABEL } from '../constants'
@@ -431,6 +432,11 @@ export default function ReportDetail() {
                   <p className="whitespace-pre-line text-sm leading-relaxed text-muted">{r.description}</p>
                   {r.tags.length > 0 && <ul className="mt-4 flex flex-wrap gap-2" aria-label="Tag">{r.tags.map(t => <li key={t} className="rounded-full bg-subtle px-3 py-1 text-[13px] font-medium text-ink">#{t}</li>)}</ul>}
                 </Card>
+                {r.latitude != null && r.longitude != null && (
+                  <Card title="Lokasi kejadian">
+                    <LocationPreviewMap latitude={r.latitude} longitude={r.longitude} location={r.location} height="h-52" />
+                  </Card>
+                )}
                 {showLiveAi && <AiLivePanel report={r} stream={aiStream} wsState={wsState} canEdit={canEdit} />}
                 {!wide && actions}
                 {r.schedule && <Card title="Jadwal perbaikan"><p className="text-sm font-semibold text-brand">{fmtDate(r.schedule.date)}{r.schedule.endDate && ` s.d. ${fmtDate(r.schedule.endDate)}`}</p>{r.schedule.executor && <p className="mt-1 text-sm text-ink">Pelaksana: {r.schedule.executor}</p>}{r.schedule.note && <p className="mt-1 text-sm text-muted">{r.schedule.note}</p>}<ScheduleChanges changes={r.schedule.changes} /></Card>}

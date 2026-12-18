@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Camera, Check, CircleAlert, Droplets, Ellipsis, Footprints, ImageOff, Lightbulb, Plus, Route, Search, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAsync, Async, Button, Empty, Field, PageHeader, Pager, StageBar, StatusBadge, cx, fmtDate, stageText } from '../components/ui'
+import { LocationPicker, LocationPreviewMap, fmtCoords } from '../components/LocationMap'
 import { createReport, getMyReports, getMyStats, getReport, suggestTags, updateMyReport } from '../services'
 import { subscribeUserReports } from '../services/realtime'
 import { CATEGORIES, CATEGORY_LABEL, EDITABLE, GROUP_INFO, GROUPS, PIPELINE, REPORT_LIMITS as LIMIT, STATUS_GROUP, countGroups } from '../constants'
@@ -86,7 +87,7 @@ function BridgeIcon({ size = 24, className }) {
   return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true"><path d="M2 17h20M4 17v-5M20 17v-5M2 12c4 0 6-4 10-4s6 4 10 4M8 17v-6.5M12 17V8M16 17v-6.5" /></svg>
 }
 const CATEGORY_ICON = { jalan_rusak: Route, trotoar: Footprints, penerangan_jalan: Lightbulb, drainase: Droplets, jembatan: BridgeIcon, fasilitas_umum: Ellipsis }
-const STEPS = ['Foto', 'Ceritakan', 'Kirim']
+const STEPS = ['Foto', 'Lokasi', 'Ceritakan', 'Kirim']
 const TIPS = ['Kerusakan terlihat jelas, tidak terlalu gelap.', 'Ada patokan sekitar, misalnya papan nama atau halte.', 'Hindari memotret wajah orang atau pelat nomor kendaraan.']
 const AFTER = ['AI memeriksa foto dan keterangan laporan serta menilai tingkat urgensinya secara otomatis.', 'Admin meninjau, lalu meneruskan laporan yang disetujui ke Pemerintah.', 'Anda mendapat notifikasi saat laporan diputuskan dan saat perbaikan dijadwalkan.']
 const STEP_TITLE = 'text-[22px] font-extrabold tracking-tight text-ink sm:text-2xl'
@@ -155,6 +156,34 @@ function PhotoStep({ value, onChange, error, editing }) {
   )
 }
 
+function LocationStep({ f, setF, err, clear, editing }) {
+  const update = patch => {
+    clear('latitude')
+    clear('longitude')
+    clear('location')
+    setF(p => ({ ...p, ...patch }))
+  }
+  return (
+    <section aria-labelledby="step-location" className="space-y-4">
+      <div>
+        <h2 id="step-location" className={STEP_TITLE}>Di mana lokasinya?</h2>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
+          {editing
+            ? 'Tandai atau geser pin di peta bila lokasi perlu diperbarui.'
+            : 'Tandai titik persis kerusakan di peta agar petugas mudah menemukannya.'}
+        </p>
+      </div>
+      <LocationPicker
+        latitude={f.latitude}
+        longitude={f.longitude}
+        location={f.location}
+        onChange={update}
+        error={err.latitude || err.longitude || err.location}
+      />
+    </section>
+  )
+}
+
 function StoryStep({ f, setF, err, clear }) {
   const picked = f.tags.filter(t => CATEGORY_LABEL[t])
   const extra = f.tags.filter(t => !CATEGORY_LABEL[t])
@@ -208,9 +237,22 @@ function ReviewStep({ f, existing, onEdit }) {
         {cover && <img src={cover} alt="Foto utama laporan" className="aspect-[16/9] w-full object-cover" />}
         <dl className="divide-y divide-line">
           <ReviewRow label="Foto" onEdit={() => onEdit(0)}>{f.photos.length ? `${f.photos.length} foto baru` : 'Memakai foto lama'}</ReviewRow>
-          <ReviewRow label="Judul" onEdit={() => onEdit(1)}>{f.title}</ReviewRow>
-          <ReviewRow label="Jenis kerusakan" onEdit={() => onEdit(1)}>{f.tags.map(t => CATEGORY_LABEL[t] || `#${t}`).join(', ')}</ReviewRow>
-          <ReviewRow label="Keterangan" onEdit={() => onEdit(1)}><span className="whitespace-pre-line">{f.description}</span></ReviewRow>
+          <ReviewRow label="Lokasi" onEdit={() => onEdit(1)}>
+            {f.latitude != null && f.longitude != null ? (
+              <div className="space-y-2">
+                <div>
+                  {f.location && <p className="font-medium text-ink">{f.location}</p>}
+                  <p className="font-mono text-xs text-muted">{fmtCoords(f.latitude, f.longitude)}</p>
+                </div>
+                <LocationPreviewMap latitude={f.latitude} longitude={f.longitude} height="h-36" compact />
+              </div>
+            ) : (
+              <span className="text-muted">Belum ditandai di peta</span>
+            )}
+          </ReviewRow>
+          <ReviewRow label="Judul" onEdit={() => onEdit(2)}>{f.title}</ReviewRow>
+          <ReviewRow label="Jenis kerusakan" onEdit={() => onEdit(2)}>{f.tags.map(t => CATEGORY_LABEL[t] || `#${t}`).join(', ')}</ReviewRow>
+          <ReviewRow label="Keterangan" onEdit={() => onEdit(2)}><span className="whitespace-pre-line">{f.description}</span></ReviewRow>
         </dl>
       </div>
       <div className="rounded-card bg-surface p-4 shadow-card sm:p-5">
@@ -255,7 +297,7 @@ export function ReportForm() {
   const { id } = useParams()
   const { user, toast } = useApp()
   const nav = useNavigate()
-  const [f, setF] = useState({ title: '', description: '', tags: [], photos: [] })
+  const [f, setF] = useState({ title: '', description: '', latitude: null, longitude: null, location: '', tags: [], photos: [] })
   const [err, setErr] = useState({})
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -264,7 +306,7 @@ export function ReportForm() {
 
   useEffect(() => {
     const d = load.data
-    if (d) setF({ title: d.title, description: d.description, tags: d.tags, photos: [] })
+    if (d) setF({ title: d.title, description: d.description, latitude: d.latitude ?? null, longitude: d.longitude ?? null, location: d.location || '', tags: d.tags, photos: [] })
   }, [load.data])
 
   if (id && !load.data) return <Async state={load}>{() => null}</Async>
@@ -272,6 +314,7 @@ export function ReportForm() {
   if (res) return <SubmitDone res={res} edited={!!id} />
 
   const checkPhotos = () => (!id && !f.photos.length ? { photos: 'Lampirkan minimal 1 foto bukti.' } : {})
+  const checkLocation = () => (!id && (f.latitude == null || f.longitude == null) ? { latitude: 'Tandai titik lokasi kerusakan di peta terlebih dahulu.' } : {})
   const checkStory = () => {
     const er = {}
     if (f.title.trim().length < 5) er.title = 'Judul minimal 5 karakter.'
@@ -279,15 +322,16 @@ export function ReportForm() {
     if (!f.tags.length) er.tags = 'Pilih minimal 1 jenis kerusakan.'
     return er
   }
+  const errorStep = fields => (fields.photos ? 0 : (fields.latitude || fields.longitude || fields.location) ? 1 : 2)
   const go = to => { setErr({}); setStep(to); window.scrollTo(0, 0) }
   const next = () => {
-    const er = step === 0 ? checkPhotos() : checkStory()
+    const er = step === 0 ? checkPhotos() : step === 1 ? checkLocation() : checkStory()
     setErr(er)
     if (!Object.keys(er).length) go(step + 1)
   }
   const submit = async () => {
-    const er = { ...checkPhotos(), ...checkStory() }
-    if (Object.keys(er).length) { setErr(er); setStep(er.photos ? 0 : 1); return }
+    const er = { ...checkPhotos(), ...checkLocation(), ...checkStory() }
+    if (Object.keys(er).length) { setErr(er); setStep(errorStep(er)); return }
     setBusy(true)
     try {
       const saved = await (id ? updateMyReport(id, f) : createReport(f, user))
@@ -303,7 +347,7 @@ export function ReportForm() {
       // lalu formulir kembali ke langkah tempat field itu berada.
       const fields = {}
       Object.entries(x.fields || {}).forEach(([k, v]) => { fields[k.split('.')[0]] ??= v })
-      if (Object.keys(fields).length) { setErr(fields); setStep(fields.photos ? 0 : 1) }
+      if (Object.keys(fields).length) { setErr(fields); setStep(errorStep(fields)) }
       toast(x.message, 'error')
     } finally { setBusy(false) }
   }
@@ -313,26 +357,27 @@ export function ReportForm() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader compact title={id ? 'Perbaiki laporan' : 'Buat laporan'} sub={id ? 'Perbaiki sesuai catatan, lalu kirim ulang untuk diperiksa kembali.' : 'Tiga langkah singkat. Laporan diperiksa AI dulu sebelum ditinjau Admin.'} />
+      <PageHeader compact title={id ? 'Perbaiki laporan' : 'Buat laporan'} sub={id ? 'Perbaiki sesuai catatan, lalu kirim ulang untuk diperiksa kembali.' : 'Empat langkah singkat. Laporan diperiksa AI dulu sebelum ditinjau Admin.'} />
       {note && <p className="mb-5 rounded-card bg-danger-50 p-4 text-sm leading-relaxed text-on-danger-50"><b>Catatan penolakan:</b> {note}</p>}
-      <ol aria-label="Langkah" className="mb-6 grid grid-cols-3 gap-2">{STEPS.map((label, i) => (
+      <ol aria-label="Langkah" className="mb-6 grid grid-cols-4 gap-2">{STEPS.map((label, i) => (
         <li key={label}>
           <button type="button" disabled={i >= step} onClick={() => go(i)} aria-current={i === step ? 'step' : undefined} className="block w-full text-left disabled:cursor-default">
             <span className={cx('block h-1.5 rounded-full transition', i <= step ? 'bg-brand' : 'bg-line')} />
-            <span className={cx('mt-2 block text-[13px] font-bold', i <= step ? 'text-ink' : 'text-muted')}>{i + 1}. {label}</span>
+            <span className={cx('mt-2 block truncate text-[13px] font-bold', i <= step ? 'text-ink' : 'text-muted')}>{i + 1}. {label}</span>
           </button>
         </li>
       ))}</ol>
-      <form onSubmit={e => { e.preventDefault(); if (step < 2) next(); else submit() }} noValidate className="space-y-6">
+      <form onSubmit={e => { e.preventDefault(); if (step < 3) next(); else submit() }} noValidate className="space-y-6">
         {step === 0 && <PhotoStep value={f.photos} onChange={photos => { clear('photos'); setF(p => ({ ...p, photos })) }} error={err.photos} editing={!!id} />}
-        {step === 1 && <StoryStep f={f} setF={setF} err={err} clear={clear} />}
-        {step === 2 && <ReviewStep f={f} existing={load.data} onEdit={go} />}
+        {step === 1 && <LocationStep f={f} setF={setF} err={err} clear={clear} editing={!!id} />}
+        {step === 2 && <StoryStep f={f} setF={setF} err={err} clear={clear} />}
+        {step === 3 && <ReviewStep f={f} existing={load.data} onEdit={go} />}
         {/* Di HP dan tablet tombol langkah menempel di atas navigasi bawah supaya selalu terjangkau. */}
         <div className="sticky bottom-24 z-10 -mx-4 flex gap-3 bg-canvas/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
           {step === 0
             ? <Button type="button" variant="outline" onClick={() => nav(-1)}>Batal</Button>
             : <Button type="button" variant="outline" onClick={() => go(step - 1)}>Kembali</Button>}
-          <Button type="submit" loading={busy} className="flex-1 sm:ml-auto sm:min-w-44 sm:flex-none">{step < 2 ? 'Lanjut' : busy ? 'Mengirim laporan' : id ? 'Kirim ulang laporan' : 'Kirim laporan'}</Button>
+          <Button type="submit" loading={busy} className="flex-1 sm:ml-auto sm:min-w-44 sm:flex-none">{step < 3 ? 'Lanjut' : busy ? 'Mengirim laporan' : id ? 'Kirim ulang laporan' : 'Kirim laporan'}</Button>
         </div>
       </form>
     </div>
