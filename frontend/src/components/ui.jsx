@@ -32,7 +32,7 @@ export function Button({ variant = 'primary', loading, className, children, ...p
 }
 
 export function Field({ label, error, hint, required, icon: Icon, right, as: T = 'input', className, ...p }) {
-  return <label className="block text-[13px]"><span className="mb-1.5 block font-semibold text-ink">{label}{required && <span className="ml-0.5 text-rose-600" aria-hidden="true">*</span>}</span><div className="relative">{Icon && <Icon size={16} className={cx('pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2', error ? 'text-danger' : 'text-muted')} />}<T {...p} aria-invalid={!!error} className={cx('min-h-11 w-full rounded-ctl border bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm', Icon && 'pl-10', right && 'pr-11', error ? 'border-danger' : 'border-line', className)} />{right && <span className="absolute right-1.5 top-1/2 -translate-y-1/2">{right}</span>}</div>{error ? <span className="mt-1.5 block text-xs font-medium text-danger">{error}</span> : hint && <span className="mt-1.5 block text-xs text-muted">{hint}</span>}</label>
+  return <label className="block text-[13px]"><span className="mb-1.5 block font-semibold text-ink">{label}{required && <span className="ml-0.5 text-rose-600" aria-hidden="true">*</span>}</span><div className="relative">{Icon && <Icon size={16} className={cx('pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2', error ? 'text-danger' : 'text-muted')} />}<T {...p} aria-invalid={!!error} className={cx('min-h-11 w-full rounded-ctl border bg-surface px-3.5 py-2.5 text-base text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-sm', Icon && 'pl-10', right && 'pr-11', error ? 'border-danger' : 'border-line', className)} />{right && <span className="absolute right-1.5 top-1/2 -translate-y-1/2">{right}</span>}</div>{error ? <span className="mt-1.5 block text-xs font-medium text-danger">{error}</span> : hint && <span className="mt-1.5 block text-xs text-muted">{hint}</span>}</label>
 }
 export function Modal({ open, title, onClose, children }) {
   useEffect(() => {
@@ -86,7 +86,7 @@ export function Async({ state, children }) {
   return children(state.data)
 }
 
-const CTL = 'min-h-11 w-full rounded-ctl border border-line bg-surface text-[15px] text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm'
+const CTL = 'min-h-11 w-full rounded-ctl border border-line bg-surface text-base text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-sm'
 export function Filters({ q, setQ, status, setStatus, statuses, placeholder = 'Cari judul laporan...', children }) {
   return <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:gap-2.5"><div className="relative flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} aria-label={placeholder} className={cx(CTL, 'py-2.5 pl-10 pr-3')}/></div>{setStatus && <select value={status} onChange={e => setStatus(e.target.value)} aria-label="Saring menurut status" className={cx(CTL, 'px-3 py-2.5 font-medium sm:w-56')}><option value="">Semua status</option>{(statuses || Object.keys(STATUS_LABEL)).map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select>}{children}</div>
 }
