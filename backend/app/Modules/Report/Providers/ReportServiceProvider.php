@@ -3,6 +3,7 @@
 namespace App\Modules\Report\Providers;
 
 use App\Modules\Report\Contracts\GovernmentReports;
+use App\Modules\Report\Contracts\ReportContentReviser;
 use App\Modules\Report\Contracts\ReportCreator;
 use App\Modules\Report\Contracts\ReportCriticalityWriter;
 use App\Modules\Report\Contracts\ReportFeed;
@@ -16,6 +17,7 @@ use App\Modules\Report\Models\Report;
 use App\Modules\Report\Policies\ReportPolicy;
 use App\Modules\Report\Repositories\TagRepository;
 use App\Modules\Report\Services\EloquentGovernmentReports;
+use App\Modules\Report\Services\EloquentReportContentReviser;
 use App\Modules\Report\Services\EloquentReportCreator;
 use App\Modules\Report\Services\EloquentReportCriticalityWriter;
 use App\Modules\Report\Services\EloquentReportFeed;
@@ -36,6 +38,7 @@ class ReportServiceProvider extends ModuleServiceProvider
      */
     protected array $contracts = [
         ReportCreator::class => EloquentReportCreator::class,
+        ReportContentReviser::class => EloquentReportContentReviser::class,
         ReportStatusService::class => EloquentReportStatusService::class,
         ReportStatistics::class => EloquentReportStatistics::class,
         ReportCriticalityWriter::class => EloquentReportCriticalityWriter::class,

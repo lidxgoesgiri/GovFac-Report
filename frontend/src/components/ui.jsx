@@ -10,14 +10,15 @@ export function useAsync(fn, deps = []) {
   // Hanya jawaban dari permintaan terakhir yang dipakai; jawaban lama yang datang terlambat
   // (misalnya setelah filter diganti) diabaikan agar tidak menimpa data yang lebih baru.
   const seq = useRef(0)
-  const run = useCallback(() => {
+  const run = useCallback((silent = false) => {
     const id = ++seq.current
-    set(p => ({ ...p, loading: true, error: null }))
+    if (!silent) set(p => ({ ...p, loading: true, error: null }))
     fn().then(data => { if (id === seq.current) set({ loading: false, data, error: null }) })
-      .catch(e => { if (id === seq.current) set({ loading: false, data: null, error: e.message }) })
+      .catch(e => { if (id === seq.current) set(p => (silent ? p : { loading: false, data: null, error: e.message })) })
   }, deps)
-  useEffect(() => { run() }, [run])
-  return { ...s, reload: run }
+  useEffect(() => { run(false) }, [run])
+  const mutate = useCallback(updater => set(p => ({ ...p, data: typeof updater === 'function' ? updater(p.data) : updater })), [])
+  return { ...s, reload: run, mutate }
 }
 
 export function Button({ variant = 'primary', loading, className, children, ...p }) {

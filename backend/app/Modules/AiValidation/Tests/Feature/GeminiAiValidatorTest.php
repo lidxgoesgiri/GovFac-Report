@@ -31,6 +31,7 @@ class GeminiAiValidatorTest extends TestCase
         parent::setUp();
 
         config([
+            'services.ai_validation.driver' => 'gemini',
             'services.gemini.key' => 'test-key',
             'services.gemini.model' => 'gemini-2.5-flash',
             'filesystems.default' => 'public',

@@ -2,6 +2,7 @@
 // Tiap fungsi mengembalikan bentuk data yang sama dengan versi mock di ./mock.js,
 // sehingga halaman tidak perlu tahu sumber datanya.
 import { clearXsrfToken, http } from './http'
+import { disconnectRealtime } from './realtime'
 
 // ---------- Adapter: bentuk respons backend -> bentuk yang dipakai halaman ----------
 const toHistory = h => ({ status: h.to_status, from: h.from_status, note: h.note, reason: h.reason_category, actor: h.actor?.name ?? null, at: h.created_at })
@@ -50,7 +51,7 @@ export const register = async d => {
   await http.post('/auth/register', { name: d.name, email: d.email, password: d.password, password_confirmation: d.confirm })
   return login(d.email, d.password)
 }
-export const logout = () => http.post('/auth/logout').finally(() => { clearXsrfToken() }).then(() => null)
+export const logout = () => http.post('/auth/logout').finally(() => { clearXsrfToken(); disconnectRealtime() }).then(() => null)
 export const forgotPassword = email => http.post('/auth/forgot-password', { email }).then(r => r.data)
 export const resetPassword = d => http.post('/auth/reset-password', { token: d.token, email: d.email, password: d.password, password_confirmation: d.confirm }).then(r => r.data)
 

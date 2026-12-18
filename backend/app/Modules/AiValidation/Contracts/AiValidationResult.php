@@ -17,6 +17,7 @@ final readonly class AiValidationResult
         public ?float $score = null,
         public ?string $model = null,
         public ?ReasonCategory $reasonCategory = null,
+        public ?AiContentCorrection $correction = null,
     ) {}
 
     public static function unavailable(): self
