@@ -1,0 +1,12 @@
+{$API_DOMAIN::80} {
+	encode zstd gzip
+
+	@reverb path /app/* /apps/*
+	handle @reverb {
+		reverse_proxy reverb:8080
+	}
+
+	handle {
+		reverse_proxy nginx:80
+	}
+}
