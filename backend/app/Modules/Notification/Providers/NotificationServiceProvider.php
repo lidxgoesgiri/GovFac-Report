@@ -3,6 +3,8 @@
 namespace App\Modules\Notification\Providers;
 
 use App\Modules\Auth\Events\UserLoggedIn;
+use App\Modules\CallTranscript\Events\CallProcessed;
+use App\Modules\Notification\Listeners\NotifyAdminsOfProcessedCall;
 use App\Modules\Notification\Listeners\NotifyAdminsOfReportAwaitingReview;
 use App\Modules\Notification\Listeners\NotifyGovernmentOfForwardedReport;
 use App\Modules\Notification\Listeners\NotifyReporterOfDecision;
@@ -30,5 +32,6 @@ class NotificationServiceProvider extends ModuleServiceProvider
         Event::listen(ReportStatusChanged::class, NotifyAdminsOfReportAwaitingReview::class);
         Event::listen(ReportStatusChanged::class, NotifyGovernmentOfForwardedReport::class);
         Event::listen(ReportStatusChanged::class, NotifyReporterOfSchedule::class);
+        Event::listen(CallProcessed::class, NotifyAdminsOfProcessedCall::class);
     }
 }

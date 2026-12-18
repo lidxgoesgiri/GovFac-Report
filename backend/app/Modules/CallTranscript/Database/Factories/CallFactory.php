@@ -2,6 +2,7 @@
 
 namespace App\Modules\CallTranscript\Database\Factories;
 
+use App\Modules\CallTranscript\Enums\CallCategory;
 use App\Modules\CallTranscript\Enums\CallStatus;
 use App\Modules\CallTranscript\Models\Call;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -19,7 +20,7 @@ class CallFactory extends Factory
     public function definition(): array
     {
         $calledAt = fake()->dateTimeBetween('-3 days');
-        $number = '+62812'.fake()->numerify('#######');
+        $number = '+62812'.fake()->numerify('########');
 
         return [
             'drive_file_id' => fake()->unique()->regexify('[A-Za-z0-9_-]{28}'),
@@ -36,10 +37,11 @@ class CallFactory extends Factory
     {
         return $this->state(fn (): array => [
             'status' => CallStatus::Done,
-            'summary' => fake()->sentence(12),
-            'tags' => ['pekerjaan'],
-            'me_speaker' => 'A',
-            'me_confidence' => 0.8,
+            'suggested_title' => 'Laporan jalan berlubang di depan pasar',
+            'summary' => "- Penelepon melaporkan jalan berlubang cukup dalam.\n- Petugas mencatat lokasi untuk tindak lanjut.",
+            'category' => CallCategory::FacilityReport,
+            'suggested_tags' => ['jalan-rusak'],
+            'me_confidence' => 0.85,
             'duration_seconds' => 95,
             'processed_at' => now(),
         ]);

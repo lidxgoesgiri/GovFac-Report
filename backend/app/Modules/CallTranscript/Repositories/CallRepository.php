@@ -2,6 +2,7 @@
 
 namespace App\Modules\CallTranscript\Repositories;
 
+use App\Modules\CallTranscript\Enums\CallCategory;
 use App\Modules\CallTranscript\Enums\CallStatus;
 use App\Modules\CallTranscript\Models\Call;
 use App\Modules\CallTranscript\Services\Gemini\Transcript;
@@ -21,15 +22,21 @@ class CallRepository
      *
      * @return LengthAwarePaginator<int, Call>
      */
-    public function paginate(string $keyword, ?string $tag, ?CallStatus $status, int $perPage): LengthAwarePaginator
-    {
+    public function paginate(
+        string $keyword,
+        ?CallCategory $category,
+        ?string $tag,
+        ?CallStatus $status,
+        int $perPage,
+    ): LengthAwarePaginator {
         $matches = fn (Builder|HasMany $segments) => $segments->whereLike('text', '%'.$keyword.'%');
 
         return Call::query()
             ->when($keyword !== '', fn (Builder $query) => $query
                 ->whereHas('segments', $matches)
                 ->with(['segments' => fn (HasMany $segments) => $matches($segments)->limit(1)]))
-            ->when($tag !== null, fn (Builder $query) => $query->whereJsonContains('tags', $tag))
+            ->when($category !== null, fn (Builder $query) => $query->where('category', $category))
+            ->when($tag !== null, fn (Builder $query) => $query->whereJsonContains('suggested_tags', $tag))
             ->when($status !== null, fn (Builder $query) => $query->where('status', $status))
             ->orderByDesc(DB::raw('coalesce(called_at, created_at)'))
             ->orderByDesc('id')
@@ -140,10 +147,11 @@ class CallRepository
 
             $call->update([
                 'status' => CallStatus::Done,
+                'suggested_title' => $transcript->suggestedTitle,
                 'summary' => $transcript->summary,
-                'tags' => $transcript->tags,
-                'me_speaker' => $transcript->meSpeaker,
-                'me_confidence' => $transcript->meConfidence,
+                'category' => $transcript->category,
+                'suggested_tags' => $transcript->suggestedTags,
+                'me_confidence' => $transcript->speakerConfidence,
                 'one_sided' => $transcript->oneSided,
                 'duration_seconds' => $transcript->durationSeconds(),
                 'processed_at' => now(),

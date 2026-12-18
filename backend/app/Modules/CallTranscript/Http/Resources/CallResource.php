@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A call with its summary, action items and transcript. Each segment says whether the owner
- * ("Saya") spoke it, so the frontend can draw chat bubbles on the right side.
+ * A hotline call with its suggested title, bulleted summary, category, tags, action items and transcript.
+ * Each segment carries its resolved speaker label ('petugas' or 'penelepon').
  *
  * @mixin Call
  */
@@ -21,20 +21,19 @@ class CallResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $owner = $this->ownerSpeaker();
-
         return [
-            ...self::basics($this->resource),
+            ...self::basics($this->resource, maskPhone: false),
+            'masked_phone_number' => $this->maskedPhoneNumber(),
             'summary' => $this->summary,
             'error' => $this->error_message,
             'one_sided' => $this->one_sided,
-            'me_confidence' => $this->me_confidence,
+            'speaker_confidence' => $this->me_confidence,
             'speakers_swapped' => $this->speakers_swapped,
             'audio_available' => $this->audio_path !== null && $this->audio_deleted_at === null,
             'audio_deleted' => $this->audio_deleted_at !== null,
             'segments' => $this->whenLoaded('segments', fn () => $this->segments->map(fn (CallSegment $segment): array => [
                 'id' => $segment->id,
-                'mine' => $segment->speaker === $owner,
+                'speaker' => $this->resolvedSpeaker($segment->speaker),
                 'start_ms' => $segment->start_ms,
                 'end_ms' => $segment->end_ms,
                 'text' => $segment->text,
@@ -48,20 +47,32 @@ class CallResource extends JsonResource
     }
 
     /**
-     * Fields shared by the feed and the detail.
+     * Fields shared by the list and the detail.
      *
-     * @return array{id: int, label: string, phone_number: string|null, called_at: string|null, duration_seconds: int|null, status: string, tags: list<string>}
+     * @return array{
+     *     id: int,
+     *     label: string,
+     *     suggested_title: string|null,
+     *     phone_number: string|null,
+     *     called_at: string|null,
+     *     duration_seconds: int|null,
+     *     status: string,
+     *     category: string|null,
+     *     suggested_tags: list<string>
+     * }
      */
-    public static function basics(Call $call): array
+    public static function basics(Call $call, bool $maskPhone = true): array
     {
         return [
             'id' => $call->id,
-            'label' => $call->label(),
-            'phone_number' => $call->phone_number,
+            'label' => $maskPhone ? $call->maskedLabel() : $call->label(),
+            'suggested_title' => $call->suggested_title,
+            'phone_number' => $maskPhone ? $call->maskedPhoneNumber() : $call->phone_number,
             'called_at' => ($call->called_at ?? $call->created_at)?->toIso8601String(),
             'duration_seconds' => $call->duration_seconds,
             'status' => $call->status->value,
-            'tags' => $call->tags ?? [],
+            'category' => $call->category?->value,
+            'suggested_tags' => $call->suggested_tags ?? [],
         ];
     }
 }
