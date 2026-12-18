@@ -154,6 +154,9 @@ class EndToEndWorkflowTest extends TestCase
             [
                 'title' => 'Jembatan ambruk di Jalan Merdeka',
                 'description' => 'Bahaya besar, bagian tepi jembatan ambruk sepanjang lima meter dan mengancam pengendara.',
+                'latitude' => -7.257472,
+                'longitude' => 112.752088,
+                'location' => 'Jalan Merdeka, Surabaya',
                 'tags' => ['#JembatanRusak', 'infrastruktur'],
             ],
             [
@@ -332,6 +335,9 @@ class EndToEndWorkflowTest extends TestCase
             [
                 'title' => 'Lampu mati',
                 'description' => 'Lampu rusak.',
+                'latitude' => -7.265412,
+                'longitude' => 112.742511,
+                'location' => 'Jalan Sudirman, Surabaya',
                 'tags' => ['penerangan'],
             ],
             [
@@ -409,6 +415,9 @@ class EndToEndWorkflowTest extends TestCase
             [
                 'title' => 'Trotoar berlubang di depan pasar',
                 'description' => 'Trotoar sepanjang sepuluh meter berlubang dan membahayakan pejalan kaki.',
+                'latitude' => -7.245891,
+                'longitude' => 112.737822,
+                'location' => 'Depan Pasar Turi, Surabaya',
                 'tags' => ['trotoar'],
             ],
             [
@@ -461,6 +470,9 @@ class EndToEndWorkflowTest extends TestCase
             [
                 'title' => 'Drainase tersumbat di Jalan Melati',
                 'description' => 'Saluran air tersumbat sampah dan menyebabkan banjir saat hujan deras.',
+                'latitude' => -7.275619,
+                'longitude' => 112.741928,
+                'location' => 'Jalan Melati, Surabaya',
                 'tags' => ['drainase'],
             ],
             [
@@ -499,6 +511,9 @@ class EndToEndWorkflowTest extends TestCase
             [
                 'title' => 'Laporan privat ditolak AI',
                 'description' => 'Terlalu singkat.',
+                'latitude' => -7.281945,
+                'longitude' => 112.795321,
+                'location' => 'Jalan Mulyorejo, Surabaya',
                 'tags' => ['uji'],
             ],
             [
