@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * Drive, Gemini and Telegram are always faked: no call transcript test may reach a real service.
+ * Drive and Gemini are always faked: no call transcript test may reach a real service.
  */
 abstract class CallTranscriptTestCase extends TestCase
 {
@@ -19,13 +19,12 @@ abstract class CallTranscriptTestCase extends TestCase
         Http::preventStrayRequests();
     }
 
-    protected function signInAsOwner(): User
+    protected function signInAsAdmin(): User
     {
-        $owner = User::factory()->create();
-        config(['calls.owner_user_id' => $owner->id]);
-        $this->actingAs($owner, 'api');
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin, 'api');
 
-        return $owner;
+        return $admin;
     }
 
     protected function fakeServiceAccountToken(): void

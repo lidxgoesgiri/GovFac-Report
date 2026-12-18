@@ -40,10 +40,10 @@ class EraseCallTest extends CallTranscriptTestCase
 
     public function test_permanent_delete_removes_drive_gemini_local_audio_and_rows(): void
     {
-        $this->signInAsOwner();
+        $this->signInAsAdmin();
         $call = $this->callWithAudio(['gemini_file_name' => 'files/abc']);
 
-        $this->deleteJson("/api/v1/calls/{$call->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/admin/calls/{$call->id}")->assertNoContent();
 
         $this->assertModelMissing($call);
         $this->assertDatabaseCount('call_segments', 0);
@@ -55,11 +55,11 @@ class EraseCallTest extends CallTranscriptTestCase
 
     public function test_nothing_is_deleted_when_drive_refuses(): void
     {
-        $this->signInAsOwner();
+        $this->signInAsAdmin();
         $this->driveDeleteStatus = 403;
         $call = $this->callWithAudio();
 
-        $this->deleteJson("/api/v1/calls/{$call->id}")
+        $this->deleteJson("/api/v1/admin/calls/{$call->id}")
             ->assertConflict()
             ->assertJsonPath('code', 'drive_delete_refused');
 
@@ -69,38 +69,39 @@ class EraseCallTest extends CallTranscriptTestCase
 
     public function test_a_file_already_gone_from_drive_does_not_block_the_delete(): void
     {
-        $this->signInAsOwner();
+        $this->signInAsAdmin();
         $this->driveDeleteStatus = 404;
         $call = $this->callWithAudio();
 
-        $this->deleteJson("/api/v1/calls/{$call->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/admin/calls/{$call->id}")->assertNoContent();
 
         $this->assertModelMissing($call);
     }
 
     public function test_a_gemini_error_does_not_block_a_permanent_delete_or_the_retention(): void
     {
-        $this->signInAsOwner();
+        $this->signInAsAdmin();
+        config(['calls.audio_retention_days' => 90, 'calls.transcript_retention_days' => 120]);
         $this->geminiDeleteStatus = 403;
         $deleted = $this->callWithAudio(['gemini_file_name' => 'files/abc'], 'calls/1.m4a');
-        $weekOld = $this->callWithAudio(['called_at' => now()->subDays(8), 'gemini_file_name' => 'files/def'], 'calls/2.m4a');
+        $expiredAudio = $this->callWithAudio(['called_at' => now()->subDays(91), 'gemini_file_name' => 'files/def'], 'calls/2.m4a');
 
-        $this->deleteJson("/api/v1/calls/{$deleted->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/admin/calls/{$deleted->id}")->assertNoContent();
         app(CallEraser::class)->purgeExpired();
 
         $this->assertModelMissing($deleted);
         Storage::disk('local')->assertMissing('calls/1.m4a');
-        $this->assertNotNull($weekOld->refresh()->audio_deleted_at);
+        $this->assertNotNull($expiredAudio->refresh()->audio_deleted_at);
         Storage::disk('local')->assertMissing('calls/2.m4a');
         Http::assertSent(fn (Request $r) => $r->method() === 'DELETE' && str_ends_with($r->url(), '/v1beta/files/def'));
     }
 
     public function test_a_call_being_processed_cannot_be_deleted(): void
     {
-        $this->signInAsOwner();
+        $this->signInAsAdmin();
         $call = $this->callWithAudio(['status' => CallStatus::Processing]);
 
-        $this->deleteJson("/api/v1/calls/{$call->id}")
+        $this->deleteJson("/api/v1/admin/calls/{$call->id}")
             ->assertConflict()
             ->assertJsonPath('current_status', 'processing');
 
@@ -108,25 +109,30 @@ class EraseCallTest extends CallTranscriptTestCase
         Http::assertNothingSent();
     }
 
+    public function test_default_audio_retention_is_90_days(): void
+    {
+        $this->assertSame(90, config('calls.audio_retention_days'));
+    }
+
     public function test_retention_counts_from_the_call_time_and_deletes_old_audio_then_whole_calls(): void
     {
-        config(['calls.audio_retention_days' => 7, 'calls.transcript_retention_days' => 90]);
+        config(['calls.audio_retention_days' => 90, 'calls.transcript_retention_days' => 120]);
         // Rows created just now: only the call time from the file name makes the first three old.
-        $recent = $this->callWithAudio(['called_at' => now()->subDays(6)], 'calls/1.m4a');
-        $weekOld = $this->callWithAudio(['called_at' => now()->subDays(8)], 'calls/2.m4a');
-        $expired = $this->callWithAudio(['called_at' => now()->subDays(91)], 'calls/3.m4a');
-        $undated = $this->callWithAudio(['called_at' => null, 'created_at' => now()->subDays(8)], 'calls/4.m4a');
+        $recent = $this->callWithAudio(['called_at' => now()->subDays(89)], 'calls/1.m4a');
+        $oldAudio = $this->callWithAudio(['called_at' => now()->subDays(91)], 'calls/2.m4a');
+        $expired = $this->callWithAudio(['called_at' => now()->subDays(121)], 'calls/3.m4a');
+        $undated = $this->callWithAudio(['called_at' => null, 'created_at' => now()->subDays(91)], 'calls/4.m4a');
 
         app(CallEraser::class)->purgeExpired();
 
         $this->assertNull($recent->refresh()->audio_deleted_at);
         Storage::disk('local')->assertExists('calls/1.m4a');
 
-        $weekOld->refresh();
-        $this->assertNotNull($weekOld->audio_deleted_at);
-        $this->assertNotNull($weekOld->drive_deleted_at);
-        $this->assertNull($weekOld->audio_path);
-        $this->assertNotNull($weekOld->summary, 'the transcript outlives the audio');
+        $oldAudio->refresh();
+        $this->assertNotNull($oldAudio->audio_deleted_at);
+        $this->assertNotNull($oldAudio->drive_deleted_at);
+        $this->assertNull($oldAudio->audio_path);
+        $this->assertNotNull($oldAudio->summary, 'the transcript outlives the audio');
         Storage::disk('local')->assertMissing('calls/2.m4a');
 
         $this->assertModelMissing($expired);
@@ -138,8 +144,9 @@ class EraseCallTest extends CallTranscriptTestCase
 
     public function test_retention_still_clears_local_audio_when_drive_refuses_and_retries_drive_later(): void
     {
+        config(['calls.audio_retention_days' => 90, 'calls.transcript_retention_days' => 120]);
         $this->driveDeleteStatus = 403;
-        $call = $this->callWithAudio(['called_at' => now()->subDays(8)]);
+        $call = $this->callWithAudio(['called_at' => now()->subDays(91)]);
 
         app(CallEraser::class)->purgeExpired();
 
@@ -166,7 +173,7 @@ class EraseCallTest extends CallTranscriptTestCase
         Storage::disk('local')->put($path, 'AUDIO');
 
         $call = Call::factory()->done()->create(['audio_path' => $path, ...$attributes]);
-        $call->segments()->create(['position' => 0, 'speaker' => 'A', 'start_ms' => 0, 'end_ms' => 1000, 'text' => 'Halo']);
+        $call->segments()->create(['position' => 0, 'speaker' => 'petugas', 'start_ms' => 0, 'end_ms' => 1000, 'text' => 'Halo']);
         $call->actionItems()->create(['position' => 0, 'description' => 'Telepon balik']);
 
         return $call;

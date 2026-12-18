@@ -4,6 +4,8 @@ namespace App\Modules\Notification\Services;
 
 use App\Modules\Auth\Contracts\UserDirectory;
 use App\Modules\Auth\Events\UserLoggedIn;
+use App\Modules\CallTranscript\Events\CallProcessed;
+use App\Modules\Notification\Notifications\HotlineCallProcessed;
 use App\Modules\Notification\Notifications\LoginDetected;
 use App\Modules\Notification\Notifications\ReportAwaitingReview;
 use App\Modules\Notification\Notifications\ReportDecided;
@@ -80,6 +82,21 @@ class NotificationService
             reportCode: $report->code,
             reportTitle: $report->title,
             revision: $report->revision,
+        ));
+    }
+
+    /**
+     * Every admin gets a database notification once a hotline call finishes transcription.
+     */
+    public function notifyAdminsOfProcessedCall(CallProcessed $event): void
+    {
+        $call = $event->call;
+
+        Notification::send($this->users->withRole(UserRole::Admin), new HotlineCallProcessed(
+            callId: $call->getKey(),
+            suggestedTitle: $call->suggested_title,
+            category: $call->category?->value,
+            maskedPhoneNumber: $call->maskedPhoneNumber(),
         ));
     }
 

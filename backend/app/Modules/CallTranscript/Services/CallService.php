@@ -2,6 +2,7 @@
 
 namespace App\Modules\CallTranscript\Services;
 
+use App\Modules\CallTranscript\Enums\CallCategory;
 use App\Modules\CallTranscript\Enums\CallStatus;
 use App\Modules\CallTranscript\Exceptions\AudioExpired;
 use App\Modules\CallTranscript\Exceptions\CallStateConflict;
@@ -30,9 +31,9 @@ class CallService
     /**
      * @return LengthAwarePaginator<int, Call>
      */
-    public function list(string $keyword, ?string $tag, ?CallStatus $status, int $perPage): LengthAwarePaginator
+    public function list(string $keyword, ?CallCategory $category, ?string $tag, ?CallStatus $status, int $perPage): LengthAwarePaginator
     {
-        return $this->calls->paginate($keyword, $tag, $status, $perPage);
+        return $this->calls->paginate($keyword, $category, $tag, $status, $perPage);
     }
 
     /**

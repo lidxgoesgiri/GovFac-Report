@@ -8,8 +8,8 @@ use App\Modules\Shared\Providers\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 
 /**
- * Personal call transcript dashboard (Sprint 6): recordings from a Drive folder are transcribed by
- * Gemini and shown only to the account whose id is OWNER_USER_ID.
+ * Admin hotline call transcript module: recordings from a Drive folder are transcribed by
+ * Gemini and made available exclusively to admin users.
  */
 class CallTranscriptServiceProvider extends ModuleServiceProvider
 {

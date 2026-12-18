@@ -16,17 +16,23 @@ class CallController extends Controller
     public function __construct(private readonly CallService $calls) {}
 
     /**
-     * GET /api/v1/calls
+     * GET /api/v1/admin/calls
      */
     public function index(CallListRequest $request): AnonymousResourceCollection
     {
         return CallListItemResource::collection(
-            $this->calls->list($request->keyword(), $request->tag(), $request->status(), $request->perPage()),
+            $this->calls->list(
+                $request->keyword(),
+                $request->category(),
+                $request->tag(),
+                $request->status(),
+                $request->perPage(),
+            ),
         );
     }
 
     /**
-     * GET /api/v1/calls/{id}
+     * GET /api/v1/admin/calls/{id}
      */
     public function show(int $id): CallResource
     {
@@ -34,7 +40,7 @@ class CallController extends Controller
     }
 
     /**
-     * GET /api/v1/calls/{id}/audio
+     * GET /api/v1/admin/calls/{id}/audio
      *
      * Streams the local copy with range requests so the player can seek. No public Drive link is
      * ever created.
@@ -50,7 +56,7 @@ class CallController extends Controller
     }
 
     /**
-     * POST /api/v1/calls/{id}/retry
+     * POST /api/v1/admin/calls/{id}/retry
      */
     public function retry(int $id): CallResource
     {
@@ -58,7 +64,7 @@ class CallController extends Controller
     }
 
     /**
-     * PATCH /api/v1/calls/{id}/speakers
+     * PATCH /api/v1/admin/calls/{id}/speakers
      */
     public function swapSpeakers(int $id): CallResource
     {
@@ -66,7 +72,7 @@ class CallController extends Controller
     }
 
     /**
-     * DELETE /api/v1/calls/{id}
+     * DELETE /api/v1/admin/calls/{id}
      */
     public function destroy(int $id): Response
     {

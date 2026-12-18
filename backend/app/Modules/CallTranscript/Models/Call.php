@@ -3,25 +3,31 @@
 namespace App\Modules\CallTranscript\Models;
 
 use App\Modules\CallTranscript\Database\Factories\CallFactory;
+use App\Modules\CallTranscript\Enums\CallCategory;
 use App\Modules\CallTranscript\Enums\CallStatus;
+use App\Modules\CallTranscript\Support\PhoneMasker;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One phone recording found in the owner's Drive inbox, and what Gemini made of it.
+ * One hotline phone recording found in the Drive inbox, and what Gemini made of it.
  */
 #[Fillable([
     'drive_file_id', 'file_name', 'md5_checksum', 'size_bytes', 'phone_number', 'contact_name', 'called_at',
     'observed_at', 'stable_at', 'status', 'error_message', 'audio_path', 'audio_deleted_at', 'drive_deleted_at',
-    'gemini_file_name', 'duration_seconds', 'summary', 'tags', 'me_speaker', 'me_confidence', 'one_sided',
-    'speakers_swapped', 'processed_at',
+    'gemini_file_name', 'duration_seconds', 'summary', 'category', 'suggested_title', 'suggested_tags', 'tags',
+    'me_speaker', 'me_confidence', 'one_sided', 'speakers_swapped', 'processed_at',
 ])]
 class Call extends Model
 {
     /** @use HasFactory<CallFactory> */
     use HasFactory;
+
+    public const SPEAKER_STAFF = 'petugas';
+
+    public const SPEAKER_CALLER = 'penelepon';
 
     protected $attributes = [
         'status' => 'pending',
@@ -34,6 +40,7 @@ class Call extends Model
     {
         return [
             'status' => CallStatus::class,
+            'category' => CallCategory::class,
             'size_bytes' => 'integer',
             'called_at' => 'datetime',
             'observed_at' => 'datetime',
@@ -42,6 +49,7 @@ class Call extends Model
             'drive_deleted_at' => 'datetime',
             'processed_at' => 'datetime',
             'duration_seconds' => 'integer',
+            'suggested_tags' => 'array',
             'tags' => 'array',
             'me_confidence' => 'float',
             'one_sided' => 'boolean',
@@ -62,25 +70,43 @@ class Call extends Model
     }
 
     /**
-     * The speaker (A or B) shown as "Saya": Gemini's guess, flipped when the owner swapped the labels.
+     * Resolves a stored segment speaker into 'petugas' or 'penelepon', taking speakers_swapped into account.
+     * Supports both hotline labels ('petugas'/'penelepon') and legacy labels ('A'/'B').
      */
-    public function ownerSpeaker(): string
+    public function resolvedSpeaker(string $speaker): string
     {
-        $guess = $this->me_speaker ?? 'A';
+        $isStaff = match ($speaker) {
+            self::SPEAKER_STAFF => true,
+            self::SPEAKER_CALLER => false,
+            default => $speaker === ($this->me_speaker ?? 'A'),
+        };
 
-        if (! $this->speakers_swapped) {
-            return $guess;
+        if ($this->speakers_swapped) {
+            $isStaff = ! $isStaff;
         }
 
-        return $guess === 'A' ? 'B' : 'A';
+        return $isStaff ? self::SPEAKER_STAFF : self::SPEAKER_CALLER;
+    }
+
+    public function maskedPhoneNumber(): ?string
+    {
+        return PhoneMasker::mask($this->phone_number);
     }
 
     /**
-     * Contact name, else phone number, else the file name.
+     * Suggested title, else contact name, else raw phone number, else file name.
      */
     public function label(): string
     {
-        return $this->contact_name ?? $this->phone_number ?? $this->file_name;
+        return $this->suggested_title ?? $this->contact_name ?? $this->phone_number ?? $this->file_name;
+    }
+
+    /**
+     * Label safe for list views without exposing the raw caller phone number.
+     */
+    public function maskedLabel(): string
+    {
+        return $this->suggested_title ?? $this->contact_name ?? $this->maskedPhoneNumber() ?? $this->file_name;
     }
 
     protected static function newFactory(): CallFactory

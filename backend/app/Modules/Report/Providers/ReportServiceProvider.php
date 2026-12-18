@@ -10,8 +10,10 @@ use App\Modules\Report\Contracts\ReportPdfRenderer;
 use App\Modules\Report\Contracts\ReportReview;
 use App\Modules\Report\Contracts\ReportStatistics;
 use App\Modules\Report\Contracts\ReportStatusService;
+use App\Modules\Report\Contracts\TagCatalog;
 use App\Modules\Report\Models\Report;
 use App\Modules\Report\Policies\ReportPolicy;
+use App\Modules\Report\Repositories\TagRepository;
 use App\Modules\Report\Services\EloquentGovernmentReports;
 use App\Modules\Report\Services\EloquentReportCriticalityWriter;
 use App\Modules\Report\Services\EloquentReportFeed;
@@ -39,6 +41,7 @@ class ReportServiceProvider extends ModuleServiceProvider
         ReportReview::class => EloquentReportReview::class,
         GovernmentReports::class => EloquentGovernmentReports::class,
         ReportPdfRenderer::class => ReportPdfService::class,
+        TagCatalog::class => TagRepository::class,
     ];
 
     public function boot(): void

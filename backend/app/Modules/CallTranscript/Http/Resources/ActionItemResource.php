@@ -23,7 +23,7 @@ class ActionItemResource extends JsonResource
             'done_at' => $this->done_at,
             'call' => $this->whenLoaded('call', fn (): array => [
                 'id' => $this->call->id,
-                'label' => $this->call->label(),
+                'label' => $this->call->maskedLabel(),
                 'called_at' => ($this->call->called_at ?? $this->call->created_at)?->toIso8601String(),
             ]),
         ];

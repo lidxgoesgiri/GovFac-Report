@@ -3,17 +3,19 @@
 namespace App\Modules\CallTranscript\Services;
 
 use App\Modules\CallTranscript\Enums\CallStatus;
+use App\Modules\CallTranscript\Events\CallProcessed;
 use App\Modules\CallTranscript\Models\Call;
 use App\Modules\CallTranscript\Repositories\CallRepository;
 use App\Modules\CallTranscript\Services\Gemini\GeminiTranscriber;
 use App\Modules\CallTranscript\Services\Google\Drive;
 use App\Modules\CallTranscript\Support\AudioFormat;
+use App\Modules\Report\Contracts\TagCatalog;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Downloads one recording, has Gemini transcribe it and stores the result.
+ * Downloads one recording, has Gemini transcribe it, stores the result, and notifies admins.
  */
 class CallProcessor
 {
@@ -21,7 +23,7 @@ class CallProcessor
         private readonly CallRepository $calls,
         private readonly Drive $drive,
         private readonly GeminiTranscriber $gemini,
-        private readonly TelegramNotifier $telegram,
+        private readonly TagCatalog $tags,
     ) {}
 
     /**
@@ -50,7 +52,8 @@ class CallProcessor
         $uploaded = $this->gemini->upload(Storage::disk('local')->path($audioPath), $mimeType, $call->file_name);
         $call->update(['gemini_file_name' => $uploaded['name']]);
 
-        $this->calls->storeTranscript($call, $this->gemini->transcribe($uploaded['uri'], $mimeType));
+        $transcript = $this->gemini->transcribe($uploaded['uri'], $mimeType, $this->tags->allNames());
+        $this->calls->storeTranscript($call, $transcript);
 
         // The transcript is stored, so Gemini no longer needs the audio. If this fails the name stays
         // recorded and the retention job or a permanent delete removes the file later.
@@ -59,7 +62,7 @@ class CallProcessor
             $call->update(['gemini_file_name' => null]);
         });
 
-        $this->telegram->callReady($call);
+        CallProcessed::dispatch($call->refresh());
     }
 
     public function markFailed(int $callId, ?string $reason): void

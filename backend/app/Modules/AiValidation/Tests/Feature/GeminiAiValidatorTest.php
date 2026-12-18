@@ -180,4 +180,31 @@ class GeminiAiValidatorTest extends TestCase
         $this->assertSame(['Foto tidak menunjukkan fasilitas umum.'], $validation->reasons);
         $this->assertSame('gemini-2.5-flash', $validation->model);
     }
+
+    public function test_instruction_directs_ai_generated_or_manipulated_photos_to_flag_for_admin_review(): void
+    {
+        $this->fakeAnswer([
+            'verdict' => 'flag',
+            'score' => 0.76,
+            'criticality' => 'medium',
+            'reasons' => ['Foto terindikasi buatan AI: tekstur aspal tidak wajar dan bayangan tiang tidak konsisten.'],
+        ]);
+        $report = $this->report();
+
+        ReportSubmitted::dispatch($report);
+
+        $this->assertSame(ReportStatus::AdminReview, $report->fresh()->status);
+
+        $validation = AiValidation::query()->sole();
+        $this->assertSame(AiVerdict::Flag, $validation->verdict);
+        $this->assertSame(['Foto terindikasi buatan AI: tekstur aspal tidak wajar dan bayangan tiang tidak konsisten.'], $validation->reasons);
+
+        Http::assertSent(function (Request $request): bool {
+            $instruction = (string) data_get($request->data(), 'systemInstruction.parts.0.text');
+
+            return str_contains($instruction, 'buatan AI')
+                && str_contains($instruction, 'editan/manipulasi')
+                && str_contains($instruction, 'Jangan langsung "fail"');
+        });
+    }
 }
