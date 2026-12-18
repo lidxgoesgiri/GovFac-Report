@@ -58,7 +58,11 @@ class CallResource extends JsonResource
      *     duration_seconds: int|null,
      *     status: string,
      *     category: string|null,
-     *     suggested_tags: list<string>
+     *     suggested_tags: list<string>,
+     *     report_id: int|null,
+     *     converted_by: int|null,
+     *     report: array{id: int, code: string|null, title: string, status: string}|null,
+     *     converter: array{id: int, name: string}|null
      * }
      */
     public static function basics(Call $call, bool $maskPhone = true): array
@@ -73,6 +77,18 @@ class CallResource extends JsonResource
             'status' => $call->status->value,
             'category' => $call->category?->value,
             'suggested_tags' => $call->suggested_tags ?? [],
+            'report_id' => $call->report_id,
+            'converted_by' => $call->converted_by,
+            'report' => $call->relationLoaded('report') && $call->report !== null ? [
+                'id' => $call->report->id,
+                'code' => $call->report->code,
+                'title' => $call->report->title,
+                'status' => $call->report->status->value,
+            ] : null,
+            'converter' => $call->relationLoaded('converter') && $call->converter !== null ? [
+                'id' => $call->converter->id,
+                'name' => $call->converter->name,
+            ] : null,
         ];
     }
 }

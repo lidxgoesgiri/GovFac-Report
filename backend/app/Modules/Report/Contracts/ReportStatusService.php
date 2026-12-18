@@ -20,9 +20,17 @@ use App\Modules\Shared\Exceptions\InvalidStatusTransition;
 interface ReportStatusService
 {
     /**
-     * Catat riwayat awal laporan baru (null -> ai_validation).
+     * Catat riwayat awal laporan baru (default: null -> ai_validation).
+     *
+     * Bila `$initialStatus` berbeda dari status awal model, status laporan
+     * disetel melalui pintu ini agar tidak ada penulisan langsung ke `reports.status`.
      */
-    public function initialize(Report $report, ?User $actor = null): void;
+    public function initialize(
+        Report $report,
+        ?User $actor = null,
+        ReportStatus $initialStatus = ReportStatus::AiValidation,
+        ?string $note = null,
+    ): void;
 
     /**
      * Pindahkan status dan tulis satu baris riwayat dalam satu transaksi.

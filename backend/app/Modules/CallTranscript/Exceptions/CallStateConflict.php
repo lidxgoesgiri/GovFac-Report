@@ -13,8 +13,11 @@ use RuntimeException;
  */
 class CallStateConflict extends RuntimeException implements ShouldntReport
 {
-    public function __construct(public readonly CallStatus $current, string $message)
-    {
+    public function __construct(
+        public readonly CallStatus $current,
+        string $message,
+        public readonly string $errorCode = 'invalid_call_status',
+    ) {
         parent::__construct($message);
     }
 
@@ -22,7 +25,7 @@ class CallStateConflict extends RuntimeException implements ShouldntReport
     {
         return response()->json([
             'message' => $this->getMessage(),
-            'code' => 'invalid_call_status',
+            'code' => $this->errorCode,
             'current_status' => $this->current->value,
         ], 409);
     }

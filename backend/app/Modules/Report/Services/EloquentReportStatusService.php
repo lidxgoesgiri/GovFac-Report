@@ -20,14 +20,44 @@ class EloquentReportStatusService implements ReportStatusService
         private readonly ReportStatusHistoryRepository $histories,
     ) {}
 
-    public function initialize(Report $report, ?User $actor = null): void
-    {
-        $this->histories->append(
-            report: $report,
-            from: null,
-            to: ReportStatus::AiValidation,
-            actorId: $actor?->getKey(),
-        );
+    public function initialize(
+        Report $report,
+        ?User $actor = null,
+        ReportStatus $initialStatus = ReportStatus::AiValidation,
+        ?string $note = null,
+    ): void {
+        $updated = DB::transaction(function () use ($report, $actor, $initialStatus, $note): Report {
+            if ($report->status !== $initialStatus) {
+                $locked = $this->reports->lockById($report->getKey());
+                $locked->status = $initialStatus;
+                $locked->save();
+                $report = $locked;
+            }
+
+            $this->histories->append(
+                report: $report,
+                from: null,
+                to: $initialStatus,
+                actorId: $actor?->getKey(),
+                note: $note,
+            );
+
+            return $report;
+        });
+
+        if ($updated->status !== $report->status) {
+            $report->setRawAttributes($updated->getAttributes(), true);
+        }
+
+        if ($initialStatus !== ReportStatus::AiValidation) {
+            DB::afterCommit(fn () => ReportStatusChanged::dispatch(
+                $updated,
+                null,
+                $initialStatus,
+                $actor,
+                $note,
+            ));
+        }
     }
 
     public function transition(

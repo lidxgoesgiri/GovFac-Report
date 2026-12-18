@@ -4,16 +4,23 @@ namespace App\Modules\CallTranscript\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\CallTranscript\Http\Requests\CallListRequest;
+use App\Modules\CallTranscript\Http\Requests\CreateReportFromCallRequest;
 use App\Modules\CallTranscript\Http\Resources\CallListItemResource;
 use App\Modules\CallTranscript\Http\Resources\CallResource;
+use App\Modules\CallTranscript\Http\Resources\ConvertedReportResource;
 use App\Modules\CallTranscript\Services\CallService;
+use App\Modules\CallTranscript\Services\ConvertCallToReportService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class CallController extends Controller
 {
-    public function __construct(private readonly CallService $calls) {}
+    public function __construct(
+        private readonly CallService $calls,
+        private readonly ConvertCallToReportService $converter,
+    ) {}
 
     /**
      * GET /api/v1/admin/calls
@@ -69,6 +76,18 @@ class CallController extends Controller
     public function swapSpeakers(int $id): CallResource
     {
         return new CallResource($this->calls->swapSpeakers($id));
+    }
+
+    /**
+     * POST /api/v1/admin/calls/{id}/report
+     */
+    public function createReport(int $id, CreateReportFromCallRequest $request): JsonResponse
+    {
+        $result = $this->converter->convert($id, $request->user(), $request->validated());
+
+        return (new ConvertedReportResource($result['report'], $result['call']))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**
