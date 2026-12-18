@@ -530,7 +530,7 @@ export function CallDetail() {
 
             <Card title="Rekaman audio">
               {call.audioAvailable
-                ? <audio ref={player} src={callAudioUrl(call.id)} controls preload="metadata" className="w-full" />
+                ? <audio ref={player} src={callAudioUrl(call.id)} controls preload="metadata" crossOrigin="use-credentials" className="w-full" />
                 : <p className="text-sm text-muted">{call.audioDeleted ? 'Audio sudah dihapus sesuai masa simpan retensi.' : 'Audio belum tersedia.'}</p>}
             </Card>
 

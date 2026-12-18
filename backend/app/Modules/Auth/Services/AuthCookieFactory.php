@@ -48,16 +48,31 @@ class AuthCookieFactory
 
     private function cookie(string $name, string $value, int $minutes, bool $httpOnly): Cookie
     {
+        $sameSite = strtolower((string) config('session.same_site', 'lax'));
+        if (! in_array($sameSite, ['lax', 'strict', 'none'], true)) {
+            $sameSite = 'lax';
+        }
+
+        $configuredSecure = config('session.secure');
+        $secure = $configuredSecure !== null
+            ? (bool) $configuredSecure
+            : ! app()->environment('local', 'testing');
+
+        // Browser menolak cookie SameSite=None bila atribut Secure tidak aktif.
+        if ($sameSite === 'none') {
+            $secure = true;
+        }
+
         return cookie(
             name: $name,
             value: $value,
             minutes: $minutes,
             path: '/',
             domain: config('session.domain'),
-            secure: ! app()->environment('local', 'testing'),
+            secure: $secure,
             httpOnly: $httpOnly,
             raw: false,
-            sameSite: 'lax',
-        );
+            sameSite: $sameSite,
+        )->withPartitioned((bool) config('session.partitioned', false));
     }
 }

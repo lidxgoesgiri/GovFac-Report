@@ -1,7 +1,7 @@
 // Implementasi API asli untuk endpoint yang sudah ada di backend (Sprint 1: PBI-1, 2, 3, 5, 7).
 // Tiap fungsi mengembalikan bentuk data yang sama dengan versi mock di ./mock.js,
 // sehingga halaman tidak perlu tahu sumber datanya.
-import { http } from './http'
+import { clearXsrfToken, http } from './http'
 
 // ---------- Adapter: bentuk respons backend -> bentuk yang dipakai halaman ----------
 const toHistory = h => ({ status: h.to_status, from: h.from_status, note: h.note, reason: h.reason_category, actor: h.actor?.name ?? null, at: h.created_at })
@@ -30,10 +30,18 @@ const toAi = a => (a ? { verdict: a.verdict, score: a.score, criticality: a.crit
 const toMeta = m => ({ page: m.current_page, lastPage: m.last_page, total: m.total, perPage: m.per_page })
 
 // ---------- AUTH (PBI-1, PBI-2) ----------
-// Cookie XSRF-TOKEN dipasang bersama cookie sesi dan bisa dibaca JavaScript. Bila tidak ada,
-// pengunjung pasti belum login, jadi tidak perlu bertanya ke server (menghemat /auth/me dan /auth/refresh).
+// Pada same-origin, cookie XSRF-TOKEN bisa dibaca via document.cookie untuk menghemat panggilan
+// /auth/me saat pengunjung belum login. Pada lintas domain (Vercel + Azure), cookie milik backend
+// tidak terlihat di document.cookie sehingga /auth/me tetap dipanggil agar sesi & header XSRF pulih.
 const hasSessionCookie = () => document.cookie.split('; ').some(c => c.startsWith('XSRF-TOKEN='))
-export const me = () => (hasSessionCookie()
+const isCrossOriginApi = () => {
+  try {
+    return new URL(http.defaults.baseURL, window.location.origin).origin !== window.location.origin
+  } catch {
+    return false
+  }
+}
+export const me = () => ((hasSessionCookie() || isCrossOriginApi())
   ? http.get('/auth/me').then(r => r.data.data)
   : Promise.reject(Object.assign(new Error('Belum login.'), { status: 401, fields: {} })))
 export const login = (email, password) => http.post('/auth/login', { email, password }).then(r => ({ user: r.data.data.user }))
@@ -42,7 +50,7 @@ export const register = async d => {
   await http.post('/auth/register', { name: d.name, email: d.email, password: d.password, password_confirmation: d.confirm })
   return login(d.email, d.password)
 }
-export const logout = () => http.post('/auth/logout').then(() => null)
+export const logout = () => http.post('/auth/logout').finally(() => { clearXsrfToken() }).then(() => null)
 export const forgotPassword = email => http.post('/auth/forgot-password', { email }).then(r => r.data)
 export const resetPassword = d => http.post('/auth/reset-password', { token: d.token, email: d.email, password: d.password, password_confirmation: d.confirm }).then(r => r.data)
 
