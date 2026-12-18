@@ -19,7 +19,9 @@ const toReport = (r, history = []) => ({
   userId: r.reporter?.id ?? null,
   author: r.reporter?.name ?? null,
   date: r.created_at,
-  location: null,
+  latitude: r.latitude ?? null,
+  longitude: r.longitude ?? null,
+  location: r.location ?? null,
   schedule: null,
   signature: null,
   history: history.map(toHistory),
@@ -85,6 +87,9 @@ export const createReport = (d) => {
   const body = new FormData()
   body.append('title', d.title.trim())
   body.append('description', d.description.trim())
+  if (d.latitude != null) body.append('latitude', String(d.latitude))
+  if (d.longitude != null) body.append('longitude', String(d.longitude))
+  if (d.location?.trim()) body.append('location', d.location.trim())
   d.photos.forEach(f => body.append('photos[]', f))
   d.tags.forEach(t => body.append('tags[]', t))
   return http.post('/reports', body).then(r => toReport(r.data.data))
@@ -97,6 +102,11 @@ export const updateMyReport = (id, d) => {
   body.append('_method', 'PUT')
   body.append('title', d.title.trim())
   body.append('description', d.description.trim())
+  if (d.latitude != null && d.longitude != null) {
+    body.append('latitude', String(d.latitude))
+    body.append('longitude', String(d.longitude))
+    body.append('location', (d.location || '').trim())
+  }
   d.tags.forEach(t => body.append('tags[]', t))
   d.photos.forEach(f => body.append('photos[]', f))
   return http.post(`/reports/${id}`, body).then(r => toReport(r.data.data))

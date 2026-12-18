@@ -82,7 +82,7 @@ export const FEED_STATUSES = ['admin_review', 'approved', 'forwarded', 'gov_appr
 export const GOV_STATUSES = ['forwarded', 'gov_approved', 'scheduled']
 
 // Batas formulir laporan, sama dengan StoreReportRequest di backend.
-export const REPORT_LIMITS = { title: 100, description: 2000, photos: 5, photoBytes: 5 * 1024 * 1024, tags: 5, tagLength: 30 }
+export const REPORT_LIMITS = { title: 100, description: 2000, location: 255, photos: 5, photoBytes: 5 * 1024 * 1024, tags: 5, tagLength: 30 }
 
 export const HOME = { user: '/user/community', admin: '/admin/dashboard', government: '/government/dashboard' }
 export const ROLE_LABEL = { user: 'Masyarakat', admin: 'Admin', government: 'Pemerintah' }
