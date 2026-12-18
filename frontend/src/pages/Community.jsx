@@ -190,7 +190,7 @@ function MyReportsRail({ user }) {
 }
 
 
-const SELECT_CLS = 'min-h-11 w-full rounded-ctl border border-line bg-surface px-3 py-2.5 text-[15px] font-medium text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 sm:text-sm'
+const SELECT_CLS = 'min-h-11 w-full rounded-ctl border border-line bg-surface px-3 py-2.5 text-base font-medium text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-sm'
 const chipCls = on => cx('inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', on ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface text-ink hover:border-brand hover:text-brand')
 
 export function Community() {
@@ -237,7 +237,7 @@ export function Community() {
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari jalan, lampu, atau nama tempat" aria-label="Cari laporan warga" className="min-h-12 w-full rounded-full border border-line bg-surface py-2.5 pl-11 pr-4 text-[15px] text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15" />
+              <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari jalan, lampu, atau nama tempat" aria-label="Cari laporan warga" className="min-h-12 w-full rounded-full border border-line bg-surface py-2.5 pl-11 pr-4 text-base text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-[15px]" />
             </div>
             <button type="button" onClick={() => setShowFilters(v => !v)} aria-expanded={showFilters} aria-controls="community-filters"
               className={cx('inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold transition', showFilters || activeCount ? 'border-brand bg-brand-50 text-brand' : 'border-line bg-surface text-ink hover:border-brand')}>

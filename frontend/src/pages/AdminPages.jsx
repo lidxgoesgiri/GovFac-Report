@@ -11,7 +11,7 @@ export function AdminDashboard() {
   const [range, setRange] = useState({ from: '', to: '' })
   const valid = !range.from || !range.to || range.from <= range.to
   const s = useAsync(() => Promise.all([getAdminStats(valid ? range : {}), getAdminQueue({ perPage: 5 })]), [range.from, range.to])
-  const dateCls = 'min-h-11 rounded-ctl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15'
+  const dateCls = 'min-h-11 rounded-ctl border border-line bg-surface px-3 text-base text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-sm'
   return (
     <>
       <PageHeader title="Ringkasan verifikasi" sub="Pantau antrean laporan yang lolos validasi AI dan keputusan Admin."
@@ -95,7 +95,7 @@ export function AdminHistory() {
     <>
       <PageHeader compact title="Riwayat keputusan" sub="Laporan yang sudah Anda setujui atau tolak, terbaru di atas." />
       <Filters placeholder="Cari judul atau kode laporan..." q={q} setQ={setQ}>
-        <select value={decision} onChange={e => { setDecision(e.target.value); setPage(1) }} aria-label="Saring menurut keputusan" className="min-h-11 rounded-ctl border border-line bg-surface px-3 text-[15px] font-medium text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 sm:w-56 sm:text-sm">
+        <select value={decision} onChange={e => { setDecision(e.target.value); setPage(1) }} aria-label="Saring menurut keputusan" className="min-h-11 rounded-ctl border border-line bg-surface px-3 text-base font-medium text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 sm:w-56 lg:text-sm">
           <option value="">Semua keputusan</option><option value="approved">Disetujui</option><option value="rejected">Ditolak</option>
         </select>
       </Filters>
