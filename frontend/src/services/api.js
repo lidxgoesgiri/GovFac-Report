@@ -45,7 +45,8 @@ const isCrossOriginApi = () => {
   }
 }
 export const me = () => ((hasSessionCookie() || isCrossOriginApi())
-  ? http.get('/auth/me').then(r => r.data.data)
+  // Batas waktu pendek: saat VM backend tidur, layar "Menyalakan server" harus muncul cepat.
+  ? http.get('/auth/me', { timeout: 10000 }).then(r => r.data.data)
   : Promise.reject(Object.assign(new Error('Belum login.'), { status: 401, fields: {} })))
 export const login = (email, password) => http.post('/auth/login', { email, password }).then(r => ({ user: r.data.data.user }))
 // Registrasi tidak memasang cookie sesi, jadi dilanjutkan dengan login.

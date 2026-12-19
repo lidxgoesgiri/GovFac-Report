@@ -2,8 +2,13 @@
 // Sesi memakai cookie httpOnly: frontend TIDAK pernah memegang token. Yang dikirim hanya
 // cookie (withCredentials) dan header X-XSRF-TOKEN yang nilainya dibaca dari cookie XSRF-TOKEN.
 import axios from 'axios'
+import { API_BASE_URL } from '../constants'
+import { wakeServer } from './wake'
 
 const SAFE_METHODS = ['get', 'head', 'options']
+// Saat VM backend tidur, koneksi ke IP-nya menggantung, bukan langsung ditolak. Batas waktu ini
+// membuat GET cepat gagal sehingga layar "Menyalakan server" muncul. Unggahan (POST) tidak dibatasi.
+const GET_TIMEOUT_MS = 20000
 
 // Untuk deploy lintas domain (mis. Vercel + Azure), cookie XSRF-TOKEN milik domain backend
 // tidak dapat dibaca oleh document.cookie di domain frontend. Backend mengekspos nilai
@@ -17,7 +22,7 @@ const rememberXsrfToken = response => {
 }
 
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1',
+  baseURL: API_BASE_URL,
   withCredentials: true,
   // Header XSRF hanya dikirim untuk permintaan yang mengubah data (backend memang hanya memeriksanya
   // di situ). GET tanpa header khusus tidak memicu preflight CORS, jadi satu permintaan lebih hemat.
@@ -29,6 +34,7 @@ export const http = axios.create({
 
 http.interceptors.request.use(config => {
   const method = (config.method || 'get').toLowerCase()
+  if (method === 'get' && !config.timeout) config.timeout = GET_TIMEOUT_MS
   if (!SAFE_METHODS.includes(method) && memoryXsrfToken) {
     config.headers = config.headers || {}
     if (!config.headers['X-XSRF-TOKEN']) {
@@ -81,6 +87,8 @@ http.interceptors.response.use(
     // Setelah halaman dimuat ulang, token di memori sudah hilang. Respons 401 dari sesi yang
     // kedaluwarsa membawa token itu lagi, jadi /auth/refresh di bawah lolos pemeriksaan CSRF.
     rememberXsrfToken(response)
+    // Tanpa jawaban sama sekali: server mungkin sedang tidur, coba bangunkan.
+    if (!response && !axios.isCancel(err)) wakeServer()
     const canRefresh = response?.status === 401 && config && !config._retried && !NO_REFRESH.some(p => config.url.startsWith(p))
     if (canRefresh) {
       config._retried = true
