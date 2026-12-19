@@ -28,6 +28,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
         ]);
+
+        // API murni tanpa halaman login: tamu selalu dijawab 401, bukan diarahkan
+        // ke route('login') yang tidak ada (sebelumnya berakhir 500).
+        $middleware->redirectGuestsTo(null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
