@@ -1,0 +1,9 @@
+[Unit]
+Description=Deallocate the GovFac Azure VM when the API has been idle
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Environment=IDLE_MINUTES=30
+ExecStart=/bin/sh /home/azureuser/GovFac-Report/backend/docker/azure/idle-sleep.sh
