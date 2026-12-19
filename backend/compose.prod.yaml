@@ -105,6 +105,24 @@ services:
       timeout: 3s
       retries: 10
 
+  # Cadangan harian ke backend/backups (disimpan BACKUP_KEEP_DAYS hari, default 7).
+  db-backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    command: ["sh", "/usr/local/bin/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${DB_DATABASE:-govfac}
+      PGUSER: ${DB_USERNAME:-govfac}
+      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD harus diisi di .env}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+    volumes:
+      - ./backups:/backups
+      - ./docker/postgres/backup.sh:/usr/local/bin/backup.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped
