@@ -54,6 +54,7 @@ CMD ["php-fpm"]
 FROM base AS production
 
 COPY docker/php/production.ini /usr/local/etc/php/conf.d/zz-app.ini
+COPY --chmod=755 docker/php/entrypoint.prod.sh /usr/local/bin/govfac-entrypoint
 COPY --chown=www-data:www-data . .
 COPY --chown=www-data:www-data --from=vendor /app/vendor ./vendor
 
@@ -62,6 +63,7 @@ RUN php artisan package:discover --ansi \
 
 USER www-data
 
-# config:cache / route:cache dijalankan saat container start (butuh .env runtime);
-# ini bagian dari PBI deploy yang ditunda.
+# Entrypoint menjalankan `php artisan optimize` saat container start (butuh .env runtime).
+# Berlaku juga untuk queue, scheduler, dan reverb yang hanya mengganti `command`.
+ENTRYPOINT ["govfac-entrypoint"]
 CMD ["php-fpm"]

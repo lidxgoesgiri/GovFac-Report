@@ -8,8 +8,12 @@ storage/logs/*
 storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*
+public/storage
 database/*.sqlite
 .phpunit.cache
 compose.yaml
+compose.prod.yaml
 Dockerfile
+secrets
+backups
 bootstrap/cache/*.php
