@@ -7,10 +7,14 @@ const SAFE_METHODS = ['get', 'head', 'options']
 
 // Untuk deploy lintas domain (mis. Vercel + Azure), cookie XSRF-TOKEN milik domain backend
 // tidak dapat dibaca oleh document.cookie di domain frontend. Backend mengekspos nilai
-// X-XSRF-TOKEN lewat response header CORS pada /auth/login, /auth/refresh, dan /auth/me;
+// X-XSRF-TOKEN lewat response header CORS pada setiap respons API, termasuk 401;
 // kita simpan di memori lalu kirim balik pada setiap request mutasi.
 let memoryXsrfToken = null
 export const clearXsrfToken = () => { memoryXsrfToken = null }
+const rememberXsrfToken = response => {
+  const token = response?.headers?.['x-xsrf-token']
+  if (token) memoryXsrfToken = token
+}
 
 export const http = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1',
@@ -69,12 +73,14 @@ export const setSessionExpiredHandler = fn => { onSessionExpired = fn }
 
 http.interceptors.response.use(
   response => {
-    const token = response?.headers?.['x-xsrf-token']
-    if (token) memoryXsrfToken = token
+    rememberXsrfToken(response)
     return response
   },
   async err => {
     const { config, response } = err
+    // Setelah halaman dimuat ulang, token di memori sudah hilang. Respons 401 dari sesi yang
+    // kedaluwarsa membawa token itu lagi, jadi /auth/refresh di bawah lolos pemeriksaan CSRF.
+    rememberXsrfToken(response)
     const canRefresh = response?.status === 401 && config && !config._retried && !NO_REFRESH.some(p => config.url.startsWith(p))
     if (canRefresh) {
       config._retried = true
