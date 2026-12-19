@@ -1,3 +1,6 @@
+// Alamat API backend (lihat backend/README.md).
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
+
 // Nilai status mengikuti enum backend (backend/app/Modules/Shared/Enums/ReportStatus.php).
 // Yang tampil ke pengguna adalah STATUS_LABEL; kunci status jangan diubah tanpa menyamakan dengan backend.
 export const STATUS_LABEL = {
