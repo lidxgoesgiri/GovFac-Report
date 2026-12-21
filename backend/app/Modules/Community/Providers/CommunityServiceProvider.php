@@ -2,6 +2,8 @@
 
 namespace App\Modules\Community\Providers;
 
+use App\Modules\Community\Services\EloquentReportLikeLookup;
+use App\Modules\Report\Contracts\ReportLikeLookup;
 use App\Modules\Shared\Providers\ModuleServiceProvider;
 
 class CommunityServiceProvider extends ModuleServiceProvider
@@ -11,5 +13,7 @@ class CommunityServiceProvider extends ModuleServiceProvider
      *
      * @var array<class-string, class-string>
      */
-    protected array $contracts = [];
+    protected array $contracts = [
+        ReportLikeLookup::class => EloquentReportLikeLookup::class,
+    ];
 }

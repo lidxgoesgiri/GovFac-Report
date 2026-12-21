@@ -25,6 +25,6 @@ class ShowReportController extends Controller
 
         Gate::authorize('view', $report);
 
-        return new ReportResource($report);
+        return new ReportResource($this->queries->markLikedBy($report, $request->user()));
     }
 }

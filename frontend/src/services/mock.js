@@ -75,7 +75,7 @@ export const getReport = (id, role) => {
   const aiValidation = role === 'admin' && r.status !== 'ai_validation'
     ? { verdict: passed ? 'pass' : 'fail', score: null, criticality: r.criticality, reasons: passed ? [] : ['Deskripsi terlalu singkat.'], model: 'rule-based (demo)', at: r.date }
     : null
-  return wait({ ...r, aiValidation })
+  return wait({ ...r, aiValidation, likedByMe: r.likes.includes(actor()?.id) })
 }
 const stats = rs => {
   const by = {}

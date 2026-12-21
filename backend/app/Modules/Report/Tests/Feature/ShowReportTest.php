@@ -119,4 +119,22 @@ class ShowReportTest extends TestCase
             ->getJson('/api/v1/reports/abc')
             ->assertNotFound();
     }
+
+    public function test_the_detail_says_whether_the_viewer_supports_the_report(): void
+    {
+        $report = Report::factory()->status(ReportStatus::AdminReview)->create();
+        [$supporter, $other] = User::factory()->count(2)->create();
+
+        $this->actingAs($supporter, 'api')->putJson("/api/v1/reports/{$report->id}/like")->assertOk();
+
+        $this->getJson("/api/v1/reports/{$report->id}")
+            ->assertOk()
+            ->assertJsonPath('data.liked_by_me', true)
+            ->assertJsonPath('data.likes_count', 1);
+
+        $this->actingAs($other, 'api')
+            ->getJson("/api/v1/reports/{$report->id}")
+            ->assertOk()
+            ->assertJsonPath('data.liked_by_me', false);
+    }
 }
