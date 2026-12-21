@@ -172,12 +172,16 @@ export const setLike = (id, liked, user) => {
 }
 
 // ---------- AUDIT LOG (PBI-22): penetapan dan perubahan jadwal, sama dengan versi API ----------
-// Tanggal saat jadwal pertama kali ditetapkan: nilai lama pada perubahan paling awal, atau tanggal sekarang bila belum pernah digeser.
-const firstDates = s => { const c = [...(s.changes || [])].sort((a, b) => (a.at || '').localeCompare(b.at || ''))[0]; return c ? [c.oldDate, c.oldEndDate] : [s.date, s.endDate] }
-export const getAudit = () => wait(reports.filter(r => r.schedule).flatMap(r => [
-  ...(r.schedule.createdAt ? [{ id: `${r.id}-new`, iso: r.schedule.createdAt, actor: null, action: `Pekerjaan dijadwalkan ${firstDates(r.schedule).join(' s.d. ')} oleh ${r.schedule.executor}.`, reportId: r.id, title: r.title }] : []),
-  ...(r.schedule.changes || []).map((c, i) => ({ id: `${r.id}-${i}`, iso: c.at, actor: c.actor, action: `Jadwal digeser dari ${c.oldDate} s.d. ${c.oldEndDate} ke ${c.newDate} s.d. ${c.newEndDate}. Alasan: ${c.reason}`, reportId: r.id, title: r.title })),
-]).sort((x, y) => y.iso.localeCompare(x.iso)).map(({ iso, ...e }) => ({ ...e, at: new Date(iso).toLocaleString('id-ID'), actor: e.actor || 'Pemerintah' })), 300)
+export const getAudit = ({ page = 1, perPage = 20 } = {}) => {
+  const entries = reports.filter(r => r.schedule).flatMap(r => {
+    const s = r.schedule, base = { reportId: r.id, code: r.code, title: r.title, executor: s.executor }, first = s.changes[0]
+    return [
+      { ...base, id: `${r.id}-new`, moved: false, actor: 'Dinas PU', at: s.createdAt, date: first?.oldDate ?? s.date, endDate: first?.oldEndDate ?? s.endDate, reason: null },
+      ...s.changes.map((c, i) => ({ ...base, id: `${r.id}-${i}`, moved: true, actor: c.actor, at: c.at, oldDate: c.oldDate, oldEndDate: c.oldEndDate, date: c.newDate, endDate: c.newEndDate, reason: c.reason })),
+    ]
+  })
+  return wait(paginate(entries.sort((a, b) => b.at.localeCompare(a.at)), page, perPage), 300)
+}
 
 // Pencarian daftar Admin dan Pemerintah: judul, isi, atau kode laporan.
 const matches = (r, q) => !q || [r.title, r.description, r.code].some(x => (x || '').toLowerCase().includes(q.toLowerCase()))
@@ -220,14 +224,13 @@ export const createStaffAccount = ({ name, email, role, position, agency }) => {
 }
 
 const byStatus = status => reports.filter(r => r.status === status).sort((a, b) => b.id - a.id)
-export const getGovReports = ({ status, page = 1, perPage = 20 } = {}) =>
-  wait(paginate(reports.filter(r => (status ? r.status === status : ['forwarded', 'gov_approved', 'scheduled'].includes(r.status))).sort((a, b) => b.id - a.id), page, perPage), 300)
-export const getGovQueue = ({ page = 1, perPage = 20 } = {}) => wait(paginate(byStatus('forwarded'), page, perPage), 300)
-export const getGovSchedules = () => wait([...byStatus('gov_approved'), ...byStatus('scheduled')], 300)
+export const getGovReports = ({ q, status, page = 1, perPage = 20 } = {}) =>
+  wait(paginate(reports.filter(r => (status ? r.status === status : ['forwarded', 'gov_approved', 'scheduled'].includes(r.status)) && matches(r, q)).sort((a, b) => b.id - a.id), page, perPage), 300)
+export const getGovQueue = ({ q, page = 1, perPage = 20 } = {}) => wait(paginate(byStatus('forwarded').filter(r => matches(r, q)), page, perPage), 300)
 export const getGovOverview = () => wait({
   by: { forwarded: byStatus('forwarded').length, gov_approved: byStatus('gov_approved').length, scheduled: byStatus('scheduled').length },
   queue: byStatus('forwarded').slice(0, 5),
-  upcoming: byStatus('scheduled').filter(r => r.schedule).sort((a, b) => a.schedule.date.localeCompare(b.schedule.date)),
+  upcoming: byStatus('scheduled').filter(r => r.schedule.endDate >= today()).sort((a, b) => a.schedule.date.localeCompare(b.schedule.date)).slice(0, 5),
 }, 300)
 export const govApprove = (id, { signature, name, title }) =>
   decide(id, 'forwarded', { status: 'gov_approved', signature, signer: { name, title } }, `Laporan disahkan dengan tanda tangan digital oleh ${name} (${title}).`)

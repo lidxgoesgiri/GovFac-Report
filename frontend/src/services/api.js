@@ -153,40 +153,36 @@ export const createStaffAccount = ({ name, email, role, position, agency }) =>
   http.post('/admin/users', { name, email, role, position: role === 'government' ? position : null, agency: role === 'government' ? agency : null }).then(r => r.data.data)
 
 // ---------- PEMERINTAH (PBI-18 s.d. PBI-22) ----------
-const toGovItem = x => ({ ...toReport(x), forwardedAt: x.forwarded_at ?? null })
-export const getGovReports = ({ status, page = 1, perPage = 20 } = {}) =>
-  http.get('/gov/reports', { params: { status: status || undefined, page, per_page: perPage } })
+const toGovItem = x => ({ ...toReport(x), schedule: toSchedule(x.schedule), forwardedAt: x.forwarded_at ?? null })
+export const getGovReports = ({ q, status, page = 1, perPage = 20 } = {}) =>
+  http.get('/gov/reports', { params: { q: q || undefined, status: status || undefined, page, per_page: perPage } })
     .then(r => ({ items: r.data.data.map(toGovItem), meta: toMeta(r.data.meta) }))
-export const getGovQueue = ({ page = 1, perPage = 20 } = {}) =>
-  http.get('/gov/reports/queue', { params: { page, per_page: perPage } })
+export const getGovQueue = ({ q, page = 1, perPage = 20 } = {}) =>
+  http.get('/gov/reports/queue', { params: { q: q || undefined, page, per_page: perPage } })
     .then(r => ({ items: r.data.data.map(toGovItem), meta: toMeta(r.data.meta) }))
-const getSchedule = id => http.get(`/reports/${id}/schedule`).then(r => toSchedule(r.data.data))
-// Daftar laporan pemerintah tidak memuat jadwal, jadi jadwal diambil per laporan (maks. satu halaman).
-export const getGovSchedules = async () => {
-  const [approved, scheduled] = await Promise.all([getGovReports({ status: 'gov_approved', perPage: 50 }), getGovReports({ status: 'scheduled', perPage: 50 })])
-  const withSchedule = await Promise.all(scheduled.items.map(async r => ({ ...r, schedule: await getSchedule(r.id) })))
-  return [...approved.items, ...withSchedule]
-}
+// Jumlah diambil dari meta.total, jadi tetap benar berapa pun banyaknya laporan.
 export const getGovOverview = async () => {
-  const [queue, approved, all] = await Promise.all([getGovQueue({ perPage: 5 }), getGovReports({ status: 'gov_approved', perPage: 1 }), getGovSchedules()])
-  const scheduled = all.filter(r => r.schedule)
+  const [queue, approved, scheduled, upcoming] = await Promise.all([
+    getGovQueue({ perPage: 5 }),
+    getGovReports({ status: 'gov_approved', perPage: 1 }),
+    getGovReports({ status: 'scheduled', perPage: 1 }),
+    // Pekerjaan yang belum lewat target selesainya, mulai dari yang paling awal.
+    http.get('/gov/schedules', { params: { per_page: 5 } }).then(r => r.data.data.map(toGovItem)),
+  ])
   return {
-    by: { forwarded: queue.meta.total, gov_approved: approved.meta.total, scheduled: scheduled.length },
+    by: { forwarded: queue.meta.total, gov_approved: approved.meta.total, scheduled: scheduled.meta.total },
     queue: queue.items,
-    upcoming: scheduled.sort((a, b) => a.schedule.date.localeCompare(b.schedule.date)),
+    upcoming,
   }
 }
-// Tanggal saat jadwal pertama kali ditetapkan: nilai lama pada perubahan paling awal, atau tanggal sekarang bila belum pernah digeser.
-const firstDates = s => { const c = [...(s.changes || [])].sort((a, b) => (a.at || '').localeCompare(b.at || ''))[0]; return c ? [c.oldDate, c.oldEndDate] : [s.date, s.endDate] }
-// PBI-22: audit log adalah catatan jadwal (dibuat dan setiap perubahan tanggal). Tidak ada endpoint
-// gabungan, jadi disusun dari jadwal tiap laporan terjadwal (maks. satu halaman, 50 laporan).
-export const getAudit = async () => {
-  const list = await getGovSchedules()
-  return list.filter(r => r.schedule).flatMap(r => [
-    ...(r.schedule.createdAt ? [{ id: `${r.id}-new`, iso: r.schedule.createdAt, actor: null, action: `Pekerjaan dijadwalkan ${firstDates(r.schedule).join(' s.d. ')} oleh ${r.schedule.executor}.`, reportId: r.id, title: r.title }] : []),
-    ...r.schedule.changes.map((c, i) => ({ id: `${r.id}-${i}`, iso: c.at, actor: c.actor, action: `Jadwal digeser dari ${c.oldDate} s.d. ${c.oldEndDate} ke ${c.newDate} s.d. ${c.newEndDate}. Alasan: ${c.reason}`, reportId: r.id, title: r.title })),
-  ]).sort((a, b) => (b.iso || '').localeCompare(a.iso || '')).map(({ iso, ...e }) => ({ ...e, at: iso ? new Date(iso).toLocaleString('id-ID') : '-', actor: e.actor || 'Pemerintah' }))
-}
+// PBI-22: penetapan jadwal dan setiap perubahan tanggal dari semua laporan, terbaru di atas.
+const toAuditEntry = e => ({
+  id: e.id, reportId: e.report.id, code: e.report.code, title: e.report.title, actor: e.actor.name, at: e.created_at,
+  moved: e.type === 'rescheduled', oldDate: e.old_start_date, oldEndDate: e.old_target_end_date, date: e.start_date, endDate: e.target_end_date, executor: e.executor_name, reason: e.reason,
+})
+export const getAudit = ({ page = 1, perPage = 20 } = {}) =>
+  http.get('/gov/audit-log', { params: { page, per_page: perPage } })
+    .then(r => ({ items: r.data.data.map(toAuditEntry), meta: toMeta(r.data.meta) }))
 // Tanda tangan dari kanvas berupa data URL PNG; backend meminta berkas PNG.
 export const govApprove = async (id, { signature, name, title }) => {
   const body = new FormData()
