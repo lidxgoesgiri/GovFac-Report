@@ -148,6 +148,10 @@ export const approveReport = (id, note) => http.post(`/admin/reports/${id}/appro
 export const rejectReport = (id, reason, note) => http.post(`/admin/reports/${id}/reject`, { reason_category: reason, note }).then(() => null)
 export const forwardReport = id => http.post(`/admin/reports/${id}/forward`).then(() => null)
 
+// SCRUM-110: akun Admin atau Pemerintah. Pemiliknya menerima email berisi tautan untuk membuat password sendiri.
+export const createStaffAccount = ({ name, email, role, position, agency }) =>
+  http.post('/admin/users', { name, email, role, position: role === 'government' ? position : null, agency: role === 'government' ? agency : null }).then(r => r.data.data)
+
 // ---------- PEMERINTAH (PBI-18 s.d. PBI-22) ----------
 const toGovItem = x => ({ ...toReport(x), forwardedAt: x.forwarded_at ?? null })
 export const getGovReports = ({ status, page = 1, perPage = 20 } = {}) =>

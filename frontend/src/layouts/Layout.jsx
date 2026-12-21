@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, X, ChevronRight, ArrowLeft, History, PhoneCall, ListChecks, Moon, Sun, Plus } from 'lucide-react'
+import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, X, ChevronRight, ArrowLeft, History, PhoneCall, ListChecks, Moon, Sun, Plus, UserPlus } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { getAdminQueue } from '../services'
 import { cx, BrandMark } from '../components/ui'
@@ -16,6 +16,7 @@ const NAV = {
     ['/admin/calls', 'Hotline', PhoneCall],
     ['/admin/calls/action-items', 'Tindak lanjut', ListChecks],
     ['/admin/history', 'Riwayat keputusan', History],
+    ['/admin/accounts', 'Buat akun', UserPlus],
   ],
   government: [['/government/dashboard', 'Dashboard', LayoutDashboard], ['/government/verified-reports', 'Laporan terverifikasi', BadgeCheck], ['/government/schedules', 'Penjadwalan', CalendarClock], ['/government/audit-log', 'Audit log', ScrollText]],
 }

@@ -30,6 +30,8 @@ export const { getReport } = src
 export const downloadReportPdf = report => (USE_MOCK ? Promise.resolve(window.print()) : api.downloadReportPdf(report.id, report.code))
 // PBI-15, PBI-16, PBI-17 verifikasi Admin dan meneruskan ke Pemerintah; statistik Admin
 export const { getAdminQueue, getAdminStats, approveReport, rejectReport, forwardReport } = src
+// SCRUM-110 pembuatan akun Admin dan Pemerintah oleh Admin
+export const { createStaffAccount } = src
 // PBI-18 s.d. PBI-22 Pemerintah: daftar, antrean, pengesahan bertanda tangan, penjadwalan
 export const { getGovReports, getGovQueue, getGovSchedules, getGovOverview, govApprove, saveSchedule } = src
 // PBI-22 audit log: penetapan dan perubahan jadwal

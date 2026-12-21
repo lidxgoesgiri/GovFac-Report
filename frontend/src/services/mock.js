@@ -212,6 +212,13 @@ export const approveReport = (id, note) => decide(id, 'admin_review', { status: 
 export const rejectReport = (id, reason, note) => decide(id, 'admin_review', { status: 'rejected', reason }, note)
 export const forwardReport = id => decide(id, 'approved', { status: 'forwarded' }, 'Laporan diteruskan Admin ke Pemerintah.')
 
+export const createStaffAccount = ({ name, email, role, position, agency }) => {
+  if (users.some(u => u.email === email)) return Promise.reject(Object.assign(new Error('Email sudah terdaftar.'), { status: 422, fields: { email: 'Email sudah terdaftar.' } }))
+  const account = { id: users.length + 10, name, email, role, position: position || null, agency: agency || null }
+  users.push({ ...account, password: 'password123' })
+  return wait(account)
+}
+
 const byStatus = status => reports.filter(r => r.status === status).sort((a, b) => b.id - a.id)
 export const getGovReports = ({ status, page = 1, perPage = 20 } = {}) =>
   wait(paginate(reports.filter(r => (status ? r.status === status : ['forwarded', 'gov_approved', 'scheduled'].includes(r.status))).sort((a, b) => b.id - a.id), page, perPage), 300)

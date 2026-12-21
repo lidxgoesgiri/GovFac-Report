@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FileText, ShieldCheck, XCircle, Inbox } from 'lucide-react'
-import { useAsync, useDebounced, Async, ArrowLink, Button, Card, DateRange, Empty, Filters, PageHeader, Pager, ReportList, StatCard, TagColumns, cx, fmtDate, validRange } from '../components/ui'
-import { getAdminHistory, getAdminQueue, getAdminStats } from '../services'
-import { REASON_LABEL } from '../constants'
+import { FileText, MailCheck, ShieldCheck, UserPlus, XCircle, Inbox } from 'lucide-react'
+import { useApp } from '../context/AppContext'
+import { useAsync, useDebounced, Async, ArrowLink, Button, Card, DateRange, Empty, Field, Filters, PageHeader, Pager, ReportList, StatCard, TagColumns, cx, fmtDate, validRange } from '../components/ui'
+import { createStaffAccount, getAdminHistory, getAdminQueue, getAdminStats } from '../services'
+import { REASON_LABEL, ROLE_LABEL } from '../constants'
 
 // Statistik dari GET /admin/stats (bisa dibatasi rentang tanggal, PBI-13), antrean dari GET /admin/reports/queue.
 // Rentang hanya memengaruhi statistik keputusan; jumlah antrean selalu yang menunggu saat ini.
@@ -123,6 +124,67 @@ export function AdminHistory() {
           </>
         )
       }}</Async>
+    </>
+  )
+}
+
+const EMPTY_ACCOUNT = { name: '', email: '', role: 'government', position: '', agency: '' }
+
+// Akun Admin dan Pemerintah hanya bisa dibuat dari sini (SCRUM-110). Admin tidak pernah melihat atau
+// mengisi password: pemilik akun membuatnya sendiri lewat tautan di email.
+export function AdminAccounts() {
+  const { toast } = useApp()
+  const [f, setF] = useState(EMPTY_ACCOUNT)
+  const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
+  const [created, setCreated] = useState(null)
+  const gov = f.role === 'government'
+  const set = k => e => { setF(v => ({ ...v, [k]: e.target.value })); setErrors(v => ({ ...v, [k]: undefined })) }
+
+  const submit = async e => {
+    e.preventDefault()
+    const d = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()]))
+    const err = {}
+    if (!d.name) err.name = 'Nama wajib diisi.'
+    if (!d.email) err.email = 'Email wajib diisi.'
+    if (gov && !d.position) err.position = 'Jabatan wajib diisi.'
+    if (gov && !d.agency) err.agency = 'Instansi wajib diisi.'
+    setErrors(err)
+    if (Object.keys(err).length) return
+    setBusy(true)
+    try {
+      setCreated(await createStaffAccount(d))
+      setF(EMPTY_ACCOUNT)
+      toast('Akun berhasil dibuat.')
+    } catch (x) { setErrors(x.fields || {}); toast(x.message, 'error') } finally { setBusy(false) }
+  }
+
+  return (
+    <>
+      <PageHeader compact title="Buat akun" sub="Untuk petugas Admin dan Pemerintah. Warga mendaftar sendiri lewat halaman Daftar." />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,560px)_1fr] lg:items-start">
+        <Card>
+          <form onSubmit={submit} noValidate className="space-y-4">
+            <Field as="select" label="Peran" value={f.role} error={errors.role} onChange={set('role')}>
+              <option value="government">{ROLE_LABEL.government}</option>
+              <option value="admin">{ROLE_LABEL.admin}</option>
+            </Field>
+            <Field label="Nama lengkap" required maxLength={255} autoComplete="off" value={f.name} error={errors.name} onChange={set('name')} />
+            <Field label="Email" type="email" required maxLength={255} autoComplete="off" value={f.email} error={errors.email} onChange={set('email')} hint="Tautan untuk membuat password dikirim ke alamat ini." />
+            {gov && <>
+              <Field label="Jabatan" required maxLength={255} placeholder="Contoh: Kepala Bidang Jalan dan Jembatan" value={f.position} error={errors.position} onChange={set('position')} />
+              <Field label="Instansi" required maxLength={255} placeholder="Contoh: Dinas PU Bina Marga" value={f.agency} error={errors.agency} onChange={set('agency')} />
+            </>}
+            <Button type="submit" loading={busy} className="w-full sm:w-auto"><UserPlus size={16} />Buat akun</Button>
+          </form>
+        </Card>
+        {created && (
+          <div role="status" className="rounded-card bg-brand-50 p-5 text-sm text-on-brand-50">
+            <p className="flex items-center gap-2 font-bold"><MailCheck size={18} className="shrink-0" aria-hidden="true" />Akun {ROLE_LABEL[created.role]} untuk {created.name} sudah dibuat</p>
+            <p className="mt-2 leading-relaxed">Minta pemilik akun membuka email di <b className="break-all">{created.email}</b> dan membuat password. Tautannya berlaku 30 menit. Bila terlewat, tautan baru bisa diminta lewat "Lupa password" di halaman masuk.</p>
+          </div>
+        )}
+      </div>
     </>
   )
 }
