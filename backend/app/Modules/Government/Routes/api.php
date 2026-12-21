@@ -4,6 +4,7 @@ use App\Modules\Government\Http\Controllers\GovApprovalController;
 use App\Modules\Government\Http\Controllers\GovQueueController;
 use App\Modules\Government\Http\Controllers\GovReportController;
 use App\Modules\Government\Http\Controllers\GovScheduleController;
+use App\Modules\Government\Http\Controllers\GovScheduleListController;
 use App\Modules\Government\Http\Controllers\ReportScheduleController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,4 +40,10 @@ Route::middleware('auth:api')->group(function (): void {
 // PBI-22: no DELETE route on purpose, so deleting a schedule answers 405.
 Route::middleware(['auth:api', 'role:government'])->prefix('gov/reports')->group(function (): void {
     Route::patch('{id}/schedule', [GovScheduleController::class, 'update'])->whereNumber('id')->name('gov.reports.schedule.update');
+});
+
+// PBI-21, PBI-22: jadwal dan audit log dari semua laporan
+Route::middleware(['auth:api', 'role:government'])->prefix('gov')->group(function (): void {
+    Route::get('schedules', [GovScheduleListController::class, 'index'])->name('gov.schedules.index');
+    Route::get('audit-log', [GovScheduleListController::class, 'auditLog'])->name('gov.audit-log');
 });

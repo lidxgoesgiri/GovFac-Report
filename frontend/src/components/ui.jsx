@@ -143,11 +143,11 @@ const toDate = d => new Date(d.length === 10 ? d + 'T00:00:00' : d)
 export const fmtDate = d => (d ? toDate(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-')
 export const fmtDateTime = d => (d ? toDate(d).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-')
 
-export function Pager({ meta, onPage }) {
+export function Pager({ meta, onPage, unit = 'laporan' }) {
   if (!meta || meta.lastPage <= 1) return null
   return <nav aria-label="Halaman" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted">
     <Button variant="outline" disabled={meta.page <= 1} onClick={() => onPage(meta.page - 1)}><ChevronLeft size={15} />Sebelumnya</Button>
-    <span>Halaman <b className="text-ink">{meta.page}</b> dari {meta.lastPage} ({meta.total} laporan)</span>
+    <span>Halaman <b className="text-ink">{meta.page}</b> dari {meta.lastPage} ({meta.total} {unit})</span>
     <Button variant="outline" disabled={meta.page >= meta.lastPage} onClick={() => onPage(meta.page + 1)}>Berikutnya<ChevronRight size={15} /></Button>
   </nav>
 }

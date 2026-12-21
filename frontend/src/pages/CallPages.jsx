@@ -343,7 +343,7 @@ export function CallFeed() {
               </li>
             ))}
           </ul>
-          <Pager meta={meta} onPage={page => setFilters(f => ({ ...f, page }))} />
+          <Pager meta={meta} onPage={page => setFilters(f => ({ ...f, page }))} unit="panggilan" />
         </>
       )}</Async>
     </>

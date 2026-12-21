@@ -33,7 +33,7 @@ export const { getAdminQueue, getAdminStats, approveReport, rejectReport, forwar
 // SCRUM-110 pembuatan akun Admin dan Pemerintah oleh Admin
 export const { createStaffAccount } = src
 // PBI-18 s.d. PBI-22 Pemerintah: daftar, antrean, pengesahan bertanda tangan, penjadwalan
-export const { getGovReports, getGovQueue, getGovSchedules, getGovOverview, govApprove, saveSchedule } = src
+export const { getGovReports, getGovQueue, getGovOverview, govApprove, saveSchedule } = src
 // PBI-22 audit log: penetapan dan perubahan jadwal
 export const { getAudit } = src
 

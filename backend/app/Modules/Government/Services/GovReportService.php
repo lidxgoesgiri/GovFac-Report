@@ -2,6 +2,7 @@
 
 namespace App\Modules\Government\Services;
 
+use App\Modules\Government\Contracts\ReportSchedules;
 use App\Modules\Government\Repositories\GovApprovalRepository;
 use App\Modules\Government\Repositories\ScheduleRepository;
 use App\Modules\Report\Contracts\GovernmentReports;
@@ -16,14 +17,32 @@ class GovReportService
         private readonly GovernmentReports $reports,
         private readonly GovApprovalRepository $approvals,
         private readonly ScheduleRepository $schedules,
+        private readonly ReportSchedules $summaries,
     ) {}
 
     /**
      * @return LengthAwarePaginator<int, Report>
      */
-    public function list(?ReportStatus $status, int $perPage): LengthAwarePaginator
+    public function list(?ReportStatus $status, int $perPage, ?string $search = null): LengthAwarePaginator
     {
-        return $this->reports->paginate($status, $perPage);
+        return $this->withSchedules($this->reports->paginate($status, $perPage, $search));
+    }
+
+    /**
+     * Gives each report a `schedule` attribute: a ScheduleSummary, or null before one is set.
+     *
+     * @param  LengthAwarePaginator<int, Report>  $page
+     * @return LengthAwarePaginator<int, Report>
+     */
+    public function withSchedules(LengthAwarePaginator $page): LengthAwarePaginator
+    {
+        $schedules = $this->summaries->forReports(array_map(fn (Report $report): int => $report->getKey(), $page->items()));
+
+        foreach ($page->items() as $report) {
+            $report->setAttribute('schedule', $schedules[$report->getKey()] ?? null);
+        }
+
+        return $page;
     }
 
     /**
@@ -32,9 +51,9 @@ class GovReportService
      *
      * @return LengthAwarePaginator<int, Report>
      */
-    public function queue(int $perPage): LengthAwarePaginator
+    public function queue(int $perPage, ?string $search = null): LengthAwarePaginator
     {
-        return $this->reports->paginateAwaitingApproval($perPage);
+        return $this->reports->paginateAwaitingApproval($perPage, $search);
     }
 
     /**

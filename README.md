@@ -650,12 +650,14 @@ Semua endpoint berada di bawah `/api/v1` dan berformat JSON. Autentikasi memakai
 
 | Metode | Path | Akses | Fungsi | Body atau query utama |
 | --- | --- | --- | --- | --- |
-| GET | `/gov/reports` | Pemerintah | Semua laporan `forwarded`, `gov_approved`, `scheduled` | `status` |
-| GET | `/gov/reports/queue` | Pemerintah | Laporan `forwarded` yang menunggu persetujuan |  |
+| GET | `/gov/reports` | Pemerintah | Semua laporan `forwarded`, `gov_approved`, `scheduled`, beserta jadwalnya | `q`, `status` |
+| GET | `/gov/reports/queue` | Pemerintah | Laporan `forwarded` yang menunggu persetujuan | `q` |
 | GET | `/gov/reports/{id}` | Pemerintah | Detail laporan |  |
 | POST | `/gov/reports/{id}/approve` | Pemerintah | Menyetujui dan menandatangani, menjadi `gov_approved` | `signature` (PNG), `signer_name`, `signer_title` |
 | POST | `/gov/reports/{id}/schedule` | Pemerintah | Membuat jadwal, menjadi `scheduled` | `start_date`, `target_end_date`, `executor_name`, `note` |
 | PATCH | `/gov/reports/{id}/schedule` | Pemerintah | Mengubah tanggal jadwal, tercatat di audit | `start_date`, `target_end_date`, `reason` |
+| GET | `/gov/schedules` | Pemerintah | Laporan terjadwal yang belum lewat target selesai, urut tanggal mulai |  |
+| GET | `/gov/audit-log` | Pemerintah | Penetapan dan perubahan jadwal dari semua laporan, terbaru di atas |  |
 
 #### Hotline
 

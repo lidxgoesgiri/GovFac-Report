@@ -17,6 +17,6 @@ class GovQueueController extends Controller
      */
     public function __invoke(GovQueueRequest $request): AnonymousResourceCollection
     {
-        return GovReportListItemResource::collection($this->reports->queue($request->perPage()));
+        return GovReportListItemResource::collection($this->reports->queue($request->perPage(), $request->search()));
     }
 }
