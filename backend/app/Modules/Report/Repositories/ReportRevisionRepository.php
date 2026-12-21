@@ -4,6 +4,7 @@ namespace App\Modules\Report\Repositories;
 
 use App\Modules\Report\Models\Report;
 use App\Modules\Report\Models\ReportPhoto;
+use App\Modules\Report\Support\ReportFingerprint;
 
 class ReportRevisionRepository
 {
@@ -25,6 +26,7 @@ class ReportRevisionRepository
         }
 
         $report->fill($attributes);
+        $report->content_hash = ReportFingerprint::of($title, $description);
         $report->revision++;
         $report->save();
     }

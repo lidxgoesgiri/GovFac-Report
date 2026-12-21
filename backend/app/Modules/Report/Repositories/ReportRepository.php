@@ -5,6 +5,7 @@ namespace App\Modules\Report\Repositories;
 use App\Modules\Auth\Models\User;
 use App\Modules\Report\Models\Report;
 use App\Modules\Report\Models\ReportPhoto;
+use App\Modules\Report\Support\ReportFingerprint;
 use App\Modules\Shared\Enums\ReportStatus;
 
 class ReportRepository
@@ -27,6 +28,7 @@ class ReportRepository
             'revision' => 1,
         ]);
         $report->status = ReportStatus::AiValidation;
+        $report->content_hash = ReportFingerprint::of($title, $description);
         $report->save();
 
         return $report;

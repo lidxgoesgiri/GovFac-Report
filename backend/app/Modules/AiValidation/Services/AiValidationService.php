@@ -12,8 +12,10 @@ use App\Modules\AiValidation\Models\AiValidation;
 use App\Modules\AiValidation\Repositories\AiValidationRepository;
 use App\Modules\Report\Contracts\ReportContentReviser;
 use App\Modules\Report\Contracts\ReportCriticalityWriter;
+use App\Modules\Report\Contracts\ReportDuplicates;
 use App\Modules\Report\Contracts\ReportStatusService;
 use App\Modules\Report\Models\Report;
+use App\Modules\Shared\Enums\ReasonCategory;
 use App\Modules\Shared\Enums\ReportStatus;
 use App\Modules\Shared\Exceptions\InvalidStatusTransition;
 use Illuminate\Support\Facades\DB;
@@ -26,11 +28,21 @@ class AiValidationService
         private readonly ReportStatusService $statuses,
         private readonly ReportCriticalityWriter $criticality,
         private readonly ReportContentReviser $reviser,
+        private readonly ReportDuplicates $duplicates,
     ) {}
 
     public function validate(Report $report, int $revision): void
     {
         if (! $this->awaitsValidation($report, $revision)) {
+            return;
+        }
+
+        // We compare with the reporter's own reports ourselves: the AI only ever sees this one.
+        $duplicate = $this->duplicates->findActiveDuplicateOf($report);
+
+        if ($duplicate !== null) {
+            $this->record($report, $revision, $this->duplicateResult($duplicate));
+
             return;
         }
 
@@ -58,6 +70,18 @@ class AiValidationService
     private function awaitsValidation(Report $report, int $revision): bool
     {
         return $report->status === ReportStatus::AiValidation && $report->revision === $revision;
+    }
+
+    private function duplicateResult(Report $duplicate): AiValidationResult
+    {
+        return new AiValidationResult(
+            verdict: AiVerdict::Fail,
+            reasons: [sprintf(
+                'Laporan ini sama dengan laporan Anda %s yang masih diproses. Pantau laporan itu, atau ubah isinya bila kerusakannya berbeda.',
+                $duplicate->code ?? "#{$duplicate->getKey()}",
+            )],
+            reasonCategory: ReasonCategory::Duplicate,
+        );
     }
 
     private function record(Report $report, int $revision, AiValidationResult $result): void
