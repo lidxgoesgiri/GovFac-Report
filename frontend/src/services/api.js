@@ -259,23 +259,26 @@ const toCall = c => ({
     endMs: s.end_ms,
     text: s.text,
   })),
-  actionItems: c.action_items ?? [],
+  actionItems: (c.action_items ?? []).map(i => ({ id: i.id, description: i.description, done: i.done, doneAt: i.done_at ?? null, doneBy: i.done_by?.name ?? null })),
 })
 const toCallActionItem = i => ({
   id: i.id,
   description: i.description,
   done: i.done,
   doneAt: i.done_at ?? null,
+  doneBy: i.done_by?.name ?? null,
   call: i.call ? { id: i.call.id, label: i.call.label, calledAt: i.call.called_at } : null,
 })
 
-export const getCalls = ({ q, category, tag, status, page = 1, perPage = 20 } = {}) =>
+export const getCalls = ({ q, category, tag, status, from, to, page = 1, perPage = 20 } = {}) =>
   http.get('/admin/calls', {
     params: {
       q: q || undefined,
       category: category || undefined,
       tag: tag || undefined,
       status: status || undefined,
+      from: from || undefined,
+      to: to || undefined,
       page,
       per_page: perPage,
     },
@@ -286,11 +289,14 @@ export const callAudioUrl = id => `${http.defaults.baseURL}/admin/calls/${id}/au
 export const retryCall = id => http.post(`/admin/calls/${id}/retry`).then(r => toCall(r.data.data))
 export const swapCallSpeakers = id => http.patch(`/admin/calls/${id}/speakers`).then(r => toCall(r.data.data))
 export const deleteCall = id => http.delete(`/admin/calls/${id}`).then(() => null)
-export const createReportFromCall = (id, { title, description, tags } = {}) =>
+export const createReportFromCall = (id, { title, description, tags, latitude, longitude, location } = {}) =>
   http.post(`/admin/calls/${id}/report`, {
     title: title?.trim() || null,
     description: description?.trim() || null,
     tags: Array.isArray(tags) ? tags : [],
+    latitude: latitude ?? null,
+    longitude: longitude ?? null,
+    location: location?.trim() || null,
   }).then(r => {
     const d = r.data.data
     return {
