@@ -11,6 +11,7 @@ use App\Modules\CallTranscript\Jobs\ProcessCall;
 use App\Modules\CallTranscript\Models\Call;
 use App\Modules\CallTranscript\Repositories\CallRepository;
 use App\Modules\CallTranscript\Support\AudioFormat;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Storage;
@@ -31,9 +32,16 @@ class CallService
     /**
      * @return LengthAwarePaginator<int, Call>
      */
-    public function list(string $keyword, ?CallCategory $category, ?string $tag, ?CallStatus $status, int $perPage): LengthAwarePaginator
-    {
-        return $this->calls->paginate($keyword, $category, $tag, $status, $perPage);
+    public function list(
+        string $keyword,
+        ?CallCategory $category,
+        ?string $tag,
+        ?CallStatus $status,
+        int $perPage,
+        ?CarbonInterface $from = null,
+        ?CarbonInterface $to = null,
+    ): LengthAwarePaginator {
+        return $this->calls->paginate($keyword, $category, $tag, $status, $perPage, $from, $to);
     }
 
     /**

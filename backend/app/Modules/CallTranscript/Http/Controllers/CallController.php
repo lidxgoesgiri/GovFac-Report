@@ -34,6 +34,8 @@ class CallController extends Controller
                 $request->tag(),
                 $request->status(),
                 $request->perPage(),
+                $request->from(),
+                $request->to(),
             ),
         );
     }

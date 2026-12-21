@@ -28,6 +28,8 @@ class CallRepository
         ?string $tag,
         ?CallStatus $status,
         int $perPage,
+        ?CarbonInterface $from = null,
+        ?CarbonInterface $to = null,
     ): LengthAwarePaginator {
         $matches = fn (Builder|HasMany $segments) => $segments->whereLike('text', '%'.$keyword.'%');
 
@@ -39,6 +41,8 @@ class CallRepository
             ->when($category !== null, fn (Builder $query) => $query->where('category', $category))
             ->when($tag !== null, fn (Builder $query) => $query->whereJsonContains('suggested_tags', $tag))
             ->when($status !== null, fn (Builder $query) => $query->where('status', $status))
+            ->when($from !== null, fn (Builder $query) => $query->where(DB::raw('coalesce(called_at, created_at)'), '>=', $from))
+            ->when($to !== null, fn (Builder $query) => $query->where(DB::raw('coalesce(called_at, created_at)'), '<=', $to))
             ->orderByDesc(DB::raw('coalesce(called_at, created_at)'))
             ->orderByDesc('id')
             ->paginate($perPage)
@@ -66,7 +70,7 @@ class CallRepository
      */
     public function findWithTranscriptOrFail(int $id): Call
     {
-        return Call::query()->with(['segments', 'actionItems', 'report:id,code,title,status', 'converter:id,name'])->findOrFail($id);
+        return Call::query()->with(['segments', 'actionItems.doneBy:id,name', 'report:id,code,title,status', 'converter:id,name'])->findOrFail($id);
     }
 
     public function markConverted(Call $call, int $reportId, int $convertedBy): void

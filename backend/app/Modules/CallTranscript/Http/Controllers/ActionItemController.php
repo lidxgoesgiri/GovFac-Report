@@ -25,6 +25,6 @@ class ActionItemController extends Controller
      */
     public function update(UpdateActionItemRequest $request, int $id): ActionItemResource
     {
-        return new ActionItemResource($this->items->setDone($id, $request->done()));
+        return new ActionItemResource($this->items->setDone($id, $request->done(), $request->user()));
     }
 }

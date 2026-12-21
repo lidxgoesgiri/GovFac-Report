@@ -2,13 +2,14 @@
 
 namespace App\Modules\CallTranscript\Models;
 
+use App\Modules\Auth\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Table('call_action_items')]
-#[Fillable(['call_id', 'position', 'description', 'done_at'])]
+#[Fillable(['call_id', 'position', 'description', 'done_at', 'done_by'])]
 class ActionItem extends Model
 {
     /**
@@ -26,5 +27,11 @@ class ActionItem extends Model
     public function call(): BelongsTo
     {
         return $this->belongsTo(Call::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function doneBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'done_by');
     }
 }

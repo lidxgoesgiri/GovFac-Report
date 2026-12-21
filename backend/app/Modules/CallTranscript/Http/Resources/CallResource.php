@@ -42,6 +42,8 @@ class CallResource extends JsonResource
                 'id' => $item->id,
                 'description' => $item->description,
                 'done' => $item->done_at !== null,
+                'done_at' => $item->done_at,
+                'done_by' => $item->doneBy === null ? null : ['id' => $item->doneBy->id, 'name' => $item->doneBy->name],
             ])),
         ];
     }

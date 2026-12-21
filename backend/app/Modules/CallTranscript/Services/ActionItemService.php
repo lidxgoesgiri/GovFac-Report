@@ -2,6 +2,7 @@
 
 namespace App\Modules\CallTranscript\Services;
 
+use App\Modules\Auth\Models\User;
 use App\Modules\CallTranscript\Models\ActionItem;
 use App\Modules\CallTranscript\Repositories\ActionItemRepository;
 use Illuminate\Database\Eloquent\Collection;
@@ -22,11 +23,11 @@ class ActionItemService
     /**
      * @throws ModelNotFoundException
      */
-    public function setDone(int $id, bool $done): ActionItem
+    public function setDone(int $id, bool $done, User $admin): ActionItem
     {
         $item = $this->items->findOrFail($id);
-        $this->items->setDone($item, $done);
+        $this->items->setDone($item, $done, $admin->getKey());
 
-        return $item;
+        return $item->load('doneBy:id,name');
     }
 }

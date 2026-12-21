@@ -31,8 +31,13 @@ class ActionItemRepository
         return ActionItem::query()->findOrFail($id);
     }
 
-    public function setDone(ActionItem $item, bool $done): void
+    public function setDone(ActionItem $item, bool $done, int $adminId): void
     {
-        $item->update(['done_at' => $done ? now() : null]);
+        // Checking an item twice keeps the admin who finished it first.
+        if ($done && $item->done_at !== null) {
+            return;
+        }
+
+        $item->update(['done_at' => $done ? now() : null, 'done_by' => $done ? $adminId : null]);
     }
 }

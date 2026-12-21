@@ -21,6 +21,7 @@ class ActionItemResource extends JsonResource
             'description' => $this->description,
             'done' => $this->done_at !== null,
             'done_at' => $this->done_at,
+            'done_by' => $this->whenLoaded('doneBy', fn (): array => ['id' => $this->doneBy->id, 'name' => $this->doneBy->name]),
             'call' => $this->whenLoaded('call', fn (): array => [
                 'id' => $this->call->id,
                 'label' => $this->call->maskedLabel(),
