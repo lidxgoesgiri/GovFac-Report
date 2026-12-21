@@ -4,7 +4,9 @@ namespace App\Modules\Notification\Services;
 
 use App\Modules\Auth\Contracts\UserDirectory;
 use App\Modules\Government\Contracts\ReportSchedules;
+use App\Modules\Government\Events\ScheduleAdjusted;
 use App\Modules\Notification\Notifications\ReportForwardedToGovernment;
+use App\Modules\Notification\Notifications\ReportRescheduled;
 use App\Modules\Notification\Notifications\ReportScheduled;
 use App\Modules\Report\Events\ReportStatusChanged;
 use App\Modules\Shared\Enums\ReportStatus;
@@ -60,6 +62,20 @@ class GovernmentFlowNotificationService
             reportCode: $report->code,
             reportTitle: $report->title,
             schedule: $schedule,
+        ));
+    }
+
+    public function notifyReporterOfScheduleChange(ScheduleAdjusted $event): void
+    {
+        $report = $event->report;
+
+        $report->reporter?->notify(new ReportRescheduled(
+            reportId: $report->getKey(),
+            reportCode: $report->code,
+            reportTitle: $report->title,
+            startDate: $event->startDate,
+            targetEndDate: $event->targetEndDate,
+            reason: $event->reason,
         ));
     }
 }

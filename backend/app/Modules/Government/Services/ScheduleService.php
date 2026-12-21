@@ -3,6 +3,7 @@
 namespace App\Modules\Government\Services;
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Government\Events\ScheduleAdjusted;
 use App\Modules\Government\Models\Schedule;
 use App\Modules\Government\Repositories\ScheduleRepository;
 use App\Modules\Report\Contracts\ReportReview;
@@ -86,6 +87,8 @@ class ScheduleService
 
             $this->schedules->adjust($schedule, $startDate, $targetEndDate, $reason, $government->getKey());
         });
+
+        ScheduleAdjusted::dispatch($report, $startDate, $targetEndDate, $reason);
 
         return $this->reports->detail($reportId);
     }
