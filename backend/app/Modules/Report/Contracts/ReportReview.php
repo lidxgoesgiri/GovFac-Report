@@ -22,9 +22,10 @@ interface ReportReview
      * Reports in `admin_review`: most liked first, then the one waiting longest.
      * Each report carries a `waiting_since` attribute: when it last entered `admin_review`.
      *
+     * @param  string|null  $search  matched against code, title and description, case-insensitive
      * @return LengthAwarePaginator<int, Report> with photos, tags and reporter loaded
      */
-    public function paginateAwaitingReview(int $perPage = Pagination::DEFAULT_PER_PAGE): LengthAwarePaginator;
+    public function paginateAwaitingReview(int $perPage = Pagination::DEFAULT_PER_PAGE, ?string $search = null): LengthAwarePaginator;
 
     /**
      * Admin decisions (admin_review -> approved or rejected), newest first.

@@ -298,7 +298,7 @@ class CallApiTest extends CallTranscriptTestCase
 
     public function test_action_items_are_checked_on_the_server_and_open_ones_are_listed(): void
     {
-        $this->signInAsAdmin();
+        $admin = $this->signInAsAdmin();
         $call = Call::factory()->done()->create([
             'suggested_title' => 'Saluran air tersumbat',
             'phone_number' => '+6281234565678',
@@ -308,8 +308,14 @@ class CallApiTest extends CallTranscriptTestCase
 
         $this->patchJson("/api/v1/admin/calls/action-items/{$done->id}", ['done' => true])
             ->assertOk()
-            ->assertJsonPath('data.done', true);
+            ->assertJsonPath('data.done', true)
+            ->assertJsonPath('data.done_by.name', $admin->name);
         $this->assertNotNull($done->refresh()->done_at);
+
+        $this->getJson("/api/v1/admin/calls/{$call->id}")
+            ->assertOk()
+            ->assertJsonPath('data.action_items.0.done_by.name', $admin->name)
+            ->assertJsonPath('data.action_items.1.done_by', null);
 
         $this->getJson('/api/v1/admin/calls/action-items')
             ->assertOk()
@@ -317,8 +323,11 @@ class CallApiTest extends CallTranscriptTestCase
             ->assertJsonPath('data.0.id', $open->id)
             ->assertJsonPath('data.0.call.label', 'Saluran air tersumbat');
 
-        $this->patchJson("/api/v1/admin/calls/action-items/{$done->id}", ['done' => false])->assertOk();
+        $this->patchJson("/api/v1/admin/calls/action-items/{$done->id}", ['done' => false])
+            ->assertOk()
+            ->assertJsonPath('data.done_by', null);
         $this->assertNull($done->refresh()->done_at);
+        $this->assertNull($done->done_by);
     }
 
     public function test_checking_an_action_item_needs_a_boolean_and_an_existing_item(): void
@@ -338,5 +347,38 @@ class CallApiTest extends CallTranscriptTestCase
         $this->artisan('calls:poll-drive')
             ->expectsOutputToContain('Google Drive belum dikonfigurasi')
             ->assertSuccessful();
+    }
+
+    public function test_an_item_checked_twice_keeps_the_first_admin(): void
+    {
+        $first = $this->signInAsAdmin();
+        $item = Call::factory()->done()->create()->actionItems()->create(['position' => 0, 'description' => 'Kirim berkas']);
+        $this->patchJson("/api/v1/admin/calls/action-items/{$item->id}", ['done' => true])->assertOk();
+
+        $this->signInAsAdmin();
+        $this->patchJson("/api/v1/admin/calls/action-items/{$item->id}", ['done' => true])
+            ->assertOk()
+            ->assertJsonPath('data.done_by.id', $first->id);
+    }
+
+    public function test_the_feed_filters_by_whole_days_in_jakarta(): void
+    {
+        $this->signInAsAdmin();
+        // 00:30 on 20 December in Jakarta is still 19 December in UTC.
+        $early = Call::factory()->create(['called_at' => '2026-12-19 17:30:00']);
+        $late = Call::factory()->create(['called_at' => '2026-12-20 16:59:59']);
+        $nextDay = Call::factory()->create(['called_at' => '2026-12-20 17:00:00']);
+
+        $this->getJson('/api/v1/admin/calls?from=2026-12-20&to=2026-12-20')
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$late->id, $early->id]);
+
+        $this->getJson('/api/v1/admin/calls?from=2026-12-21')
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$nextDay->id]);
+
+        $this->getJson('/api/v1/admin/calls?from=2026-12-21&to=2026-12-20')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('to');
     }
 }

@@ -18,9 +18,9 @@ class EloquentReportReview implements ReportReview
         return $this->reports->findDetail($reportId);
     }
 
-    public function paginateAwaitingReview(int $perPage = Pagination::DEFAULT_PER_PAGE): LengthAwarePaginator
+    public function paginateAwaitingReview(int $perPage = Pagination::DEFAULT_PER_PAGE, ?string $search = null): LengthAwarePaginator
     {
-        return $this->reports->paginateAwaitingReview($perPage);
+        return $this->reports->paginateAwaitingReview($perPage, $search);
     }
 
     public function paginateDecisions(ReviewDecisionFilter $filter): LengthAwarePaginator

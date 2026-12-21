@@ -27,6 +27,7 @@ const CommunityPost = lazyNamed(loadCommunity, 'CommunityPost')
 const AdminDashboard = lazyNamed(loadAdmin, 'AdminDashboard')
 const AdminReports = lazyNamed(loadAdmin, 'AdminReports')
 const AdminHistory = lazyNamed(loadAdmin, 'AdminHistory')
+const AdminAccounts = lazyNamed(loadAdmin, 'AdminAccounts')
 const GovDashboard = lazyNamed(loadGov, 'GovDashboard')
 const GovVerified = lazyNamed(loadGov, 'GovVerified')
 const Schedules = lazyNamed(loadGov, 'Schedules')
@@ -82,6 +83,7 @@ export default function App() {
           <Route path="reports" element={<AdminReports />} />
           <Route path="reports/:id" element={<ReportDetail />} />
           <Route path="history" element={<AdminHistory />} />
+          <Route path="accounts" element={<AdminAccounts />} />
           <Route path="calls" element={<CallFeed />} />
           <Route path="calls/action-items" element={<CallActionItems />} />
           <Route path="calls/:id" element={<CallDetail />} />

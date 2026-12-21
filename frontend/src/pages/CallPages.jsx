@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowLeftRight, ArrowUpRight, FileCheck2, FilePlus2, Phone, RotateCcw, Search, Trash2, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, Async, Button, Card, Empty, Field, Modal, PageHeader, Pager, StatusBadge, cx } from '../components/ui'
+import { useAsync, Async, Button, Card, DateRange, Empty, Field, Modal, PageHeader, Pager, StatusBadge, cx, validRange } from '../components/ui'
+import { LocationPicker } from '../components/LocationMap'
 import {
   callAudioUrl,
   createReportFromCall,
@@ -163,11 +164,14 @@ function CallTagInput({ value, onChange, error }) {
   )
 }
 
+const EMPTY_PLACE = { latitude: null, longitude: null, location: '' }
+
 function ConvertReportModal({ open, call, onClose, onSuccess }) {
   const { toast } = useApp()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [tags, setTags] = useState([])
+  const [place, setPlace] = useState(EMPTY_PLACE)
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
 
@@ -176,6 +180,7 @@ function ConvertReportModal({ open, call, onClose, onSuccess }) {
     setTitle((call.suggestedTitle || '').slice(0, LIMIT.title))
     setDescription((call.summary || '').slice(0, LIMIT.description))
     setTags((call.suggestedTags || []).slice(0, LIMIT.tags))
+    setPlace(EMPTY_PLACE)
     setErrors({})
   }, [open, call])
 
@@ -186,6 +191,7 @@ function ConvertReportModal({ open, call, onClose, onSuccess }) {
     else if (title.trim().length > LIMIT.title) nextErrors.title = `Judul maksimal ${LIMIT.title} karakter.`
     if (!description.trim()) nextErrors.description = 'Deskripsi laporan wajib diisi.'
     else if (description.trim().length > LIMIT.description) nextErrors.description = `Deskripsi maksimal ${LIMIT.description} karakter.`
+    if (place.latitude == null && !place.location.trim()) nextErrors.location = 'Tandai titik di peta atau isi nama jalan/patokan lokasi kerusakan.'
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
@@ -195,6 +201,7 @@ function ConvertReportModal({ open, call, onClose, onSuccess }) {
         title: title.trim(),
         description: description.trim(),
         tags,
+        ...place,
       })
       toast(`Laporan ${created.code || `#${created.id}`} berhasil dibuat dan masuk antrean Ditinjau Admin.`)
       await onSuccess(created)
@@ -234,6 +241,18 @@ function ConvertReportModal({ open, call, onClose, onSuccess }) {
           error={errors.description}
           hint={`${description.length}/${LIMIT.description} karakter`}
         />
+        <fieldset className="space-y-2">
+          <legend className="text-[13px] font-semibold text-ink">Lokasi kerusakan<span className="ml-0.5 text-rose-600" aria-hidden="true">*</span></legend>
+          <p className="text-xs leading-relaxed text-muted">Tandai titiknya di peta. Bila titik persisnya tidak disebut penelepon, cukup isi nama jalan atau patokannya.</p>
+          <LocationPicker
+            onBehalf
+            latitude={place.latitude}
+            longitude={place.longitude}
+            location={place.location}
+            onChange={patch => { setPlace(p => ({ ...p, ...patch })); setErrors(v => ({ ...v, location: undefined, latitude: undefined, longitude: undefined })) }}
+            error={errors.location || errors.latitude || errors.longitude}
+          />
+        </fieldset>
         <CallTagInput value={tags} onChange={setTags} error={errors.tags || errors['tags.0']} />
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Batal</Button>
@@ -246,11 +265,13 @@ function ConvertReportModal({ open, call, onClose, onSuccess }) {
 
 export function CallFeed() {
   const [filters, setFilters] = useState({ q: '', category: '', status: '', page: 1 })
+  const [range, setRange] = useState({ from: '', to: '' })
   const [keyword, setKeyword] = useState('')
-  const s = useAsync(() => getCalls(filters), [filters.q, filters.category, filters.status, filters.page])
+  const { from, to } = validRange(range) ? range : { from: '', to: '' }
+  const s = useAsync(() => getCalls({ ...filters, from, to }), [filters.q, filters.category, filters.status, filters.page, from, to])
   const apply = changes => setFilters(f => ({ ...f, page: 1, ...changes }))
-  const hasFilter = Boolean(filters.q || filters.category || filters.status)
-  const reset = () => { setKeyword(''); setFilters({ q: '', category: '', status: '', page: 1 }) }
+  const hasFilter = Boolean(filters.q || filters.category || filters.status || range.from || range.to)
+  const reset = () => { setKeyword(''); setRange({ from: '', to: '' }); setFilters({ q: '', category: '', status: '', page: 1 }) }
 
   return (
     <>
@@ -287,6 +308,7 @@ export function CallFeed() {
           <Button type="submit" className="flex-1 sm:flex-none">Cari</Button>
           {hasFilter && <Button type="button" variant="outline" onClick={reset}>Reset</Button>}
         </div>
+        <DateRange className="w-full" value={range} onChange={v => { setRange(v); apply({}) }} />
       </form>
       <Async state={s}>{({ items, meta }) => items.length === 0 ? (
         <Empty text={hasFilter ? 'Tidak ada panggilan hotline yang cocok dengan saringan.' : 'Belum ada panggilan hotline yang tercatat.'} />
@@ -372,7 +394,7 @@ export function CallDetail() {
 
   const toggleItem = item => run(`item-${item.id}`, async () => {
     const updated = await setCallActionItemDone(item.id, !item.done)
-    return { ...call, actionItems: call.actionItems.map(x => (x.id === item.id ? { ...x, done: updated.done } : x)) }
+    return { ...call, actionItems: call.actionItems.map(x => (x.id === item.id ? { ...x, done: updated.done, doneAt: updated.doneAt, doneBy: updated.doneBy } : x)) }
   })
 
   const destroy = async () => {
@@ -547,7 +569,10 @@ export function CallDetail() {
                           onChange={() => toggleItem(item)}
                           className="mt-0.5 h-4 w-4 accent-brand"
                         />
-                        <span className={item.done ? 'text-muted line-through' : 'text-ink'}>{item.description}</span>
+                        <span>
+                          <span className={item.done ? 'text-muted line-through' : 'text-ink'}>{item.description}</span>
+                          {item.done && item.doneBy && <span className="block text-xs text-muted">Selesai oleh {item.doneBy}, {fmtCallTime(item.doneAt)}</span>}
+                        </span>
                       </label>
                     </li>
                   ))}

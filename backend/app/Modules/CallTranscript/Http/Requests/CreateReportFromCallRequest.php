@@ -20,6 +20,9 @@ class CreateReportFromCallRequest extends FormRequest
         return [
             'title' => ['sometimes', 'nullable', 'string', 'max:100'],
             'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
+            'location' => ['sometimes', 'nullable', 'string', 'max:255'],
             'tags' => ['sometimes', 'nullable', 'array', 'max:5'],
             'tags.*' => ['required', 'string', 'max:30', 'regex:/\A[\pL\pN_-]+\z/u'],
         ];

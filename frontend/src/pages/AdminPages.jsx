@@ -1,26 +1,23 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FileText, ShieldCheck, XCircle, Inbox } from 'lucide-react'
-import { useAsync, Async, ArrowLink, Button, Card, Empty, Filters, PageHeader, Pager, ReportList, StatCard, TagColumns, cx, fmtDate } from '../components/ui'
-import { getAdminHistory, getAdminQueue, getAdminStats } from '../services'
-import { REASON_LABEL } from '../constants'
+import { FileText, MailCheck, ShieldCheck, UserPlus, XCircle, Inbox } from 'lucide-react'
+import { useApp } from '../context/AppContext'
+import { useAsync, useDebounced, Async, ArrowLink, Button, Card, DateRange, Empty, Field, Filters, PageHeader, Pager, ReportList, StatCard, TagColumns, cx, fmtDate, validRange } from '../components/ui'
+import { createStaffAccount, getAdminHistory, getAdminQueue, getAdminStats } from '../services'
+import { REASON_LABEL, ROLE_LABEL } from '../constants'
 
 // Statistik dari GET /admin/stats (bisa dibatasi rentang tanggal, PBI-13), antrean dari GET /admin/reports/queue.
 // Rentang hanya memengaruhi statistik keputusan; jumlah antrean selalu yang menunggu saat ini.
 export function AdminDashboard() {
   const [range, setRange] = useState({ from: '', to: '' })
-  const valid = !range.from || !range.to || range.from <= range.to
-  const s = useAsync(() => Promise.all([getAdminStats(valid ? range : {}), getAdminQueue({ perPage: 5 })]), [range.from, range.to])
-  const dateCls = 'min-h-11 rounded-ctl border border-line bg-surface px-3 text-base text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-sm'
+  const s = useAsync(() => Promise.all([getAdminStats(validRange(range) ? range : {}), getAdminQueue({ perPage: 5 })]), [range.from, range.to])
   return (
     <>
       <PageHeader title="Ringkasan verifikasi" sub="Pantau antrean laporan yang lolos validasi AI dan keputusan Admin."
         action={<Link to="/admin/reports"><Button><Inbox size={16} />Buka antrean</Button></Link>} />
-      <div className="mb-4 flex flex-wrap items-end gap-2">
-        <label className="text-[13px]"><span className="mb-1 block font-semibold text-ink">Dari</span><input type="date" value={range.from} max={range.to || undefined} onChange={e => setRange(r => ({ ...r, from: e.target.value }))} className={dateCls} /></label>
-        <label className="text-[13px]"><span className="mb-1 block font-semibold text-ink">Sampai</span><input type="date" value={range.to} min={range.from || undefined} onChange={e => setRange(r => ({ ...r, to: e.target.value }))} className={dateCls} /></label>
-        {(range.from || range.to) && <Button variant="outline" onClick={() => setRange({ from: '', to: '' })}>Semua waktu</Button>}
-        <p className="w-full text-xs text-muted">{!valid ? 'Tanggal "Dari" harus sebelum "Sampai".' : range.from || range.to ? 'Statistik keputusan dibatasi rentang ini. Jumlah antrean tetap yang menunggu saat ini.' : 'Statistik sepanjang waktu.'}</p>
+      <div className="mb-4">
+        <DateRange value={range} onChange={setRange} />
+        {validRange(range) && <p className="mt-2 text-xs text-muted">{range.from || range.to ? 'Statistik keputusan dibatasi rentang ini. Jumlah antrean tetap yang menunggu saat ini.' : 'Statistik sepanjang waktu.'}</p>}
       </div>
       <Async state={s}>{([st, queue]) => {
         const waiting = queue.meta.total
@@ -36,7 +33,7 @@ export function AdminDashboard() {
             <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
               <section>
                 <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-ink">Perlu ditinjau</h2><ArrowLink to="/admin/reports" label="Buka seluruh antrean" /></div>
-                {queue.items.length ? <ReportList items={queue.items} base="/admin/reports" showAuthor /> : <Empty text="Semua laporan baru sudah ditinjau." />}
+                {queue.items.length ? <ReportList items={queue.items} base="/admin/reports" showAuthor showPriority /> : <Empty text="Semua laporan baru sudah ditinjau." />}
               </section>
               <div className="space-y-4">
                 <Card title="Alasan penolakan">
@@ -64,14 +61,15 @@ export function AdminDashboard() {
 export function AdminReports() {
   const [page, setPage] = useState(1)
   const [q, setQ] = useState('')
-  const s = useAsync(() => getAdminQueue({ page }), [page])
+  const term = useDebounced(q.trim())
+  const s = useAsync(() => getAdminQueue({ q: term, page }), [term, page])
   return (
     <>
-      <PageHeader compact title="Antrean review" sub="Laporan yang lolos validasi AI dan menunggu keputusan Anda. Buka laporan untuk menyetujui atau menolaknya." />
-      <Filters placeholder="Cari judul atau kode laporan..." q={q} setQ={setQ} />
-      <Async state={s}>{({ items, meta }) => !items.length ? <Empty text="Antrean kosong. Semua laporan sudah ditinjau." /> : (
+      <PageHeader compact title="Antrean review" sub="Diurutkan dari dukungan terbanyak, lalu yang paling lama menunggu. Buka laporan untuk menyetujui atau menolaknya." />
+      <Filters placeholder="Cari judul, isi, atau kode laporan..." q={q} setQ={v => { setQ(v); setPage(1) }} />
+      <Async state={s}>{({ items, meta }) => !items.length ? <Empty text={term ? 'Tidak ada laporan di antrean yang cocok.' : 'Antrean kosong. Semua laporan sudah ditinjau.'} /> : (
         <>
-          <ReportList showAuthor base="/admin/reports" items={items.filter(r => `${r.title} ${r.code || ''}`.toLowerCase().includes(q.toLowerCase()))} />
+          <ReportList showAuthor showPriority base="/admin/reports" items={items} />
           <Pager meta={meta} onPage={setPage} />
         </>
       )}</Async>
@@ -90,21 +88,24 @@ export function AdminHistory() {
   const [decision, setDecision] = useState('')
   const [page, setPage] = useState(1)
   const [q, setQ] = useState('')
-  const s = useAsync(() => getAdminHistory({ decision, page }), [decision, page])
+  const [range, setRange] = useState({ from: '', to: '' })
+  const term = useDebounced(q.trim())
+  const { from, to } = validRange(range) ? range : { from: '', to: '' }
+  const s = useAsync(() => getAdminHistory({ q: term, decision, from, to, page }), [term, decision, from, to, page])
   return (
     <>
-      <PageHeader compact title="Riwayat keputusan" sub="Laporan yang sudah Anda setujui atau tolak, terbaru di atas." />
-      <Filters placeholder="Cari judul atau kode laporan..." q={q} setQ={setQ}>
+      <PageHeader compact title="Riwayat keputusan" sub="Laporan yang sudah disetujui atau ditolak Admin, terbaru di atas." />
+      <Filters placeholder="Cari judul, isi, atau kode laporan..." q={q} setQ={v => { setQ(v); setPage(1) }}>
         <select value={decision} onChange={e => { setDecision(e.target.value); setPage(1) }} aria-label="Saring menurut keputusan" className="min-h-11 rounded-ctl border border-line bg-surface px-3 text-base font-medium text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 sm:w-56 lg:text-sm">
           <option value="">Semua keputusan</option><option value="approved">Disetujui</option><option value="rejected">Ditolak</option>
         </select>
       </Filters>
+      <DateRange className="mb-4" value={range} onChange={v => { setRange(v); setPage(1) }} />
       <Async state={s}>{({ items, meta }) => {
-        const shown = items.filter(d => `${d.report.title} ${d.report.code || ''}`.toLowerCase().includes(q.toLowerCase()))
-        if (!shown.length) return <Empty text={items.length ? 'Tidak ada keputusan yang cocok.' : 'Belum ada keputusan yang tercatat.'} />
+        if (!items.length) return <Empty text={term || decision || from || to ? 'Tidak ada keputusan yang cocok.' : 'Belum ada keputusan yang tercatat.'} />
         return (
           <>
-            <ul className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-card lg:bg-surface lg:shadow-card">{shown.map((d, i) => {
+            <ul className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-card lg:bg-surface lg:shadow-card">{items.map((d, i) => {
               const [label, style] = DECISION[d.decision] || [d.decision, 'bg-slate-100 text-slate-600']
               const body = (
                 <>
@@ -123,6 +124,67 @@ export function AdminHistory() {
           </>
         )
       }}</Async>
+    </>
+  )
+}
+
+const EMPTY_ACCOUNT = { name: '', email: '', role: 'government', position: '', agency: '' }
+
+// Akun Admin dan Pemerintah hanya bisa dibuat dari sini (SCRUM-110). Admin tidak pernah melihat atau
+// mengisi password: pemilik akun membuatnya sendiri lewat tautan di email.
+export function AdminAccounts() {
+  const { toast } = useApp()
+  const [f, setF] = useState(EMPTY_ACCOUNT)
+  const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
+  const [created, setCreated] = useState(null)
+  const gov = f.role === 'government'
+  const set = k => e => { setF(v => ({ ...v, [k]: e.target.value })); setErrors(v => ({ ...v, [k]: undefined })) }
+
+  const submit = async e => {
+    e.preventDefault()
+    const d = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()]))
+    const err = {}
+    if (!d.name) err.name = 'Nama wajib diisi.'
+    if (!d.email) err.email = 'Email wajib diisi.'
+    if (gov && !d.position) err.position = 'Jabatan wajib diisi.'
+    if (gov && !d.agency) err.agency = 'Instansi wajib diisi.'
+    setErrors(err)
+    if (Object.keys(err).length) return
+    setBusy(true)
+    try {
+      setCreated(await createStaffAccount(d))
+      setF(EMPTY_ACCOUNT)
+      toast('Akun berhasil dibuat.')
+    } catch (x) { setErrors(x.fields || {}); toast(x.message, 'error') } finally { setBusy(false) }
+  }
+
+  return (
+    <>
+      <PageHeader compact title="Buat akun" sub="Untuk petugas Admin dan Pemerintah. Warga mendaftar sendiri lewat halaman Daftar." />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,560px)_1fr] lg:items-start">
+        <Card>
+          <form onSubmit={submit} noValidate className="space-y-4">
+            <Field as="select" label="Peran" value={f.role} error={errors.role} onChange={set('role')}>
+              <option value="government">{ROLE_LABEL.government}</option>
+              <option value="admin">{ROLE_LABEL.admin}</option>
+            </Field>
+            <Field label="Nama lengkap" required maxLength={255} autoComplete="off" value={f.name} error={errors.name} onChange={set('name')} />
+            <Field label="Email" type="email" required maxLength={255} autoComplete="off" value={f.email} error={errors.email} onChange={set('email')} hint="Tautan untuk membuat password dikirim ke alamat ini." />
+            {gov && <>
+              <Field label="Jabatan" required maxLength={255} placeholder="Contoh: Kepala Bidang Jalan dan Jembatan" value={f.position} error={errors.position} onChange={set('position')} />
+              <Field label="Instansi" required maxLength={255} placeholder="Contoh: Dinas PU Bina Marga" value={f.agency} error={errors.agency} onChange={set('agency')} />
+            </>}
+            <Button type="submit" loading={busy} className="w-full sm:w-auto"><UserPlus size={16} />Buat akun</Button>
+          </form>
+        </Card>
+        {created && (
+          <div role="status" className="rounded-card bg-brand-50 p-5 text-sm text-on-brand-50">
+            <p className="flex items-center gap-2 font-bold"><MailCheck size={18} className="shrink-0" aria-hidden="true" />Akun {ROLE_LABEL[created.role]} untuk {created.name} sudah dibuat</p>
+            <p className="mt-2 leading-relaxed">Minta pemilik akun membuka email di <b className="break-all">{created.email}</b> dan membuat password. Tautannya berlaku 30 menit. Bila terlewat, tautan baru bisa diminta lewat "Lupa password" di halaman masuk.</p>
+          </div>
+        )}
+      </div>
     </>
   )
 }

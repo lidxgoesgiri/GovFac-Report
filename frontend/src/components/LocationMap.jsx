@@ -70,7 +70,8 @@ function geoErrorText(err) {
   return 'Gagal mengambil lokasi perangkat. Silakan tandai titik langsung di peta.'
 }
 
-export function LocationPicker({ latitude, longitude, location, onChange, error }) {
+// onBehalf: dipakai petugas yang mencatat lokasi milik orang lain, jadi tombol "Lokasi saya" disembunyikan.
+export function LocationPicker({ latitude, longitude, location, onChange, error, onBehalf }) {
   const mapEl = useRef(null)
   const mapRef = useRef(null)
   const markerRef = useRef(null)
@@ -281,7 +282,7 @@ export function LocationPicker({ latitude, longitude, location, onChange, error 
             {hasCoords ? 'Geser pin atau ketuk peta untuk mengubah titik' : 'Ketuk peta untuk menandai titik lokasi'}
           </span>
         </div>
-        <button
+        {!onBehalf && <button
           type="button"
           onClick={useMyLocation}
           disabled={locating}
@@ -289,7 +290,7 @@ export function LocationPicker({ latitude, longitude, location, onChange, error 
         >
           {locating ? <Loader2 size={15} className="animate-spin text-brand" aria-hidden="true" /> : <LocateFixed size={15} className="text-brand" aria-hidden="true" />}
           {locating ? 'Mencari GPS...' : 'Lokasi saya'}
-        </button>
+        </button>}
       </div>
 
       {geoWarn && <p className="text-xs font-medium text-danger" role="alert">{geoWarn}</p>}
@@ -306,7 +307,7 @@ export function LocationPicker({ latitude, longitude, location, onChange, error 
       )}
 
       <Field
-        label="Nama jalan / patokan (opsional)"
+        label={onBehalf ? 'Nama jalan / patokan' : 'Nama jalan / patokan (opsional)'}
         maxLength={LIMIT.location}
         placeholder="Terisi otomatis dari peta, bisa Anda lengkapi (mis. Depan Pasar Wonokromo)"
         value={location || ''}

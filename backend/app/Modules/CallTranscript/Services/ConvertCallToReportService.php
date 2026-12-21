@@ -33,7 +33,9 @@ class ConvertCallToReportService
      *
      * Nomor penelepon tetap disimpan di tabel `calls` dan tidak pernah disalin ke laporan.
      *
-     * @param  array{title?: string|null, description?: string|null, tags?: list<string>|null}  $overrides
+     * Laporan butuh titik peta atau nama jalan/patokan, supaya petugas tahu tempat perbaikannya.
+     *
+     * @param  array{title?: string|null, description?: string|null, tags?: list<string>|null, latitude?: float|int|string|null, longitude?: float|int|string|null, location?: string|null}  $overrides
      * @return array{call: Call, report: Report}
      *
      * @throws ModelNotFoundException
@@ -64,6 +66,9 @@ class ConvertCallToReportService
             $description = $this->resolveDescription($call, $overrides['description'] ?? null);
             $tags = $this->resolveTags($call, array_key_exists('tags', $overrides) ? $overrides['tags'] : null);
 
+            $location = trim((string) ($overrides['location'] ?? ''));
+            $hasPoint = isset($overrides['latitude'], $overrides['longitude']);
+
             $errors = [];
 
             if ($title === '') {
@@ -74,6 +79,10 @@ class ConvertCallToReportService
                 $errors['description'] = ['Deskripsi laporan wajib diisi karena panggilan belum memiliki ringkasan.'];
             }
 
+            if ($location === '' && ! $hasPoint) {
+                $errors['location'] = ['Tandai titik di peta atau isi nama jalan/patokan lokasi kerusakan.'];
+            }
+
             if ($errors !== []) {
                 throw ValidationException::withMessages($errors);
             }
@@ -82,6 +91,9 @@ class ConvertCallToReportService
                 'title' => $title,
                 'description' => $description,
                 'tags' => $tags,
+                'latitude' => $hasPoint ? (float) $overrides['latitude'] : null,
+                'longitude' => $hasPoint ? (float) $overrides['longitude'] : null,
+                'location' => $location === '' ? null : $location,
             ]);
 
             $this->calls->markConverted($call, $report->id, $admin->id);

@@ -133,13 +133,13 @@ const toDecision = d => ({
   id: d.id, decision: d.decision, reason: d.reason_category, note: d.note, actor: d.decided_by?.name ?? null, at: d.decided_at,
   report: { id: d.report.id, code: d.report.code, title: d.report.title, status: d.report.status, author: d.report.reporter?.name ?? null },
 })
-export const getAdminHistory = ({ decision, page = 1, perPage = 10 } = {}) =>
-  http.get('/admin/reports/history', { params: { decision: decision || undefined, page, per_page: perPage } })
+export const getAdminHistory = ({ q, decision, from, to, page = 1, perPage = 10 } = {}) =>
+  http.get('/admin/reports/history', { params: { q: q || undefined, decision: decision || undefined, from: from || undefined, to: to || undefined, page, per_page: perPage } })
     .then(r => ({ items: r.data.data.map(toDecision), meta: toMeta(r.data.meta) }))
 
 // ---------- VERIFIKASI ADMIN (PBI-15, PBI-16, PBI-17) ----------
-export const getAdminQueue = ({ page = 1, perPage = 20 } = {}) =>
-  http.get('/admin/reports/queue', { params: { page, per_page: perPage } })
+export const getAdminQueue = ({ q, page = 1, perPage = 20 } = {}) =>
+  http.get('/admin/reports/queue', { params: { q: q || undefined, page, per_page: perPage } })
     .then(r => ({ items: r.data.data.map(x => ({ ...toReport(x), waitingSince: x.waiting_since })), meta: toMeta(r.data.meta) }))
 export const getAdminStats = ({ from, to } = {}) => http.get('/admin/stats', { params: { from: from || undefined, to: to || undefined } }).then(r => {
   const d = r.data.data
@@ -148,6 +148,10 @@ export const getAdminStats = ({ from, to } = {}) => http.get('/admin/stats', { p
 export const approveReport = (id, note) => http.post(`/admin/reports/${id}/approve`, { note: note || null }).then(() => null)
 export const rejectReport = (id, reason, note) => http.post(`/admin/reports/${id}/reject`, { reason_category: reason, note }).then(() => null)
 export const forwardReport = id => http.post(`/admin/reports/${id}/forward`).then(() => null)
+
+// SCRUM-110: akun Admin atau Pemerintah. Pemiliknya menerima email berisi tautan untuk membuat password sendiri.
+export const createStaffAccount = ({ name, email, role, position, agency }) =>
+  http.post('/admin/users', { name, email, role, position: role === 'government' ? position : null, agency: role === 'government' ? agency : null }).then(r => r.data.data)
 
 // ---------- PEMERINTAH (PBI-18 s.d. PBI-22) ----------
 const toGovItem = x => ({ ...toReport(x), forwardedAt: x.forwarded_at ?? null })
@@ -256,23 +260,26 @@ const toCall = c => ({
     endMs: s.end_ms,
     text: s.text,
   })),
-  actionItems: c.action_items ?? [],
+  actionItems: (c.action_items ?? []).map(i => ({ id: i.id, description: i.description, done: i.done, doneAt: i.done_at ?? null, doneBy: i.done_by?.name ?? null })),
 })
 const toCallActionItem = i => ({
   id: i.id,
   description: i.description,
   done: i.done,
   doneAt: i.done_at ?? null,
+  doneBy: i.done_by?.name ?? null,
   call: i.call ? { id: i.call.id, label: i.call.label, calledAt: i.call.called_at } : null,
 })
 
-export const getCalls = ({ q, category, tag, status, page = 1, perPage = 20 } = {}) =>
+export const getCalls = ({ q, category, tag, status, from, to, page = 1, perPage = 20 } = {}) =>
   http.get('/admin/calls', {
     params: {
       q: q || undefined,
       category: category || undefined,
       tag: tag || undefined,
       status: status || undefined,
+      from: from || undefined,
+      to: to || undefined,
       page,
       per_page: perPage,
     },
@@ -283,11 +290,14 @@ export const callAudioUrl = id => `${http.defaults.baseURL}/admin/calls/${id}/au
 export const retryCall = id => http.post(`/admin/calls/${id}/retry`).then(r => toCall(r.data.data))
 export const swapCallSpeakers = id => http.patch(`/admin/calls/${id}/speakers`).then(r => toCall(r.data.data))
 export const deleteCall = id => http.delete(`/admin/calls/${id}`).then(() => null)
-export const createReportFromCall = (id, { title, description, tags } = {}) =>
+export const createReportFromCall = (id, { title, description, tags, latitude, longitude, location } = {}) =>
   http.post(`/admin/calls/${id}/report`, {
     title: title?.trim() || null,
     description: description?.trim() || null,
     tags: Array.isArray(tags) ? tags : [],
+    latitude: latitude ?? null,
+    longitude: longitude ?? null,
+    location: location?.trim() || null,
   }).then(r => {
     const d = r.data.data
     return {
