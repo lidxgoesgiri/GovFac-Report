@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useId } from 'react'
 import { Link } from 'react-router-dom'
-import { Loader2, X, Inbox, AlertTriangle, Search, MapPin, CalendarDays, Clock, Loader, ShieldCheck, BadgeCheck, CalendarCheck, XCircle, Ban, Check, Send, ChevronLeft, ChevronRight, ArrowUpRight, Sparkles } from 'lucide-react'
-import { STATUS_LABEL, PIPELINE } from '../constants'
+import { Loader2, X, Inbox, AlertTriangle, Search, MapPin, CalendarDays, Clock, Loader, ShieldCheck, BadgeCheck, CalendarCheck, XCircle, Ban, Check, Send, ChevronLeft, ChevronRight, ArrowUpRight, Sparkles, ThumbsUp } from 'lucide-react'
+import { CRITICALITY_DOT, CRITICALITY_LABEL, STATUS_LABEL, PIPELINE } from '../constants'
 
 export const cx = (...a) => a.filter(Boolean).join(' ')
 
@@ -19,6 +19,13 @@ export function useAsync(fn, deps = []) {
   useEffect(() => { run(false) }, [run])
   const mutate = useCallback(updater => set(p => ({ ...p, data: typeof updater === 'function' ? updater(p.data) : updater })), [])
   return { ...s, reload: run, mutate }
+}
+
+// Nilai yang mengikuti ketikan setelah jeda singkat, supaya pencarian tidak memanggil API tiap huruf.
+export function useDebounced(value, ms = 300) {
+  const [late, setLate] = useState(value)
+  useEffect(() => { const t = setTimeout(() => setLate(value), ms); return () => clearTimeout(t) }, [value, ms])
+  return late
 }
 
 export function Button({ variant = 'primary', loading, className, children, ...p }) {
@@ -91,10 +98,32 @@ export function Filters({ q, setQ, status, setStatus, statuses, placeholder = 'C
   return <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:gap-2.5"><div className="relative flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} aria-label={placeholder} className={cx(CTL, 'py-2.5 pl-10 pr-3')}/></div>{setStatus && <select value={status} onChange={e => setStatus(e.target.value)} aria-label="Saring menurut status" className={cx(CTL, 'px-3 py-2.5 font-medium sm:w-56')}><option value="">Semua status</option>{(statuses || Object.keys(STATUS_LABEL)).map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select>}{children}</div>
 }
 
+// Rentang tanggal "Dari" dan "Sampai" (YYYY-MM-DD). Rentang terbalik tidak dikirim ke backend.
+export const validRange = ({ from, to }) => !from || !to || from <= to
+export function DateRange({ value, onChange, className }) {
+  const field = (key, label, limits) => <label className="min-w-0 flex-1 text-[13px] sm:flex-none"><span className="mb-1 block font-semibold text-ink">{label}</span><input type="date" value={value[key]} {...limits} onChange={e => onChange({ ...value, [key]: e.target.value })} className={cx(CTL, 'px-3')} /></label>
+  return <div className={className}>
+    <div className="flex flex-wrap items-end gap-2">
+      {field('from', 'Dari', { max: value.to || undefined })}
+      {field('to', 'Sampai', { min: value.from || undefined })}
+      {(value.from || value.to) && <Button type="button" variant="outline" onClick={() => onChange({ from: '', to: '' })}>Semua waktu</Button>}
+    </div>
+    {!validRange(value) && <p className="mt-1.5 text-xs font-medium text-danger" role="alert">Tanggal "Dari" harus sebelum "Sampai".</p>}
+  </div>
+}
+
+// Urgensi dan jumlah dukungan: dasar urutan antrean Admin dan Pemerintah.
+function Priority({ report: r }) {
+  return <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-semibold text-ink">
+    <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: CRITICALITY_DOT[r.criticality] || '#C9D1CC' }} aria-hidden="true" />{r.criticality ? `Urgensi ${CRITICALITY_LABEL[r.criticality].toLowerCase()}` : 'Urgensi belum dinilai'}</span>
+    <span className="inline-flex items-center gap-1.5"><ThumbsUp size={13} className="text-muted" aria-hidden="true" />{r.likesCount || 0} dukungan</span>
+  </p>
+}
+
 // Mobile: tiap laporan satu kartu seperti desain. Desktop (lg): satu panel dengan baris bergaris pemisah.
-export function ReportList({ items, base, showAuthor }) {
+export function ReportList({ items, base, showAuthor, showPriority }) {
   if (!items.length) return <Empty text="Tidak ada laporan yang cocok." />
-  return <div className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-card lg:bg-surface lg:p-2 lg:shadow-card">{items.map((r, i) => <Link key={r.id} to={`${base}/${r.id}`} className={cx('group block rounded-card bg-surface p-4 shadow-card transition hover:bg-subtle lg:rounded-2xl lg:px-4 lg:py-3.5 lg:shadow-none', i > 0 && 'lg:mt-1')}><div className="flex items-center justify-between gap-3"><p className="truncate font-mono text-xs text-muted">{r.code || `#${r.id}`}</p><StatusBadge status={r.status} /></div><p className="mt-1.5 text-[15px] font-semibold leading-snug text-ink group-hover:text-brand lg:text-sm">{r.title}</p><p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">{r.tags?.length > 0 && <span>{r.tags.map(t => `#${t}`).join(' ')}</span>}{r.location && <span className="inline-flex items-center gap-1"><MapPin size={12} />{r.location}</span>}{showAuthor && r.author && <span>{r.author}</span>}<span className="inline-flex items-center gap-1"><CalendarDays size={12} />{fmtDate(r.date)}</span>{r.schedule && <span className="inline-flex items-center gap-1 font-medium text-brand"><CalendarCheck size={12} />Jadwal: {fmtDate(r.schedule.date)}</span>}</p><StatusPipeline report={r} mini /></Link>)}</div>
+  return <div className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-card lg:bg-surface lg:p-2 lg:shadow-card">{items.map((r, i) => <Link key={r.id} to={`${base}/${r.id}`} className={cx('group block rounded-card bg-surface p-4 shadow-card transition hover:bg-subtle lg:rounded-2xl lg:px-4 lg:py-3.5 lg:shadow-none', i > 0 && 'lg:mt-1')}><div className="flex items-center justify-between gap-3"><p className="truncate font-mono text-xs text-muted">{r.code || `#${r.id}`}</p><StatusBadge status={r.status} /></div><p className="mt-1.5 text-[15px] font-semibold leading-snug text-ink group-hover:text-brand lg:text-sm">{r.title}</p><p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">{r.tags?.length > 0 && <span>{r.tags.map(t => `#${t}`).join(' ')}</span>}{r.location && <span className="inline-flex items-center gap-1"><MapPin size={12} />{r.location}</span>}{showAuthor && r.author && <span>{r.author}</span>}<span className="inline-flex items-center gap-1"><CalendarDays size={12} />{fmtDate(r.date)}</span>{r.schedule && <span className="inline-flex items-center gap-1 font-medium text-brand"><CalendarCheck size={12} />Jadwal: {fmtDate(r.schedule.date)}</span>}</p>{showPriority && <Priority report={r} />}<StatusPipeline report={r} mini /></Link>)}</div>
 }
 export function SignaturePad({ onChange, label = 'Kotak tanda tangan' }) {
   const [empty, setEmpty] = useState(true)

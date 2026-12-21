@@ -72,6 +72,8 @@ export const STEP_INFO = {
 }
 export const REASON_LABEL = { duplicate: 'Duplikat', unclear_evidence: 'Bukti kurang jelas', not_public_facility: 'Bukan fasilitas umum', incomplete: 'Tidak lengkap', other: 'Lainnya' }
 export const CRITICALITY_LABEL = { low: 'Rendah', medium: 'Sedang', high: 'Tinggi' }
+// Titik warna urgensi untuk label netral (daftar laporan dan chip di atas foto).
+export const CRITICALITY_DOT = { high: '#C8372A', medium: '#E09A12', low: '#8A938E' }
 // Tingkat kritis diisi validasi AI di backend. Warna naik dari tenang ke mendesak.
 export const CRITICALITY_STYLE = {
   high: 'bg-[#FDE8E8] text-[#9A1515] ring-1 ring-[#F5C2C2] dark:bg-[#3A1515] dark:text-[#FFB4B4] dark:ring-[#6B2424]',

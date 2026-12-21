@@ -179,12 +179,15 @@ export const getAudit = () => wait(reports.filter(r => r.schedule).flatMap(r => 
   ...(r.schedule.changes || []).map((c, i) => ({ id: `${r.id}-${i}`, iso: c.at, actor: c.actor, action: `Jadwal digeser dari ${c.oldDate} s.d. ${c.oldEndDate} ke ${c.newDate} s.d. ${c.newEndDate}. Alasan: ${c.reason}`, reportId: r.id, title: r.title })),
 ]).sort((x, y) => y.iso.localeCompare(x.iso)).map(({ iso, ...e }) => ({ ...e, at: new Date(iso).toLocaleString('id-ID'), actor: e.actor || 'Pemerintah' })), 300)
 
+// Pencarian daftar Admin dan Pemerintah: judul, isi, atau kode laporan.
+const matches = (r, q) => !q || [r.title, r.description, r.code].some(x => (x || '').toLowerCase().includes(q.toLowerCase()))
+
 // ---------- RIWAYAT KEPUTUSAN ADMIN (PBI-16) ----------
-export const getAdminHistory = ({ decision, page = 1, perPage = 10 } = {}) => wait(paginate(
+export const getAdminHistory = ({ q, decision, from, to, page = 1, perPage = 10 } = {}) => wait(paginate(
   reports.flatMap(r => r.history.filter(x => ['approved', 'rejected'].includes(x.status)).map((x, i) => ({
     id: `${r.id}-${i}`, decision: x.status, reason: x.reason, note: x.note, actor: x.actor, at: x.at,
     report: { id: r.id, code: r.code, title: r.title, status: r.status, author: r.author },
-  }))).filter(d => !decision || d.decision === decision).sort((a, b) => b.at.localeCompare(a.at)),
+  }))).filter(d => (!decision || d.decision === decision) && matches(d.report, q) && (!from || d.at.slice(0, 10) >= from) && (!to || d.at.slice(0, 10) <= to)).sort((a, b) => b.at.localeCompare(a.at)),
   page, perPage))
 
 // ---------- VERIFIKASI ADMIN & PEMERINTAH ----------
@@ -196,8 +199,8 @@ const decide = (id, from, patch, note) => {
   if (r.status !== from) return fail(`Aksi ini hanya untuk laporan berstatus ${from}, bukan ${r.status}.`, 409)
   return updateReport(id, patch, note, actor()).then(() => null)
 }
-export const getAdminQueue = ({ page = 1, perPage = 20 } = {}) =>
-  wait(paginate(reports.filter(r => r.status === 'admin_review').map(r => ({ ...r, waitingSince: r.date })).sort((a, b) => a.id - b.id), page, perPage), 300)
+export const getAdminQueue = ({ q, page = 1, perPage = 20 } = {}) =>
+  wait(paginate(reports.filter(r => r.status === 'admin_review' && matches(r, q)).map(r => ({ ...r, waitingSince: r.date })).sort((a, b) => a.id - b.id), page, perPage), 300)
 export const getAdminStats = ({ from, to } = {}) => {
   const inRange = at => (!from || at.slice(0, 10) >= from) && (!to || at.slice(0, 10) <= to)
   const decisions = reports.flatMap(r => r.history).filter(x => x.actor && ['approved', 'rejected'].includes(x.status) && inRange(x.at))

@@ -6,7 +6,7 @@ import { useAsync, Async, Card, Empty, PageHeader, Pager, StageBar, StatusBadge,
 import { LocationPreviewMap } from '../components/LocationMap'
 import { getFeed, getMyReports, getMyStats, getReport, setLike, suggestTags } from '../services'
 import { ScheduleChanges } from './ReportDetail'
-import { CATEGORIES, CATEGORY_LABEL, CRITICALITY_LABEL, CRITICALITY_STYLE, FEED_STATUSES, GROUP_INFO, PIPELINE, STATUS_LABEL, STEP_NEXT, countGroups } from '../constants'
+import { CATEGORIES, CATEGORY_LABEL, CRITICALITY_DOT, CRITICALITY_LABEL, CRITICALITY_STYLE, FEED_STATUSES, GROUP_INFO, PIPELINE, STATUS_LABEL, STEP_NEXT, countGroups } from '../constants'
 
 // Feed Komunitas bergaya postingan: siapa yang melapor, foto, tahap penanganan, lalu tombol dukung.
 // Urutan bawaan "Paling didukung", jadi laporan yang paling banyak didukung warga ada di atas.
@@ -26,11 +26,10 @@ function timeAgo(iso) {
 }
 
 // Di atas foto chip urgensi selalu putih dengan titik warna, supaya terbaca di foto terang maupun gelap.
-const LEVEL_DOT = { high: '#C8372A', medium: '#E09A12', low: '#8A938E' }
 function CriticalityChip({ level, className, onPhoto }) {
   if (!level) return null
   const label = `Urgensi ${(CRITICALITY_LABEL[level] || level).toLowerCase()}`
-  if (onPhoto) return <span className={cx('inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[#14201A] shadow-card', className)}><span className="h-2 w-2 rounded-full" style={{ background: LEVEL_DOT[level] }} aria-hidden="true" />{label}</span>
+  if (onPhoto) return <span className={cx('inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[#14201A] shadow-card', className)}><span className="h-2 w-2 rounded-full" style={{ background: CRITICALITY_DOT[level] }} aria-hidden="true" />{label}</span>
   return <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', CRITICALITY_STYLE[level], className)}>{label}</span>
 }
 

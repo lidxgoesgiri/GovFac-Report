@@ -132,13 +132,13 @@ const toDecision = d => ({
   id: d.id, decision: d.decision, reason: d.reason_category, note: d.note, actor: d.decided_by?.name ?? null, at: d.decided_at,
   report: { id: d.report.id, code: d.report.code, title: d.report.title, status: d.report.status, author: d.report.reporter?.name ?? null },
 })
-export const getAdminHistory = ({ decision, page = 1, perPage = 10 } = {}) =>
-  http.get('/admin/reports/history', { params: { decision: decision || undefined, page, per_page: perPage } })
+export const getAdminHistory = ({ q, decision, from, to, page = 1, perPage = 10 } = {}) =>
+  http.get('/admin/reports/history', { params: { q: q || undefined, decision: decision || undefined, from: from || undefined, to: to || undefined, page, per_page: perPage } })
     .then(r => ({ items: r.data.data.map(toDecision), meta: toMeta(r.data.meta) }))
 
 // ---------- VERIFIKASI ADMIN (PBI-15, PBI-16, PBI-17) ----------
-export const getAdminQueue = ({ page = 1, perPage = 20 } = {}) =>
-  http.get('/admin/reports/queue', { params: { page, per_page: perPage } })
+export const getAdminQueue = ({ q, page = 1, perPage = 20 } = {}) =>
+  http.get('/admin/reports/queue', { params: { q: q || undefined, page, per_page: perPage } })
     .then(r => ({ items: r.data.data.map(x => ({ ...toReport(x), waitingSince: x.waiting_since })), meta: toMeta(r.data.meta) }))
 export const getAdminStats = ({ from, to } = {}) => http.get('/admin/stats', { params: { from: from || undefined, to: to || undefined } }).then(r => {
   const d = r.data.data
