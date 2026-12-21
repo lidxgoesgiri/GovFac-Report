@@ -16,7 +16,7 @@ interface ReportCreator
     /**
      * Buat laporan dari panggilan hotline yang langsung berstatus `admin_review`.
      *
-     * @param  array{title: string, description: string, tags: list<string>}  $data
+     * @param  array{title: string, description: string, tags: list<string>, latitude?: float|null, longitude?: float|null, location?: string|null}  $data
      */
     public function createFromHotline(User $actor, array $data): Report;
 }

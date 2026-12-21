@@ -582,6 +582,7 @@ class EndToEndWorkflowTest extends TestCase
             'title' => 'Lampu lalu lintas padam di Simpang Lima',
             'description' => 'Lampu lalu lintas mati total sejak pukul 07.00 WIB berdasarkan laporan hotline warga.',
             'tags' => ['lampu-jalan', 'lalu-lintas'],
+            'location' => 'Simpang Lima, Surabaya',
         ], $adminCookies)
             ->assertCreated()
             ->assertJsonPath('data.status', 'admin_review')

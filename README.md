@@ -670,7 +670,7 @@ Semua endpoint berada di bawah `/api/v1` dan berformat JSON. Autentikasi memakai
 | GET | `/admin/calls/{id}` | Admin | Detail: ringkasan, tindak lanjut, segmen transkrip |  |
 | GET | `/admin/calls/{id}/audio` | Admin | Mengalirkan audio, mendukung `Range` |  |
 | POST | `/admin/calls/{id}/reprocess` | Admin | Memproses ulang panggilan `failed` |  |
-| POST | `/admin/calls/{id}/report` | Admin | Membuat laporan dari panggilan, langsung `admin_review` | `title`, `description`, `tags[]` |
+| POST | `/admin/calls/{id}/report` | Admin | Membuat laporan dari panggilan, langsung `admin_review`; wajib ada titik peta atau `location` | `title`, `description`, `tags[]`, `latitude`, `longitude`, `location` |
 | PATCH | `/admin/action-items/{id}/toggle` | Admin | Membalik status selesai tindak lanjut |  |
 
 #### Bentuk objek utama

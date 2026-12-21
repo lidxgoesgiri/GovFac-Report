@@ -33,8 +33,10 @@ class ConvertCallToReportTest extends CallTranscriptTestCase
             'suggested_tags' => ['jalan-rusak', 'pasar'],
         ]);
 
-        $response = $this->postJson("/api/v1/admin/calls/{$call->id}/report")
+        $response = $this->postJson("/api/v1/admin/calls/{$call->id}/report", ['location' => 'Depan Pasar Wonokromo'])
             ->assertCreated()
+            ->assertJsonPath('data.location', 'Depan Pasar Wonokromo')
+            ->assertJsonPath('data.latitude', null)
             ->assertJsonPath('data.title', 'Jalan berlubang di depan pasar')
             ->assertJsonPath('data.description', "- Penelepon melaporkan lubang besar di depan pasar.\n- Mengganggu kendaraan roda dua.")
             ->assertJsonPath('data.status', 'admin_review')
@@ -113,8 +115,12 @@ class ConvertCallToReportTest extends CallTranscriptTestCase
             'title' => 'Lampu PJU padam di Jl. Sudirman',
             'description' => 'Tiga tiang lampu penerangan jalan padam sejak dua hari lalu.',
             'tags' => ['#Lampu-Jalan', 'pju_rusak'],
+            'latitude' => -7.2905,
+            'longitude' => 112.7341,
         ])
             ->assertCreated()
+            ->assertJsonPath('data.latitude', -7.2905)
+            ->assertJsonPath('data.longitude', 112.7341)
             ->assertJsonPath('data.title', 'Lampu PJU padam di Jl. Sudirman')
             ->assertJsonPath('data.description', 'Tiga tiang lampu penerangan jalan padam sejak dua hari lalu.')
             ->assertJsonPath('data.tags', ['lampu-jalan', 'pju_rusak'])
@@ -181,7 +187,7 @@ class ConvertCallToReportTest extends CallTranscriptTestCase
         $this->signInAsAdmin();
         $call = Call::factory()->done()->create();
 
-        $this->postJson("/api/v1/admin/calls/{$call->id}/report")->assertCreated();
+        $this->postJson("/api/v1/admin/calls/{$call->id}/report", ['location' => 'Jl. Darmo'])->assertCreated();
 
         $this->postJson("/api/v1/admin/calls/{$call->id}/report")
             ->assertConflict()
@@ -219,5 +225,21 @@ class ConvertCallToReportTest extends CallTranscriptTestCase
         $this->postJson("/api/v1/admin/calls/{$emptyCall->id}/report")
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['title', 'description']);
+    }
+
+    public function test_a_report_from_a_call_needs_a_location(): void
+    {
+        $this->signInAsAdmin();
+        $call = Call::factory()->done()->create();
+
+        $this->postJson("/api/v1/admin/calls/{$call->id}/report", ['location' => '  '])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('location');
+
+        $this->postJson("/api/v1/admin/calls/{$call->id}/report", ['latitude' => -7.29])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('longitude');
+
+        $this->assertDatabaseCount('reports', 0);
     }
 }

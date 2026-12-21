@@ -23,12 +23,19 @@ class EloquentReportCreator implements ReportCreator
     ) {}
 
     /**
-     * @param  array{title: string, description: string, tags: list<string>}  $data
+     * @param  array{title: string, description: string, tags: list<string>, latitude?: float|null, longitude?: float|null, location?: string|null}  $data
      */
     public function createFromHotline(User $actor, array $data): Report
     {
         return DB::transaction(function () use ($actor, $data): Report {
-            $report = $this->reports->create($actor, $data['title'], $data['description']);
+            $report = $this->reports->create(
+                $actor,
+                $data['title'],
+                $data['description'],
+                $data['latitude'] ?? null,
+                $data['longitude'] ?? null,
+                $data['location'] ?? null,
+            );
             $this->reports->assignCode($report, $this->codes->generate($report->id, $report->created_at));
 
             $normalizedTags = array_values(array_unique(array_filter(
