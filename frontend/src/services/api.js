@@ -209,7 +209,7 @@ export const downloadReportPdf = async (id, code) => {
 }
 
 // ---------- NOTIFIKASI (PBI-3) ----------
-const toNotification = n => ({ id: n.id, type: n.type, title: n.data?.title ?? 'Notifikasi', message: n.data?.message ?? '', readAt: n.read_at, at: n.created_at })
+const toNotification = n => ({ id: n.id, type: n.type, title: n.data?.title ?? 'Notifikasi', message: n.data?.message ?? '', readAt: n.read_at, at: n.created_at, reportId: n.data?.report_id ?? null, callId: n.data?.call_id ?? null })
 export const getNotifications = ({ page = 1, perPage = 10 } = {}) =>
   http.get('/notifications', { params: { page, per_page: perPage } }).then(r => ({ items: r.data.data.map(toNotification), meta: toMeta(r.data.meta) }))
 export const getUnreadCount = () => http.get('/notifications/unread-count').then(r => r.data.data.count)

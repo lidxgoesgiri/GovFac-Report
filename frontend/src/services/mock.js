@@ -226,7 +226,10 @@ export const saveSchedule = (id, { date, endDate, executor, note, reason }, exis
   : decide(id, 'gov_approved', { status: 'scheduled', schedule: { date, endDate, executor, note: note || null, createdAt: now(), changes: [] } }, `Pekerjaan dijadwalkan ${date} s.d. ${endDate} oleh ${executor}.`))
 
 // ---------- NOTIFIKASI ----------
-const notifications = [{ id: 'demo-1', type: 'login', title: 'Login berhasil', message: 'Akun Anda baru saja masuk (mode demo).', readAt: null, at: now() }]
+const notifications = [
+  { id: 'demo-1', type: 'login', title: 'Login berhasil', message: 'Akun Anda baru saja masuk (mode demo).', readAt: null, at: now(), reportId: null, callId: null },
+  { id: 'demo-2', type: 'report_rescheduled', title: 'Jadwal perbaikan berubah', message: 'Perbaikan untuk laporan GFR-DEMO-0005 digeser. Alasan: Menunggu material aspal tiba.', readAt: null, at: now(), reportId: 5, callId: null },
+]
 export const getNotifications = ({ page = 1, perPage = 10 } = {}) => wait(paginate(notifications, page, perPage), 200)
 export const getUnreadCount = () => wait(notifications.filter(n => !n.readAt).length, 100)
 export const markNotificationRead = id => { const n = notifications.find(x => x.id === id); if (n) n.readAt = now(); return wait(null, 100) }

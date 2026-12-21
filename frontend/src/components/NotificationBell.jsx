@@ -1,17 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
-import { Bell, CheckCheck, Loader2 } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Bell, CheckCheck, ChevronRight, Loader2 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { cx, fmtDateTime } from './ui'
 import { getNotifications, getUnreadCount, markAllNotificationsRead, markNotificationRead } from '../services'
 
+const REPORT_BASE = { user: '/user/reports', admin: '/admin/reports', government: '/government/reports' }
+// Halaman yang dibahas notifikasi; null bila tidak ada (misalnya notifikasi login).
+const linkFor = (n, role) => (n.reportId && REPORT_BASE[role] ? `${REPORT_BASE[role]}/${n.reportId}` : n.callId && role === 'admin' ? `/admin/calls/${n.callId}` : null)
+
 // Lonceng notifikasi (PBI-3) untuk semua role. Jumlah belum dibaca disegarkan tiap pindah halaman.
 export default function NotificationBell() {
-  const { toast } = useApp()
+  const { user, toast } = useApp()
+  const nav = useNavigate()
   const { pathname } = useLocation()
   const [count, setCount] = useState(0)
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState(null)
+  const [meta, setMeta] = useState(null)
+  const [loadingMore, setLoadingMore] = useState(false)
   const box = useRef(null)
 
   useEffect(() => { getUnreadCount().then(setCount).catch(() => {}) }, [pathname])
@@ -19,7 +26,7 @@ export default function NotificationBell() {
   useEffect(() => {
     if (!open) return
     setItems(null)
-    getNotifications().then(r => setItems(r.items)).catch(e => { toast(e.message, 'error'); setOpen(false) })
+    getNotifications().then(r => { setItems(r.items); setMeta(r.meta) }).catch(e => { toast(e.message, 'error'); setOpen(false) })
     const out = e => { if (!box.current?.contains(e.target)) setOpen(false) }
     const esc = e => e.key === 'Escape' && setOpen(false)
     document.addEventListener('mousedown', out)
@@ -34,6 +41,22 @@ export default function NotificationBell() {
       setItems(list => list.map(x => (x.id === n.id ? { ...x, readAt: new Date().toISOString() } : x)))
       setCount(c => Math.max(0, c - 1))
     } catch (e) { toast(e.message, 'error') }
+  }
+  const openItem = n => {
+    read(n)
+    const to = linkFor(n, user.role)
+    if (!to) return
+    setOpen(false)
+    nav(to)
+  }
+  // Notifikasi baru bisa menggeser halaman, jadi yang sudah tampil tidak ditambahkan dua kali.
+  const loadMore = async () => {
+    setLoadingMore(true)
+    try {
+      const r = await getNotifications({ page: meta.page + 1 })
+      setItems(list => [...list, ...r.items.filter(n => !list.some(x => x.id === n.id))])
+      setMeta(r.meta)
+    } catch (e) { toast(e.message, 'error') } finally { setLoadingMore(false) }
   }
   const readAll = async () => {
     try {
@@ -59,16 +82,19 @@ export default function NotificationBell() {
             : !items.length ? <p className="px-4 py-8 text-center text-sm text-muted">Belum ada notifikasi.</p>
             : <ul className="max-h-96 divide-y divide-line overflow-y-auto">{items.map(n => (
               <li key={n.id}>
-                <button onClick={() => read(n)} className={cx('flex w-full gap-3 px-4 py-3 text-left transition hover:bg-canvas', !n.readAt && 'bg-brand-50/50')}>
+                <button onClick={() => openItem(n)} className={cx('flex w-full gap-3 px-4 py-3 text-left transition hover:bg-canvas', !n.readAt && 'bg-brand-50/50')}>
                   <span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.readAt ? 'bg-transparent' : 'bg-brand')} />
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block text-[13px] font-semibold text-ink">{n.title}</span>
                     <span className="block text-[13px] leading-relaxed text-muted">{n.message}</span>
                     <span className="mt-0.5 block text-xs text-muted/70">{fmtDateTime(n.at)}</span>
                   </span>
+                  {linkFor(n, user.role) && <ChevronRight size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />}
                 </button>
               </li>
-            ))}</ul>}
+            ))}
+              {meta && meta.page < meta.lastPage && <li className="p-2"><button onClick={loadMore} disabled={loadingMore} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-ctl text-[13px] font-semibold text-brand transition hover:bg-canvas disabled:opacity-60">{loadingMore && <Loader2 size={14} className="animate-spin" />}Muat yang lebih lama</button></li>}
+            </ul>}
         </div>
       )}
     </div>
