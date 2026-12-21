@@ -19,7 +19,7 @@ class AdminReviewListController extends Controller
      */
     public function queue(AdminQueueRequest $request): AnonymousResourceCollection
     {
-        return AdminQueueItemResource::collection($this->reviews->queue($request->perPage()));
+        return AdminQueueItemResource::collection($this->reviews->queue($request->perPage(), $request->search()));
     }
 
     /**

@@ -18,8 +18,16 @@ class AdminQueueRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'per_page' => Pagination::rules(),
         ];
+    }
+
+    public function search(): ?string
+    {
+        $search = trim((string) $this->validated('q', ''));
+
+        return $search === '' ? null : $search;
     }
 
     public function perPage(): int

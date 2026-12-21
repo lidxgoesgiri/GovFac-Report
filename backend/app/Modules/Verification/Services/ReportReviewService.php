@@ -29,9 +29,9 @@ class ReportReviewService
      *
      * @return LengthAwarePaginator<int, Report>
      */
-    public function queue(int $perPage): LengthAwarePaginator
+    public function queue(int $perPage, ?string $search = null): LengthAwarePaginator
     {
-        return $this->reports->paginateAwaitingReview($perPage);
+        return $this->reports->paginateAwaitingReview($perPage, $search);
     }
 
     /**

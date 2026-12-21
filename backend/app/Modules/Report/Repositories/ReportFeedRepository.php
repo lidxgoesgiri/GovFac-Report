@@ -5,11 +5,14 @@ namespace App\Modules\Report\Repositories;
 use App\Modules\Report\Contracts\ReportFeed;
 use App\Modules\Report\Contracts\ReportFeedFilter;
 use App\Modules\Report\Models\Report;
+use App\Modules\Report\Repositories\Concerns\SearchesReports;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
 class ReportFeedRepository
 {
+    use SearchesReports;
+
     /**
      * @return LengthAwarePaginator<int, Report>
      */
@@ -39,20 +42,5 @@ class ReportFeedRepository
     private function visible(): Builder
     {
         return Report::query()->whereIn('status', ReportFeed::VISIBLE_STATUSES);
-    }
-
-    /**
-     * @param  Builder<Report>  $query
-     */
-    private function search(Builder $query, string $term): void
-    {
-        // lower() on both sides keeps the match case-insensitive on PostgreSQL and SQLite alike.
-        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($term)).'%';
-
-        $query->where(function (Builder $any) use ($pattern): void {
-            foreach (['title', 'description', 'code'] as $column) {
-                $any->orWhereRaw("lower({$column}) LIKE ? ESCAPE '!'", [$pattern]);
-            }
-        });
     }
 }

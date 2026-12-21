@@ -179,4 +179,35 @@ class AdminQueueAndHistoryTest extends TestCase
 
         $this->assertSame(2, ReportStatusHistory::query()->where('report_id', $report->id)->count());
     }
+
+    public function test_queue_and_history_search_all_reports_not_just_one_page(): void
+    {
+        $lamp = Report::factory()->status(ReportStatus::AdminReview)->create(['title' => 'Lampu padam di Jl. Darmo']);
+        Report::factory()->count(3)->status(ReportStatus::AdminReview)->create(['title' => 'Jalan rusak', 'likes_count' => 9]);
+
+        $this->actingAs($this->admin, 'api')
+            ->getJson('/api/v1/admin/reports/queue?per_page=1&q=LAMPU')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $lamp->id);
+
+        $decided = $this->awaitingReview(now()->subDay());
+        $this->decision($decided, ReportStatus::Approved, now());
+        $this->decision($this->awaitingReview(now()->subDay()), ReportStatus::Approved, now()->addMinute());
+
+        $this->getJson('/api/v1/admin/reports/history?per_page=1&q='.$decided->code)
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.report.id', $decided->id);
+    }
+
+    public function test_an_empty_search_changes_nothing(): void
+    {
+        Report::factory()->status(ReportStatus::AdminReview)->create();
+
+        $this->actingAs($this->admin, 'api')
+            ->getJson('/api/v1/admin/reports/queue?q=')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1);
+    }
 }
