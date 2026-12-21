@@ -10,8 +10,10 @@ const DEFAULT_CENTER = [-7.257472, 112.752088]
 const DEFAULT_ZOOM = 13
 const PICKED_ZOOM = 16
 
-const TILE_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
-const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>'
+// Peta langsung dari OpenStreetMap: tanpa API key, asalkan atribusinya tampil dan pemakaiannya wajar
+// (https://operations.osmfoundation.org/policies/tiles/). CARTO, penyedia sebelumnya, kini mewajibkan API key.
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>'
 
 // Pin SVG inline agar selalu tajam dan tidak tergantung jalur gambar bawaan Leaflet di build Vite.
 const PIN_ICON = L.divIcon({
@@ -141,7 +143,7 @@ export function LocationPicker({ latitude, longitude, location, onChange, error 
       zoom: hasCoords ? PICKED_ZOOM : DEFAULT_ZOOM,
       zoomControl: true,
     })
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTR, subdomains: 'abcd', maxZoom: 19 }).addTo(map)
+    L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 19 }).addTo(map)
     mapRef.current = map
 
     if (hasCoords) {
@@ -333,9 +335,8 @@ export function LocationPreviewMap({ latitude, longitude, location, height = 'h-
       boxZoom: false,
       keyboard: false,
       touchZoom: false,
-      attributionControl: !compact,
     })
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTR, subdomains: 'abcd', maxZoom: 19 }).addTo(map)
+    L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 19 }).addTo(map)
     L.marker([latitude, longitude], { icon: PIN_ICON, interactive: false }).addTo(map)
 
     const ro = new ResizeObserver(() => map.invalidateSize())
