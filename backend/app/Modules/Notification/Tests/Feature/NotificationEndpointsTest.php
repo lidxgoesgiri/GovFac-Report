@@ -136,4 +136,25 @@ class NotificationEndpointsTest extends TestCase
         $this->assertSame(0, $user->unreadNotifications()->count());
         $this->assertSame(1, $other->unreadNotifications()->count());
     }
+
+    public function test_pages_do_not_repeat_notifications_from_the_same_second(): void
+    {
+        $user = User::factory()->create();
+        $ids = collect(range(1, 12))->map(fn (): string => (string) Str::uuid());
+        foreach ($ids->shuffle() as $id) {
+            DatabaseNotification::query()->create([
+                'id' => $id,
+                'type' => 'login',
+                'notifiable_type' => $user->getMorphClass(),
+                'notifiable_id' => $user->id,
+                'data' => ['title' => 'Login berhasil'],
+                'created_at' => '2026-12-22 03:00:00',
+            ]);
+        }
+
+        $this->actingAs($user, 'api');
+        $page = fn (int $number): array => $this->getJson("/api/v1/notifications?per_page=5&page={$number}")->assertOk()->json('data.*.id');
+
+        $this->assertSame($ids->sortDesc()->values()->all(), [...$page(1), ...$page(2), ...$page(3)]);
+    }
 }
