@@ -18,7 +18,7 @@ class GovReportController extends Controller
      */
     public function index(GovReportListRequest $request): AnonymousResourceCollection
     {
-        return GovReportListItemResource::collection($this->reports->list($request->status(), $request->perPage()));
+        return GovReportListItemResource::collection($this->reports->list($request->status(), $request->perPage(), $request->search()));
     }
 
     /**

@@ -25,17 +25,19 @@ interface GovernmentReports
      * Visible reports, most recently changed first.
      *
      * @param  ReportStatus|null  $status  one of VISIBLE_STATUSES, or null for all of them
+     * @param  string|null  $search  matched against code, title and description, case-insensitive
      * @return LengthAwarePaginator<int, Report> with photos, tags and reporter loaded
      */
-    public function paginate(?ReportStatus $status = null, int $perPage = Pagination::DEFAULT_PER_PAGE): LengthAwarePaginator;
+    public function paginate(?ReportStatus $status = null, int $perPage = Pagination::DEFAULT_PER_PAGE, ?string $search = null): LengthAwarePaginator;
 
     /**
      * The government's work queue: `forwarded` reports waiting for approval, highest
      * criticality first (unknown criticality last), then most liked, then longest waiting.
      *
+     * @param  string|null  $search  as in paginate()
      * @return LengthAwarePaginator<int, Report> with photos, tags and reporter loaded
      */
-    public function paginateAwaitingApproval(int $perPage = Pagination::DEFAULT_PER_PAGE): LengthAwarePaginator;
+    public function paginateAwaitingApproval(int $perPage = Pagination::DEFAULT_PER_PAGE, ?string $search = null): LengthAwarePaginator;
 
     /**
      * The report when the government may see it; null when it is missing or not visible.

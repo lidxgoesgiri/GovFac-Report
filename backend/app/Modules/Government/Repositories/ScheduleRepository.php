@@ -4,6 +4,8 @@ namespace App\Modules\Government\Repositories;
 
 use App\Modules\Government\Models\Schedule;
 use App\Modules\Government\Models\ScheduleChange;
+use App\Modules\Report\Models\Report;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 class ScheduleRepository
@@ -52,6 +54,22 @@ class ScheduleRepository
         ]);
 
         $schedule->forceFill(['start_date' => $startDate, 'target_end_date' => $targetEndDate])->save();
+    }
+
+    /**
+     * @param  string  $date  YYYY-MM-DD; schedules with an earlier target end are left out
+     * @return LengthAwarePaginator<int, Report> with photos, tags and reporter loaded
+     */
+    public function paginateReportsDueFrom(string $date, int $perPage): LengthAwarePaginator
+    {
+        return Schedule::query()
+            ->with(['report.photos', 'report.tags', 'report.reporter:id,name'])
+            ->whereDate('target_end_date', '>=', $date)
+            ->orderBy('start_date')
+            ->orderBy('id')
+            ->paginate($perPage)
+            ->withQueryString()
+            ->through(fn (Schedule $schedule): Report => $schedule->report);
     }
 
     /**

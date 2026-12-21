@@ -2,6 +2,7 @@
 
 namespace App\Modules\Government\Http\Resources;
 
+use App\Modules\Government\Contracts\ScheduleSummary;
 use App\Modules\Report\Models\Report;
 use App\Modules\Shared\Support\FileUrl;
 use Carbon\CarbonImmutable;
@@ -35,6 +36,7 @@ class GovReportListItemResource extends JsonResource
             'photos' => $photo === null ? [] : [['id' => $photo->id, 'url' => FileUrl::for($photo->path)]],
             'likes_count' => $this->likes_count,
             'reporter' => ['id' => $this->reporter->id, 'name' => $this->reporter->name],
+            'schedule' => $this->whenHas('schedule', fn (?ScheduleSummary $schedule) => $schedule?->toArray()),
             'pdf_url' => route('reports.pdf', ['id' => $this->id]),
             'forwarded_at' => $this->whenHas('forwarded_at', fn (?string $at) => $at === null ? null : CarbonImmutable::parse($at, 'UTC')),
             'created_at' => $this->created_at,
