@@ -28,6 +28,17 @@ class CreateAdminUserRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.unique' => 'Email ini sudah terdaftar.',
+            'email.email' => 'Format email tidak valid.',
+        ];
+    }
+
     protected function prepareForValidation(): void
     {
         $merged = [];
