@@ -16,6 +16,7 @@ const toReport = (r, history = []) => ({
   tags: r.tags ?? [],
   photos: r.photos ?? [],
   likesCount: r.likes_count ?? 0,
+  likedByMe: !!r.liked_by_me,
   userId: r.reporter?.id ?? null,
   author: r.reporter?.name ?? null,
   date: r.created_at,
@@ -119,7 +120,7 @@ export const suggestTags = q => http.get('/tags', { params: { q: q || undefined 
 
 // ---------- KOMUNITAS (PBI-11, PBI-12) ----------
 // Feed hanya berisi laporan yang sudah lolos validasi AI (lihat ReportFeed::VISIBLE_STATUSES di backend).
-const toFeedItem = r => ({ ...toReport(r), likedByMe: !!r.liked_by_me, schedule: toSchedule(r.schedule) })
+const toFeedItem = r => ({ ...toReport(r), schedule: toSchedule(r.schedule) })
 export const getFeed = ({ q, status, tag, criticality, sort = 'likes', page = 1, perPage = 20 } = {}) =>
   http.get('/feed', { params: { q: q || undefined, status: status || undefined, tag: tag || undefined, criticality: criticality || undefined, sort, page, per_page: perPage } })
     .then(r => ({ items: r.data.data.map(toFeedItem), meta: toMeta(r.data.meta) }))
@@ -208,7 +209,7 @@ export const downloadReportPdf = async (id, code) => {
 }
 
 // ---------- NOTIFIKASI (PBI-3) ----------
-const toNotification = n => ({ id: n.id, type: n.type, title: n.data?.title ?? 'Notifikasi', message: n.data?.message ?? '', readAt: n.read_at, at: n.created_at })
+const toNotification = n => ({ id: n.id, type: n.type, title: n.data?.title ?? 'Notifikasi', message: n.data?.message ?? '', readAt: n.read_at, at: n.created_at, reportId: n.data?.report_id ?? null, callId: n.data?.call_id ?? null })
 export const getNotifications = ({ page = 1, perPage = 10 } = {}) =>
   http.get('/notifications', { params: { page, per_page: perPage } }).then(r => ({ items: r.data.data.map(toNotification), meta: toMeta(r.data.meta) }))
 export const getUnreadCount = () => http.get('/notifications/unread-count').then(r => r.data.data.count)

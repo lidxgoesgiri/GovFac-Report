@@ -6,6 +6,7 @@ use App\Modules\Report\Contracts\GovernmentReports;
 use App\Modules\Report\Contracts\ReportContentReviser;
 use App\Modules\Report\Contracts\ReportCreator;
 use App\Modules\Report\Contracts\ReportCriticalityWriter;
+use App\Modules\Report\Contracts\ReportDuplicates;
 use App\Modules\Report\Contracts\ReportFeed;
 use App\Modules\Report\Contracts\ReportLikeCounter;
 use App\Modules\Report\Contracts\ReportPdfRenderer;
@@ -20,6 +21,7 @@ use App\Modules\Report\Services\EloquentGovernmentReports;
 use App\Modules\Report\Services\EloquentReportContentReviser;
 use App\Modules\Report\Services\EloquentReportCreator;
 use App\Modules\Report\Services\EloquentReportCriticalityWriter;
+use App\Modules\Report\Services\EloquentReportDuplicates;
 use App\Modules\Report\Services\EloquentReportFeed;
 use App\Modules\Report\Services\EloquentReportLikeCounter;
 use App\Modules\Report\Services\EloquentReportReview;
@@ -42,6 +44,7 @@ class ReportServiceProvider extends ModuleServiceProvider
         ReportStatusService::class => EloquentReportStatusService::class,
         ReportStatistics::class => EloquentReportStatistics::class,
         ReportCriticalityWriter::class => EloquentReportCriticalityWriter::class,
+        ReportDuplicates::class => EloquentReportDuplicates::class,
         ReportFeed::class => EloquentReportFeed::class,
         ReportLikeCounter::class => EloquentReportLikeCounter::class,
         ReportReview::class => EloquentReportReview::class,

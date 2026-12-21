@@ -28,6 +28,7 @@ class ReportResource extends JsonResource
             'tags' => $this->whenLoaded('tags', fn () => $this->tags->pluck('name')->values()),
             'photos' => ReportPhotoResource::collection($this->whenLoaded('photos')),
             'likes_count' => $this->likes_count,
+            'liked_by_me' => $this->whenHas('liked_by_me'),
             'reporter' => $this->whenLoaded('reporter', fn () => [
                 'id' => $this->reporter->id,
                 'name' => $this->reporter->name,

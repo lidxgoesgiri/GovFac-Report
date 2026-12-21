@@ -17,6 +17,8 @@ class NotificationRepository
         return $this->queryFor($notifiable)
             ->when($unreadOnly, fn (Builder $query) => $query->whereNull('read_at'))
             ->latest()
+            // Notifications from the same second need a fixed order, or pages repeat and skip some.
+            ->orderByDesc('id')
             ->paginate($perPage);
     }
 

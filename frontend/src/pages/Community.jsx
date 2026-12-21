@@ -95,12 +95,12 @@ function PostHeader({ report, mine, extra }) {
 }
 
 // Kotak tahap di kartu feed: posisi laporan dari 6 tahap dan apa yang terjadi berikutnya.
-function StageBox({ report: r, to, state }) {
+function StageBox({ report: r, to }) {
   const next = r.schedule
     ? <span className="inline-flex items-center gap-1.5 font-semibold text-brand"><CalendarCheck size={14} aria-hidden="true" />Perbaikan dijadwalkan mulai {fmtDate(r.schedule.date)}</span>
     : STEP_NEXT[r.status] ? `Langkah berikutnya: ${STEP_NEXT[r.status]}` : null
   return (
-    <Link to={to} state={state} className="block space-y-2.5 rounded-2xl bg-subtle p-3.5 transition hover:bg-brand-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+    <Link to={to} className="block space-y-2.5 rounded-2xl bg-subtle p-3.5 transition hover:bg-brand-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
       <span className="flex items-center justify-between gap-3 text-[13px]"><b className="font-bold text-ink">{stageText(r.status)}</b><span className="shrink-0 font-bold text-brand"><span className="sm:hidden">Lacak</span><span className="hidden sm:inline">Lihat perkembangan</span></span></span>
       <StageBar status={r.status} />
       {next && <span className="block text-[13px] leading-relaxed text-muted">{next}</span>}
@@ -111,11 +111,10 @@ function StageBox({ report: r, to, state }) {
 function FeedCard({ report: r, mine, rank, support }) {
   const st = support.get(r)
   const to = `/user/community/${r.id}`
-  const nav = { liked: st.liked }
   return (
     <article className="overflow-hidden rounded-card bg-surface shadow-card" aria-label={r.title}>
       <div className="px-4 py-3.5 sm:px-5"><PostHeader report={r} mine={mine} /></div>
-      <Link to={to} state={nav} className="relative block bg-subtle" aria-label={`Buka laporan ${r.title}`}>
+      <Link to={to} className="relative block bg-subtle" aria-label={`Buka laporan ${r.title}`}>
         <span className="absolute left-3 top-3 z-10 flex flex-wrap gap-1.5">
           {rank && <span className="rounded-full bg-sun px-2.5 py-1 text-xs font-extrabold text-[#14201A] shadow-card">#{rank} paling didukung</span>}
           <CriticalityChip level={r.criticality} onPhoto />
@@ -125,9 +124,9 @@ function FeedCard({ report: r, mine, rank, support }) {
           : <span className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 text-muted sm:aspect-[16/10]"><ImageOff className="h-7 w-7" aria-hidden="true" /><span className="text-xs">Tanpa foto</span></span>}
       </Link>
       <div className="space-y-3 p-4 sm:p-5">
-        <h2 className="text-lg font-extrabold leading-snug tracking-tight text-ink sm:text-xl"><Link to={to} state={nav} className="hover:text-brand">{r.title}</Link></h2>
+        <h2 className="text-lg font-extrabold leading-snug tracking-tight text-ink sm:text-xl"><Link to={to} className="hover:text-brand">{r.title}</Link></h2>
         {r.location && <p className="flex items-center gap-1.5 text-sm text-muted"><MapPin size={15} className="shrink-0 text-brand" aria-hidden="true" />{r.location}</p>}
-        <StageBox report={r} to={to} state={nav} />
+        <StageBox report={r} to={to} />
         <SupportBar report={r} mine={mine} state={st} busy={support.busy[r.id]} onToggle={() => support.toggle(r)} />
       </div>
     </article>
@@ -355,8 +354,7 @@ function Photos({ photos, title }) {
   )
 }
 
-// Detail satu laporan warga. Status dukungan dibawa dari feed lewat state navigasi; bila halaman
-// dibuka langsung, tombol mulai dari "Dukung". Itu aman karena dukungan idempoten di backend.
+// Detail satu laporan warga. Status dukungan (likedByMe) datang dari API, jadi tetap benar saat dibuka lewat tautan langsung.
 export function CommunityPost() {
   const { id } = useParams()
   const { user } = useApp()
@@ -367,9 +365,8 @@ export function CommunityPost() {
   return (
     <div className="mx-auto max-w-5xl">
       <button type="button" onClick={() => (location.key !== 'default' ? nav(-1) : nav('/user/community'))} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-brand"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Kembali ke Komunitas</button>
-      <Async state={s}>{raw => {
-        const mine = raw.userId === user.id
-        const r = { ...raw, likedByMe: location.state?.liked ?? raw.likedByMe ?? raw.likes?.includes(user.id) ?? false }
+      <Async state={s}>{r => {
+        const mine = r.userId === user.id
         const st = support.get(r)
         return (
           <div className="space-y-4">

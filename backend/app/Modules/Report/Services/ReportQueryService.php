@@ -3,6 +3,7 @@
 namespace App\Modules\Report\Services;
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Report\Contracts\ReportLikeLookup;
 use App\Modules\Report\Models\Report;
 use App\Modules\Report\Models\ReportStatusHistory;
 use App\Modules\Report\Repositories\ReportReadRepository;
@@ -18,6 +19,7 @@ class ReportQueryService
     public function __construct(
         private readonly ReportReadRepository $reports,
         private readonly ReportStatusHistoryRepository $histories,
+        private readonly ReportLikeLookup $likes,
     ) {}
 
     /**
@@ -35,6 +37,14 @@ class ReportQueryService
     {
         return $this->reports->findDetailById($id)
             ?? throw (new ModelNotFoundException)->setModel(Report::class, [$id]);
+    }
+
+    /**
+     * Sets `liked_by_me`, so the support button is right however the detail page was opened.
+     */
+    public function markLikedBy(Report $report, User $viewer): Report
+    {
+        return $report->setAttribute('liked_by_me', $this->likes->likedBy($report->getKey(), $viewer->getKey()));
     }
 
     /**

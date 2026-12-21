@@ -160,4 +160,24 @@ class GovScheduleAdjustmentTest extends TestCase
         $this->actingAs(User::factory()->create(), 'api')->patchJson($url)->assertForbidden();
         $this->actingAs(User::factory()->admin()->create(), 'api')->patchJson($url)->assertForbidden();
     }
+
+    public function test_the_reporter_is_told_about_the_new_dates_and_the_reason(): void
+    {
+        $this->adjust($this->schedule->report_id)->assertOk();
+
+        $report = Report::query()->findOrFail($this->schedule->report_id);
+        $notification = $report->reporter->notifications()->sole();
+
+        $this->assertSame('report_rescheduled', $notification->type);
+        $this->assertSame($report->id, $notification->data['report_id']);
+        $this->assertSame('2026-12-31', $notification->data['schedule']['target_end_date']);
+        $this->assertStringContainsString('Material terlambat datang.', $notification->data['message']);
+    }
+
+    public function test_a_refused_adjustment_does_not_notify_the_reporter(): void
+    {
+        $this->adjust($this->schedule->report_id, ['target_end_date' => '2026-12-20'])->assertUnprocessable();
+
+        $this->assertSame(0, Report::query()->findOrFail($this->schedule->report_id)->reporter->notifications()->count());
+    }
 }
