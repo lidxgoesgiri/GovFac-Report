@@ -1,0 +1,26 @@
+{
+	auto_https off
+	admin off
+}
+
+https://{$API_DOMAIN}:8443 {
+	tls /produksi/caddy/certificates/acme-v02.api.letsencrypt.org-directory/{$API_DOMAIN}/{$API_DOMAIN}.crt /produksi/caddy/certificates/acme-v02.api.letsencrypt.org-directory/{$API_DOMAIN}/{$API_DOMAIN}.key
+	encode zstd gzip
+	header X-Robots-Tag noindex
+
+	@reverb path /app/* /apps/*
+	handle @reverb {
+		reverse_proxy reverb:8080
+	}
+
+	@api path /api/* /storage/* /up
+	handle @api {
+		reverse_proxy nginx:80
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

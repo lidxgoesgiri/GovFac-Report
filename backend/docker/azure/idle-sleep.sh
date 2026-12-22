@@ -48,8 +48,16 @@ if [ "$uptime_minutes" -lt "$IDLE_MINUTES" ] || [ "$nginx_minutes" -lt "$IDLE_MI
     exit 0
 fi
 
+# Staging (staging.sh) yang baru dinyalakan atau sedang dipakai UAT juga menahan VM tetap menyala.
+staging=govfac-report-staging-nginx-1
+staging_started=$(docker inspect -f '{{if .State.Running}}{{.State.StartedAt}}{{end}}' "$staging" 2>/dev/null || true)
+if [ -n "$staging_started" ] && [ "$(minutes_since "$staging_started")" -lt "$IDLE_MINUTES" ]; then
+    log "staging baru menyala, lewati."
+    exit 0
+fi
+
 # Trafik nyata: permintaan ke /api/v1/ selain 403/404/405, yang umumnya berasal dari pemindai otomatis.
-requests=$(compose logs --since "${IDLE_MINUTES}m" --no-log-prefix nginx 2>/dev/null \
+requests=$({ compose logs --since "${IDLE_MINUTES}m" --no-log-prefix nginx; docker logs --since "${IDLE_MINUTES}m" "$staging"; } 2>/dev/null \
     | grep -E '"[A-Z]+ /api/v1/[^"]*" [0-9]{3} ' \
     | grep -cvE '"[A-Z]+ /api/v1/[^"]*" 40[345] ' || true)
 if [ "$requests" -gt 0 ]; then
