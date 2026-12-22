@@ -60,6 +60,18 @@ return [
             'report' => false,
         ],
 
+        /*
+        | Azure Blob Storage (SCRUM-63), dipakai di produksi. Server masuk dengan managed identity,
+        | jadi tidak ada kunci di sini. Kegagalan dilaporkan karena aplikasi sendiri hanya melihat false.
+        */
+        'azure' => [
+            'driver' => 'azure-blob',
+            'account' => env('AZURE_STORAGE_ACCOUNT'),
+            'container' => env('AZURE_STORAGE_CONTAINER', 'laporan'),
+            'throw' => false,
+            'report' => true,
+        ],
+
     ],
 
     /*

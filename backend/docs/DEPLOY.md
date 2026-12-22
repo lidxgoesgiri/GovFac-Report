@@ -100,7 +100,21 @@ docker compose -f compose.prod.yaml exec -T postgres sh -c 'pg_restore -U "$POST
 docker compose -f compose.prod.yaml up -d
 ```
 
-Foto laporan disimpan di volume Docker `storage_app` dan belum ikut dicadangkan.
+## Foto laporan di Azure Blob Storage
+
+Foto laporan, tanda tangan, dan PDF persetujuan disimpan di storage account `stgovfacreport`, container `laporan`. Isinya privat: aplikasi memberi tautan yang hanya membuka satu foto selama 15 menit. Server masuk dengan identitasnya sendiri, dan kunci akses storage-nya dimatikan.
+
+Pengaturannya di `.env` server:
+
+```
+FILESYSTEM_DISK=azure
+AZURE_STORAGE_ACCOUNT=stgovfacreport
+AZURE_STORAGE_CONTAINER=laporan
+```
+
+- **Foto terhapus** bisa dikembalikan sampai 30 hari: di Azure Portal buka container `laporan`, aktifkan **Show deleted blobs**, lalu **Undelete**.
+- **Rollback ke versi sebelum fitur ini** harus disertai `FILESYSTEM_DISK=local`, karena versi lama belum mengenal penyimpanan Azure. Foto yang diunggah setelah pindah tidak tampil selama itu.
+- Rekaman hotline tetap di disk server, dan terhapus sendiri sesuai masa simpannya.
 
 ## Image otomatis
 
@@ -115,3 +129,4 @@ Setiap merge ke `main` yang lolos CI dibangun menjadi image produksi oleh workfl
 | Laporan tertahan di Validasi AI | Log antrean: `docker compose -f compose.prod.yaml logs --tail 100 queue` |
 | Rekaman hotline tidak diproses | `docker compose -f compose.prod.yaml logs --tail 100 scheduler calls-worker`, lalu lihat [CALL-TRANSCRIPT.md](CALL-TRANSCRIPT.md) |
 | Email tidak terkirim | `MAIL_*` di `.env` server. Selama `MAIL_MAILER=log`, email hanya masuk log |
+| Foto tidak tampil | `docker compose -f compose.prod.yaml logs --tail 100 app`, cari `blob.core.windows.net` |
