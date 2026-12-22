@@ -53,7 +53,7 @@ Semua di bawah `/api/v1`, wajib login (`auth:api`). Selain `calls/access`, akun 
 | Variabel | Isi |
 | --- | --- |
 | `OWNER_USER_ID` | ID akun GovFac yang boleh membuka transkrip. Daftar dan login dulu, lalu ambil `id` dari `GET /api/v1/auth/me`. Kosong berarti tidak ada yang bisa. Menggantikan `OWNER_EMAIL`: registrasi terbuka, jadi siapa pun bisa mendaftar lebih dulu dengan email pemilik. |
-| `GOOGLE_SERVICE_ACCOUNT_JSON` | Path kunci service account. Di Docker sudah diisi `/run/secrets/google-service-account.json`. |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | Path berkas kredensial Google: konfigurasi tanpa kunci (server Azure) atau kunci service account. Di Docker sudah diisi `/run/secrets/google-service-account.json`. |
 | `DRIVE_INBOX_FOLDER_ID` | ID folder `Call_Recordings_Inbox` (bagian terakhir URL folder) |
 | `GEMINI_API_KEY`, `GEMINI_PAID_TIER` | Key dari project berbilling; `GEMINI_PAID_TIER=true` baru diisi setelah billing aktif |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Opsional, untuk notifikasi. Tautannya memakai `FRONTEND_URL`. |
@@ -64,8 +64,39 @@ Rahasia hanya disimpan di `.env` dan `secrets/`; keduanya tidak masuk git maupun
 ### Google Cloud
 
 1. Buat project di Google Cloud Console, lalu aktifkan **Google Drive API**.
-2. **Service account**: buat satu, unduh kunci JSON-nya ke `backend/secrets/google-service-account.json`.
+2. **Service account**: buat satu, tanpa role apa pun di project. Cara server masuk sebagai akun ini ada dua:
+   - **Tanpa kunci (dipakai di server Azure).** Lihat [Akses tanpa kunci](#akses-tanpa-kunci-di-server-azure).
+   - **Dengan kunci (untuk di laptop).** Unduh kunci JSON-nya ke `backend/secrets/google-service-account.json`. Organisasi Google baru biasanya melarang cara ini.
 3. Di Google Drive, buat folder `Call_Recordings_Inbox` dan bagikan **hanya folder itu** ke email service account sebagai Editor.
+
+#### Akses tanpa kunci di server Azure
+
+VM membuktikan dirinya ke Google memakai identitas Azure-nya (workload identity federation). Tidak ada rahasia yang disimpan, jadi tidak ada yang bisa bocor atau kedaluwarsa.
+
+1. Azure: aktifkan managed identity di VM, lalu buat app registration tanpa secret dengan Application ID URI `api://<appId>`. App ini hanya menjadi alamat tujuan token.
+2. Google Cloud: aktifkan **Google Drive API** dan **IAM Service Account Credentials API**.
+3. Google Cloud, **Workload Identity Federation**: buat pool dan provider OIDC.
+   - Issuer: `https://sts.windows.net/<tenantId>/` (dengan garis miring di akhir)
+   - Allowed audience: `api://<appId>`
+   - Mapping: `google.subject` = `assertion.sub`
+   - Condition: `assertion.sub == '<principalId VM>'`, supaya hanya VM ini yang diterima
+4. Di pool itu, pilih **Grant access** dengan service account impersonation untuk subject `<principalId VM>`.
+5. Simpan konfigurasi ini di `backend/secrets/google-service-account.json`:
+
+```json
+{
+  "type": "external_account",
+  "audience": "//iam.googleapis.com/projects/<nomorProject>/locations/global/workloadIdentityPools/<pool>/providers/<provider>",
+  "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+  "token_url": "https://sts.googleapis.com/v1/token",
+  "service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/<email service account>:generateAccessToken",
+  "credential_source": {
+    "url": "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=api%3A%2F%2F<appId>",
+    "headers": { "Metadata": "true" },
+    "format": { "type": "json", "subject_token_field_name": "access_token" }
+  }
+}
+```
 
 ### Gemini
 
