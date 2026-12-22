@@ -68,6 +68,21 @@ vercel deploy --prod
 
 **Frontend.** Pilih deployment lama di dashboard Vercel lalu **Promote to Production**, atau jalankan `vercel rollback`.
 
+## Rahasia di Azure Key Vault
+
+Rahasia produksi (`APP_KEY`, `JWT_SECRET`, `DB_PASSWORD`, API key, dan sejenisnya) disimpan di Key Vault. Setiap deploy, `docker/azure/secrets.py` menyalinnya ke `.env` di server. Pengaturan yang bukan rahasia tetap diubah langsung di `.env`.
+
+Server masuk ke Key Vault dengan identitasnya sendiri, jadi tidak ada kunci tambahan. Bila `KEY_VAULT_NAME` di `.env` kosong, bagian ini dilewati.
+
+**Mengganti rahasia:** buka Key Vault di Azure Portal, pilih rahasianya, buat **New version**, lalu deploy ulang. Nama di Key Vault memakai tanda hubung: `GEMINI_API_KEY` menjadi `GEMINI-API-KEY`.
+
+Yang perlu hati-hati:
+
+- `DB_PASSWORD`: ganti dulu password-nya di PostgreSQL (`ALTER USER`), baru di Key Vault. Kalau terbalik, aplikasi tidak bisa membuka basis data.
+- `APP_KEY` dan `JWT_SECRET`: menggantinya membuat semua pengguna harus login ulang, dan data yang dienkripsi dengan `APP_KEY` lama tidak bisa dibuka.
+
+**Memindahkan rahasia pertama kali**, sekali saja: isi `KEY_VAULT_NAME` di `.env` server, beri identitas VM peran *Key Vault Secrets Officer*, lalu jalankan `sudo python3 docker/azure/secrets.py push`. Setelah itu turunkan perannya menjadi *Key Vault Secrets User*, yang hanya bisa membaca.
+
 ## Memulihkan basis data
 
 Hanya bila data rusak, karena semua data setelah cadangan itu akan hilang. Cadangan ada di folder `backend/backups` di server:
