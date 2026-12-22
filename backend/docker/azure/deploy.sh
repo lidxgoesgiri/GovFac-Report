@@ -15,6 +15,7 @@ REGISTRY_USER="${3:-}"
 REGISTRY_TOKEN="${4:-}"
 REPO_DIR="${REPO_DIR:-/home/azureuser/GovFac-Report}"
 REPO_USER="${REPO_USER:-azureuser}"
+STATE_DIR="${STATE_DIR:-/var/lib/govfac-deploy}"
 LIVE=govfac-report:prod
 PREVIOUS=govfac-report:previous
 
@@ -93,5 +94,14 @@ fi
 # Yang disimpan hanya versi sekarang dan satu versi sebelumnya.
 docker image prune -f >/dev/null
 find "$REPO_DIR/backend/backups" -name 'pre-deploy-*.dump' -mtime +30 -delete
+
+# Setelah rollback, auto-deploy.sh menunggu commit main berikutnya, tidak memasang lagi yang ini.
+mkdir -p "$STATE_DIR"
+newest=$(repo_git rev-parse origin/main)
+if [ "$newest" = "$COMMIT" ]; then
+    rm -f "$STATE_DIR/hold"
+else
+    echo "$newest" > "$STATE_DIR/hold"
+fi
 
 echo "DEPLOY_OK $COMMIT"

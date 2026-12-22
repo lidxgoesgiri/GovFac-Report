@@ -15,9 +15,28 @@ Server backend tidur setelah 30 menit tanpa pengunjung dan bangun sendiri saat s
 - Vercel CLI sudah login: `vercel login`.
 - Perubahan sudah di-merge ke `main` dan CI-nya hijau.
 
-## Deploy backend
+## Deploy otomatis backend
 
-Jalankan dari folder `backend/`. Ganti `<commit>` dengan commit di `main`, misalnya hasil `git rev-parse origin/main`.
+Setelah dipasang sekali (lihat di bawah), server mengecek `main` setiap 5 menit selama menyala. Commit baru dipasang sendiri bila CI-nya lolos. Bila server sedang tidur saat merge, versi baru dipasang sekitar 3 menit setelah server bangun.
+
+- Commit yang gagal dipasang tidak dicoba lagi. Server kembali ke versi lama dan menunggu commit berikutnya.
+- Setelah rollback manual, versi yang ditinggalkan tidak dipasang lagi. Server menunggu commit berikutnya.
+- GitHub tidak punya akses ke Azure. Server yang bertanya ke GitHub, jadi tidak ada kunci yang disimpan.
+
+Memasangnya, sekali saja, di server:
+
+```bash
+cd /home/azureuser/GovFac-Report/backend/docker/azure
+sudo cp govfac-auto-deploy.service govfac-auto-deploy.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now govfac-auto-deploy.timer
+```
+
+Melihat hasilnya: `journalctl -u govfac-auto-deploy --since today`. Mematikannya: `sudo systemctl disable --now govfac-auto-deploy.timer`.
+
+## Deploy backend manual
+
+Dipakai untuk rollback atau bila deploy otomatis dimatikan. Jalankan dari folder `backend/`. Ganti `<commit>` dengan commit di `main`, misalnya hasil `git rev-parse origin/main`.
 
 ```bash
 az vm start -g rg-govfac-report-kr -n vm-govfac-backend
