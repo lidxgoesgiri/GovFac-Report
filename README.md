@@ -34,6 +34,7 @@ npm run dev
 
 - [PRD Backend](#prd-backend): [user flow](#user-flow-per-peran), [ERD](#model-data-erd), [API contract](#api-contract), [transisi status](#transisi-status), [validasi AI (Gemini)](#validasi-ai), [hotline pengaduan](#hotline-pengaduan), [pertanyaan terbuka](#pertanyaan-terbuka)
 - [Call Transcript](backend/docs/CALL-TRANSCRIPT.md): dashboard pribadi transkrip telepon Sprint 6, termasuk setup Drive, Gemini, Telegram, dan ponsel
+- [Deploy dan rollback](backend/docs/DEPLOY.md): cara merilis, kembali ke versi lama, dan memulihkan basis data
 - [Aturan tim backend](backend/docs/ATURAN-TIM.md): pembagian berkas, arsitektur, dan alur kerja PR
 - [Panduan Sprint 1](backend/docs/sprint-1/README.md): pembagian PBI per developer
 - [Sambungan frontend ke API](frontend/README.md#sambungan-ke-backend): fitur mana yang sudah memakai API asli

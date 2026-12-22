@@ -29,6 +29,12 @@ minutes_since() {
     echo $(( ($(date +%s) - $(date -d "$1" +%s)) / 60 ))
 }
 
+# Pemasangan versi baru (deploy.sh) sedang berjalan; berkas yang tertinggal diabaikan setelah 30 menit.
+if [ -n "$(find /run/govfac-deploy.lock -mmin -30 2>/dev/null)" ]; then
+    log "deploy sedang berjalan, lewati."
+    exit 0
+fi
+
 # Masa tenggang setelah VM atau nginx baru menyala: log nginx belum mencakup jendela penuh.
 uptime_minutes=$(( $(cut -d. -f1 /proc/uptime) / 60 ))
 nginx_id=$(compose ps -q nginx)
