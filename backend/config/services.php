@@ -70,4 +70,13 @@ return [
         'allow_free_tier' => (bool) env('GEMINI_ALLOW_FREE_TIER', false),
     ],
 
+    /*
+    | Pemantauan error dan waktu respons di Azure Application Insights (SCRUM-69).
+    | Kosong berarti mati, jadi pengembangan lokal dan tes tidak mengirim apa pun.
+    */
+
+    'application_insights' => [
+        'connection_string' => env('APPLICATIONINSIGHTS_CONNECTION_STRING'),
+    ],
+
 ];
