@@ -79,6 +79,14 @@ return [
             'transport' => 'array',
         ],
 
+        /*
+        | Azure Communication Services (SCRUM-65), dipakai di produksi tanpa password SMTP.
+        */
+        'azure' => [
+            'transport' => 'azure',
+            'endpoint' => env('AZURE_COMMUNICATION_ENDPOINT'),
+        ],
+
         'failover' => [
             'transport' => 'failover',
             'mailers' => [

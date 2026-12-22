@@ -116,6 +116,18 @@ AZURE_STORAGE_CONTAINER=laporan
 - **Rollback ke versi sebelum fitur ini** harus disertai `FILESYSTEM_DISK=local`, karena versi lama belum mengenal penyimpanan Azure. Foto yang diunggah setelah pindah tidak tampil selama itu.
 - Rekaman hotline tetap di disk server, dan terhapus sendiri sesuai masa simpannya.
 
+## Email
+
+Email reset password dan undangan akun dikirim lewat Azure Communication Services `acs-govfac`, dari alamat gratis `DoNotReply@....azurecomm.net`. Tidak ada password SMTP.
+
+```
+MAIL_MAILER=azure
+MAIL_FROM_ADDRESS=DoNotReply@<domain di email-govfac>
+AZURE_COMMUNICATION_ENDPOINT=https://acs-govfac.asiapacific.communication.azure.com
+```
+
+Alamat gratis ini dibatasi Azure **5 email per menit dan 10 per jam**, dan lebih mudah masuk folder spam. Untuk pemakaian sungguhan, sambungkan domain sendiri di `email-govfac`.
+
 ## Image otomatis
 
 Setiap merge ke `main` yang lolos CI dibangun menjadi image produksi oleh workflow `Image Backend`, lalu disimpan di `ghcr.io/lidxgoesgiri/govfac-report:<commit>`. Dengan begitu, image yang rusak ketahuan sebelum menyentuh server.
@@ -128,5 +140,5 @@ Setiap merge ke `main` yang lolos CI dibangun menjadi image produksi oleh workfl
 | Error 500 | Log aplikasi di server: `docker compose -f compose.prod.yaml logs --tail 100 app` |
 | Laporan tertahan di Validasi AI | Log antrean: `docker compose -f compose.prod.yaml logs --tail 100 queue` |
 | Rekaman hotline tidak diproses | `docker compose -f compose.prod.yaml logs --tail 100 scheduler calls-worker`, lalu lihat [CALL-TRANSCRIPT.md](CALL-TRANSCRIPT.md) |
-| Email tidak terkirim | `MAIL_*` di `.env` server. Selama `MAIL_MAILER=log`, email hanya masuk log |
+| Email tidak terkirim | Cek folder spam, lalu log antrean: `docker compose -f compose.prod.yaml logs --tail 100 queue`. `TooManyRequests` berarti batas 10 email per jam tercapai |
 | Foto tidak tampil | `docker compose -f compose.prod.yaml logs --tail 100 app`, cari `blob.core.windows.net` |
