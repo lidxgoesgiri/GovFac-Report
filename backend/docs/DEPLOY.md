@@ -85,6 +85,27 @@ Yang perlu hati-hati:
 
 **Memindahkan rahasia pertama kali**, sekali saja: isi `KEY_VAULT_NAME` di `.env` server, beri identitas VM peran *Key Vault Secrets Officer*, lalu jalankan `sudo python3 docker/azure/secrets.py push`. Setelah itu turunkan perannya menjadi *Key Vault Secrets User*, yang hanya bisa membaca.
 
+## Staging dan UAT
+
+Staging adalah salinan aplikasi untuk uji penerimaan (UAT) sebelum rilis. Letaknya di VM yang sama supaya tidak ada biaya tambahan, tetapi basis data, foto, dan akunnya terpisah dari produksi. Tampilan dan API-nya di satu alamat: `https://<API_DOMAIN>:8443`.
+
+```bash
+az vm start -g rg-govfac-report-kr -n vm-govfac-backend
+az vm run-command invoke -g rg-govfac-report-kr -n vm-govfac-backend --command-id RunShellScript --scripts @docker/azure/staging.sh --parameters up <branch> --query "value[0].message" -o tsv
+```
+
+| Perintah | Hasil |
+| --- | --- |
+| `up <branch>` | Memasang branch itu, lengkap dengan tampilannya. Tanpa nama branch, yang dipasang `main` |
+| `test` | Menjalankan alur warga, admin, dan pemerintah secara otomatis, lalu menulis LOLOS atau GAGAL di tiap langkah |
+| `down` | Mematikan staging. Datanya tetap ada |
+
+**Berhasil bila baris terakhirnya `STAGING_OK`.** Staging mati sendiri saat server tidur, dan tidak menyala lagi sampai perintah `up` dijalankan.
+
+- Port 8443 harus dibuka di Azure, sekali saja: `az network nsg rule create -g rg-govfac-report-kr --nsg-name vm-govfac-backendNSG -n staging-8443 --priority 1100 --access Allow --protocol Tcp --destination-port-ranges 8443`
+- Akun ujinya `warga@benahi.local`, `admin@benahi.local`, dan `pemerintah@benahi.local`. Password-nya dibuat acak di `SEED_DEFAULT_PASSWORD`, berkas `/home/azureuser/GovFac-Staging/backend/.env` di server. Jangan ditulis di repo atau dokumen.
+- Di staging, AI memakai aturan sederhana dan email hanya masuk log, jadi tidak ada biaya dan tidak ada email yang terkirim ke orang sungguhan. Hotline tidak dijalankan.
+
 ## Memulihkan basis data
 
 Hanya bila data rusak, karena semua data setelah cadangan itu akan hilang. Cadangan ada di folder `backend/backups` di server:
