@@ -64,6 +64,10 @@ echo "Cadangan basis data: $(basename "$backup")"
 repo_git fetch -q origin
 repo_git checkout -q --detach "$COMMIT"
 
+# Bila Key Vault tidak bisa dibaca, .env yang ada tetap dipakai.
+ENV_FILE="$REPO_DIR/backend/.env" python3 "$REPO_DIR/backend/docker/azure/secrets.py" pull \
+    || echo "PERINGATAN: rahasia dari Key Vault tidak diperbarui." >&2
+
 if [ -n "$REGISTRY_TOKEN" ]; then
     # Kredensial ditaruh di folder sementara, bukan di ~/.docker milik root.
     DOCKER_CONFIG=$(mktemp -d)
