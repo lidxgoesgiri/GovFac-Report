@@ -1,0 +1,54 @@
+# Staging untuk UAT (SCRUM-70), di VM yang sama dengan produksi. Dipakai bersama compose.prod.yaml
+# oleh docker/azure/staging.sh, jadi susunannya selalu sama dengan produksi.
+#
+# Yang berbeda: image dan volume sendiri, port 8443, dan tidak menyala sendiri saat VM boot.
+x-staging: &staging
+  image: govfac-report:staging
+  restart: "no"
+
+services:
+  app:
+    <<: *staging
+
+  queue:
+    <<: *staging
+
+  reverb:
+    <<: *staging
+
+  # Hotline, pengingat terjadwal, dan cadangan hanya untuk produksi.
+  calls-worker:
+    <<: *staging
+    profiles: [produksi]
+
+  scheduler:
+    <<: *staging
+    profiles: [produksi]
+
+  db-backup:
+    restart: "no"
+    profiles: [produksi]
+
+  nginx:
+    restart: "no"
+
+  # Tampilan dan API dilayani dari satu alamat, memakai sertifikat HTTPS milik produksi.
+  caddy:
+    restart: "no"
+    ports: !override
+      - "8443:8443"
+    volumes: !override
+      - ./docker/caddy/Caddyfile.staging:/etc/caddy/Caddyfile:ro
+      - ../frontend/dist:/srv:ro
+      - sertifikat_produksi:/produksi:ro
+
+  postgres:
+    restart: "no"
+
+  redis:
+    restart: "no"
+
+volumes:
+  sertifikat_produksi:
+    external: true
+    name: govfac-report-prod_caddy_data
