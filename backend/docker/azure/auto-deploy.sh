@@ -8,6 +8,8 @@
 set -eu
 
 REPO="${REPO:-lidxgoesgiri/GovFac-Report}"
+IMAGE="${IMAGE:-lidxgoesgiri/govfac-report}"
+REGISTRY="${REGISTRY:-https://ghcr.io}"
 REPO_DIR="${REPO_DIR:-/home/azureuser/GovFac-Report}"
 REPO_USER="${REPO_USER:-azureuser}"
 STATE_DIR="${STATE_DIR:-/var/lib/govfac-deploy}"
@@ -57,13 +59,22 @@ if [ "$checks" != lolos ]; then
     exit 0
 fi
 
+# Yang dipasang persis image yang dibangun workflow Image Backend, sekitar 1 menit setelah CI lolos.
+token=$(curl -fsS -m 20 "$REGISTRY/token?scope=repository:$IMAGE:pull" | python3 -c 'import json, sys; print(json.load(sys.stdin)["token"])')
+if ! curl -fsS -m 20 -o /dev/null -H "Authorization: Bearer $token" \
+    -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+    "$REGISTRY/v2/$IMAGE/manifests/$latest" 2>/dev/null; then
+    log "image untuk $latest belum ada, belum dipasang."
+    exit 0
+fi
+
 # Disalin dulu karena deploy.sh mengganti isi repo, termasuk berkasnya sendiri.
 script=$(mktemp)
 trap 'rm -f "$script"' EXIT
 cp "$REPO_DIR/backend/docker/azure/deploy.sh" "$script"
 
 log "memasang $latest (sebelumnya $current)."
-if REPO_DIR="$REPO_DIR" sh "$script" "$latest" build; then
+if REPO_DIR="$REPO_DIR" sh "$script" "$latest" "${REGISTRY#https://}/$IMAGE:$latest"; then
     rm -f "$STATE_DIR/failed" "$STATE_DIR/hold"
 else
     echo "$latest" > "$STATE_DIR/failed"

@@ -19,8 +19,10 @@ Server backend tidur setelah 30 menit tanpa pengunjung dan bangun sendiri saat s
 
 Setelah dipasang sekali (lihat di bawah), server mengecek `main` setiap 5 menit selama menyala. Commit baru dipasang sendiri bila CI-nya lolos. Bila server sedang tidur saat merge, versi baru dipasang sekitar 3 menit setelah server bangun.
 
+- Yang dipasang adalah image dari workflow `Image Backend`, jadi sama persis dengan yang dibangun setelah CI lolos. Bila image-nya belum ada, server menunggu.
 - Commit yang gagal dipasang tidak dicoba lagi. Server kembali ke versi lama dan menunggu commit berikutnya.
 - Setelah rollback manual, versi yang ditinggalkan tidak dipasang lagi. Server menunggu commit berikutnya.
+- Rollback ke versi sebelum 22 Desember 2026 ikut menghapus skrip ini dari server. Deploy otomatis jalan lagi setelah versi yang lebih baru dipasang manual.
 - GitHub tidak punya akses ke Azure. Server yang bertanya ke GitHub, jadi tidak ada kunci yang disimpan.
 
 Memasangnya, sekali saja, di server:
