@@ -34,7 +34,6 @@ const Schedules = lazyNamed(loadGov, 'Schedules')
 const AuditLog = lazyNamed(loadGov, 'AuditLog')
 const CallFeed = lazyNamed(loadCalls, 'CallFeed')
 const CallDetail = lazyNamed(loadCalls, 'CallDetail')
-const CallActionItems = lazyNamed(loadCalls, 'CallActionItems')
 
 // Penjaga route: wajib login dan sesuai role
 const Guard = ({ role }) => {
@@ -85,7 +84,8 @@ export default function App() {
           <Route path="history" element={<AdminHistory />} />
           <Route path="accounts" element={<AdminAccounts />} />
           <Route path="calls" element={<CallFeed />} />
-          <Route path="calls/action-items" element={<CallActionItems />} />
+          {/* Tindak lanjut sekarang menjadi tab di halaman Hotline; tautan lama tetap mendarat di sana. */}
+          <Route path="calls/action-items" element={<Navigate to="/admin/calls?tab=tindak-lanjut" replace />} />
           <Route path="calls/:id" element={<CallDetail />} />
         </Route>
 

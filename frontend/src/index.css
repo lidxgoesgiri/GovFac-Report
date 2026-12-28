@@ -16,6 +16,8 @@
   --shadow-card: 0 1px 2px rgb(18 26 22 / .04);
   --shadow-pop: 0 24px 64px rgb(15 63 39 / .22);
 }
+/* Selama ada bilah keputusan Admin, notifikasi tampil di atas supaya tombolnya tidak tertutup. */
+html:has([data-decision-bar]) [data-toasts] { top: 6.5rem; bottom: auto; }
 /* Baris chip yang bisa digeser di HP: tetap bisa digulir, tanpa batang gulir yang mengganggu. */
 @utility no-scrollbar {
   scrollbar-width: none;
@@ -54,12 +56,10 @@
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes sheet { from { transform: translateY(100%); } }
-@keyframes rise { from { transform: scaleY(0); } }
 .anim-pop { animation: pop .2s ease-out; }
 .anim-fade { animation: fade .15s ease-out; }
 .anim-sheet { animation: sheet .2s ease-out; }
-.anim-rise { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; transform-origin: bottom; }
-@media (prefers-reduced-motion: reduce) { .anim-pop, .anim-fade, .anim-sheet, .anim-rise { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .anim-pop, .anim-fade, .anim-sheet { animation: none; } }
 /* Halaman depan: lompatan tautan jangkar dibuat halus, kecuali pengguna meminta gerak dikurangi. */
 @media (prefers-reduced-motion: no-preference) { html:has(#alur) { scroll-behavior: smooth; } }
 /* Mosaik foto di hero halaman depan: kolom bergulir tanpa putus (isi kolom digandakan, geser 50%). */

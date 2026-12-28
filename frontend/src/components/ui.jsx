@@ -21,6 +21,19 @@ export function useAsync(fn, deps = []) {
   return { ...s, reload: run, mutate }
 }
 
+// Lebar layar desktop (lg), untuk bagian yang susunannya beda di HP dan tidak boleh dirender dua kali.
+export function useWide() {
+  const q = '(min-width: 1024px)'
+  const [wide, setWide] = useState(() => window.matchMedia(q).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(q)
+    const on = () => setWide(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return wide
+}
+
 // Nilai yang mengikuti ketikan setelah jeda singkat, supaya pencarian tidak memanggil API tiap huruf.
 export function useDebounced(value, ms = 300) {
   const [late, setLate] = useState(value)
@@ -98,6 +111,26 @@ export function Filters({ q, setQ, status, setStatus, statuses, placeholder = 'C
   return <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:gap-2.5"><div className="relative flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} aria-label={placeholder} className={cx(CTL, 'py-2.5 pl-10 pr-3')}/></div>{setStatus && <select value={status} onChange={e => setStatus(e.target.value)} aria-label="Saring menurut status" className={cx(CTL, 'px-3 py-2.5 font-medium sm:w-56')}><option value="">Semua status</option>{(statuses || Object.keys(STATUS_LABEL)).map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select>}{children}</div>
 }
 
+export function SearchField({ value, onChange, placeholder, className }) {
+  return (
+    <div className={cx('relative', className)}>
+      <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+      <input type="search" value={value} onChange={e => onChange(e.target.value)} maxLength={100} placeholder={placeholder} aria-label={placeholder} className="min-h-12 w-full rounded-full border border-line bg-surface py-2.5 pl-11 pr-4 text-base text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-[15px]" />
+    </div>
+  )
+}
+export const chipCls = on => cx('inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', on ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface text-ink hover:border-brand hover:text-brand')
+// options: [nilai, label][]
+export function Segmented({ options, value, onChange, label, className }) {
+  return (
+    <div role="group" aria-label={label} className={cx('flex rounded-full bg-quiet p-1', className)}>
+      {options.map(([v, text]) => (
+        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} className={cx('min-h-10 flex-1 whitespace-nowrap rounded-full px-4 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', v === value ? 'bg-surface text-ink shadow-card' : 'text-on-quiet hover:text-ink')}>{text}</button>
+      ))}
+    </div>
+  )
+}
+
 // Rentang tanggal "Dari" dan "Sampai" (YYYY-MM-DD). Rentang terbalik tidak dikirim ke backend.
 export const validRange = ({ from, to }) => !from || !to || from <= to
 export function DateRange({ value, onChange, className }) {
@@ -112,10 +145,11 @@ export function DateRange({ value, onChange, className }) {
   </div>
 }
 
+export const Urgency = ({ level }) => <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: CRITICALITY_DOT[level] || '#C9D1CC' }} aria-hidden="true" />{level ? `Urgensi ${CRITICALITY_LABEL[level].toLowerCase()}` : 'Urgensi belum dinilai'}</span>
 // Urgensi dan jumlah dukungan: dasar urutan antrean Admin dan Pemerintah.
 function Priority({ report: r }) {
   return <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-semibold text-ink">
-    <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: CRITICALITY_DOT[r.criticality] || '#C9D1CC' }} aria-hidden="true" />{r.criticality ? `Urgensi ${CRITICALITY_LABEL[r.criticality].toLowerCase()}` : 'Urgensi belum dinilai'}</span>
+    <Urgency level={r.criticality} />
     <span className="inline-flex items-center gap-1.5"><ThumbsUp size={13} className="text-muted" aria-hidden="true" />{r.likesCount || 0} dukungan</span>
   </p>
 }
@@ -142,6 +176,14 @@ export const STATUS_ICON = { ai_validation: Loader, admin_review: Clock, approve
 const toDate = d => new Date(d.length === 10 ? d + 'T00:00:00' : d)
 export const fmtDate = d => (d ? toDate(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-')
 export const fmtDateTime = d => (d ? toDate(d).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-')
+
+// Lama laporan menunggu keputusan. Mulai dua hari, waktunya disorot supaya tidak terlewat.
+const waitedHours = since => (since ? Math.max(0, (Date.now() - toDate(since)) / 36e5) : 0)
+export const isLate = since => waitedHours(since) >= 48
+export const waitText = since => {
+  const h = Math.floor(waitedHours(since))
+  return h >= 24 ? `${Math.floor(h / 24)} hari` : h >= 1 ? `${h} jam` : 'kurang dari 1 jam'
+}
 
 export function Pager({ meta, onPage, unit = 'laporan' }) {
   if (!meta || meta.lastPage <= 1) return null
@@ -191,25 +233,6 @@ export function StatusGauge({ by }) {
       <div className="absolute inset-x-0 bottom-0 text-center"><p className="text-[34px] font-semibold leading-none tracking-tight tabular-nums text-ink">{pct}%</p><p className="mt-1 text-xs text-muted">laporan terjadwal</p></div>
     </div>
     <ul className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs">{parts.map(p => <li key={p.label} className="flex items-center gap-1.5 text-muted"><span className={cx('h-3 w-3 rounded-full', p.color.startsWith('url') && 'hatch')} style={p.color.startsWith('url') ? undefined : { background: p.color }} />{p.label}<b className="tabular-nums text-ink">{p.n}</b></li>)}</ul>
-  </div>
-}
-
-// Kolom berbentuk pil: tag terbanyak hijau pekat dengan angkanya, tag lain berarsir.
-export function TagColumns({ items, limit = 7 }) {
-  const c = {}
-  items.forEach(r => (r.tags || []).forEach(t => { c[t] = (c[t] || 0) + 1 }))
-  const rows = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, limit)
-  if (!rows.length) return <p className="py-4 text-center text-sm text-muted">Belum ada data.</p>
-  const max = rows[0][1]
-  return <div className="flex h-48 items-end gap-2" role="img" aria-label={`Laporan per tag: ${rows.map(([t, n]) => `#${t} ${n}`).join(', ')}`}>
-    {rows.map(([t, n], i) => <div key={t} className="flex h-full min-w-0 flex-1 flex-col items-center gap-2">
-      <div className="flex w-full flex-1 items-end justify-center pt-7">
-        <div title={`#${t}: ${n} laporan`} className={cx('anim-rise relative w-full max-w-11 rounded-full', i === 0 ? 'bg-brand' : 'hatch')} style={{ height: `${Math.max((n / max) * 100, 14)}%`, animationDelay: `${i * 60}ms` }}>
-          {i === 0 && <span className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-bold text-brand ring-1 ring-brand/30">{n}</span>}
-        </div>
-      </div>
-      <span className="w-full truncate text-center text-[11px] text-muted">#{t}</span>
-    </div>)}
   </div>
 }
 

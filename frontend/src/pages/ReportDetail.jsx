@@ -2,25 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, FileDown, Pencil, Send, XCircle, BadgeCheck, ImageOff, MapPin, CalendarDays, User, ShieldCheck, AlertTriangle, Sparkles, Loader2, CheckCircle2, Radio } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, Async, Button, Card, Field, Modal, SignaturePad, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime } from '../components/ui'
+import { useAsync, Async, Button, Card, Field, Modal, SignaturePad, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime, useWide } from '../components/ui'
 import { LocationPreviewMap } from '../components/LocationMap'
 import { approveReport, cancelMyReport, downloadReportPdf, forwardReport, getReport, govApprove, rejectReport } from '../services'
 import { subscribeReportAi } from '../services/realtime'
 import { CANCELLABLE, CRITICALITY_LABEL, EDITABLE, PIPELINE, REASON_LABEL, STATUS_LABEL } from '../constants'
-
-// Lebar layar desktop (lg). Kartu tindakan ditaruh di kolom kanan pada desktop dan tepat di bawah
-// isi laporan pada mobile, tanpa dirender dua kali (kanvas tanda tangan menyimpan state sendiri).
-function useWide() {
-  const q = '(min-width: 1024px)'
-  const [wide, setWide] = useState(() => window.matchMedia(q).matches)
-  useEffect(() => {
-    const mq = window.matchMedia(q)
-    const on = () => setWide(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
-  return wide
-}
 
 const VERDICT_META = {
   pass: { label: 'Lolos ke Admin', badge: 'bg-brand-50 text-on-brand-50', tone: 'text-brand' },
@@ -212,6 +198,7 @@ export default function ReportDetail() {
   const { user, toast } = useApp()
   const nav = useNavigate()
   const role = user.role
+  // Kartu tindakan di kolom kanan pada desktop, tepat di bawah isi laporan pada HP.
   const wide = useWide()
   const s = useAsync(() => getReport(id, role), [id])
   const [modal, setModal] = useState(null)

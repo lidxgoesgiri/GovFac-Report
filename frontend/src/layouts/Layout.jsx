@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, X, ChevronRight, ArrowLeft, History, PhoneCall, ListChecks, Moon, Sun, Plus, UserPlus } from 'lucide-react'
+import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, X, ChevronRight, ArrowLeft, History, PhoneCall, Moon, Sun, Plus, UserPlus } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { getAdminQueue } from '../services'
 import { cx, BrandMark } from '../components/ui'
@@ -14,7 +14,6 @@ const NAV = {
     ['/admin/dashboard', 'Dashboard', LayoutDashboard],
     ['/admin/reports', 'Laporan masuk', Inbox],
     ['/admin/calls', 'Hotline', PhoneCall],
-    ['/admin/calls/action-items', 'Tindak lanjut', ListChecks],
     ['/admin/history', 'Riwayat keputusan', History],
     ['/admin/accounts', 'Buat akun', UserPlus],
   ],
@@ -67,10 +66,11 @@ export default function Layout() {
   const isUser = user.role === 'user'
   const more = items.filter(([to]) => !TAB[user.role]?.[to])
 
-  useEffect(() => {
-    setSheet(false)
+  // Dipanggil juga oleh Laporan masuk setelah tiap keputusan, karena di sana Admin tidak pindah halaman.
+  const refreshPending = useCallback(() => {
     if (user.role === 'admin') getAdminQueue({ perPage: 1 }).then(r => setPending(r.meta.total)).catch(() => {})
-  }, [pathname, user.role])
+  }, [user.role])
+  useEffect(() => { setSheet(false); refreshPending() }, [pathname, refreshPending])
   useEffect(() => {
     if (!sheet) return
     const esc = e => e.key === 'Escape' && setSheet(false)
@@ -81,7 +81,7 @@ export default function Layout() {
   // Breadcrumb kontekstual: halaman utama, atau "Menu induk > #id" untuk detail/edit
   const cur = items.find(([to]) => to === pathname)
   const parent = cur ? null : items.filter(([to]) => pathname.startsWith(to + '/')).sort((a, b) => b[0].length - a[0].length)[0]
-  const isCall = pathname.startsWith('/admin/calls/') && pathname !== '/admin/calls/action-items'
+  const isCall = pathname.startsWith('/admin/calls/')
   const id = pathname.split('/')[3]
   const detail = isCall ? 'Detail panggilan' : 'Detail laporan'
   const crumb = cur ? [cur[1]] : parent ? [parent[1], pathname.endsWith('/edit') ? `Edit #${id}` : `#${id}`] : [detail]
@@ -139,7 +139,7 @@ export default function Layout() {
             <div className="hidden items-center gap-3 lg:flex"><Avatar name={user.name} cls="h-10 w-10" /><div className="leading-tight"><p className="text-sm font-semibold text-ink">{user.name}</p><p className="text-xs text-muted">{user.email || ROLE_LABEL[user.role]}</p></div></div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1200px] p-4 pb-28 sm:p-6 sm:pb-28 lg:px-2 lg:pb-8 lg:pt-7"><Outlet /></main>
+        <main className="mx-auto w-full max-w-[1200px] p-4 pb-28 sm:p-6 sm:pb-28 lg:px-2 lg:pb-8 lg:pt-7"><Outlet context={{ refreshPending }} /></main>
       </div>
 
       <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 rounded-t-sheet bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(18_26_22/.06)] lg:hidden print:hidden">

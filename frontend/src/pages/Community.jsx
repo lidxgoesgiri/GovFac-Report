@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, CalendarCheck, ChevronLeft, ChevronRight, ImageOff, MapPin, PencilLine, ScanSearch, Search, SlidersHorizontal, ThumbsUp, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, Async, Card, Empty, PageHeader, Pager, StageBar, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime, stageText } from '../components/ui'
+import { useAsync, Async, Card, Empty, PageHeader, Pager, StageBar, StatusBadge, StatusPipeline, chipCls, cx, fmtDate, fmtDateTime, stageText } from '../components/ui'
 import { LocationPreviewMap } from '../components/LocationMap'
 import { getFeed, getMyReports, getMyStats, getReport, setLike, suggestTags } from '../services'
 import { ScheduleChanges } from './ReportDetail'
@@ -190,7 +190,6 @@ function MyReportsRail({ user }) {
 
 
 const SELECT_CLS = 'min-h-11 w-full rounded-ctl border border-line bg-surface px-3 py-2.5 text-base font-medium text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-sm'
-const chipCls = on => cx('inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', on ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface text-ink hover:border-brand hover:text-brand')
 
 export function Community() {
   const { user } = useApp()
