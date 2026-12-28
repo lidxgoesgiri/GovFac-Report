@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ImageOff, MapPin, Maximize2, Send, Sparkles, ThumbsUp, User } from 'lucide-react'
+import { ArrowLeft, MapPin, Send, Sparkles, ThumbsUp, User } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAsync, Async, Button, Field, Modal, Urgency, chipCls, cx, fmtDate, useWide } from './ui'
+import { Photos } from './ReportParts'
 import { approveReport, forwardReport, getReport, rejectReport } from '../services'
 import { REASON_LABEL, STATUS_LABEL } from '../constants'
 
@@ -37,25 +38,6 @@ function RejectForm({ busy, onSubmit, onCancel }) {
         <Button type="submit" variant="danger" loading={busy}>Tolak laporan</Button>
       </div>
     </form>
-  )
-}
-
-function Photos({ report: r }) {
-  const [index, setIndex] = useState(0)
-  const shown = r.photos[index]
-  if (!shown) return <div className="flex h-40 items-center justify-center gap-2 bg-subtle text-sm text-muted lg:h-52"><ImageOff size={18} aria-hidden="true" />Tidak ada foto bukti</div>
-  return (
-    <div>
-      <div className="relative bg-subtle">
-        <img src={shown.url} alt={`Foto bukti ${r.title}`} className="h-56 w-full object-cover sm:h-[300px]" />
-        <a href={shown.url} target="_blank" rel="noreferrer" className="absolute bottom-3 right-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[13px] font-bold text-ink shadow-card transition hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"><Maximize2 size={14} aria-hidden="true" />Foto penuh</a>
-      </div>
-      {r.photos.length > 1 && (
-        <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 pt-3 lg:px-6">
-          {r.photos.map((p, i) => <button key={p.id} type="button" onClick={() => setIndex(i)} aria-label={`Lihat foto ${i + 1}`} aria-pressed={i === index} className={cx('h-14 w-14 shrink-0 overflow-hidden rounded-ctl border-2 transition', i === index ? 'border-brand' : 'border-transparent opacity-70 hover:opacity-100')}><img src={p.url} alt="" className="h-full w-full object-cover" /></button>)}
-        </div>
-      )}
-    </div>
   )
 }
 

@@ -1,49 +1,131 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, CalendarCheck, Send } from 'lucide-react'
+import { ArrowRight, CalendarPlus, ChevronRight, MapPin } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, useDebounced, Async, ArrowLink, Button, Card, Empty, Field, Modal, PageHeader, Pager, ReportList, SearchField, Segmented, StatCard, StatusBadge, StatusGauge, fmtDate, fmtDateTime } from '../components/ui'
-import { getAudit, getGovOverview, getGovQueue, getGovReports, saveSchedule } from '../services'
+import { useAsync, useDebounced, Async, Button, Card, Empty, Modal, PageHeader, Pager, ReportList, SearchField, Segmented, StatusBadge, Thumb, Urgency, cx, fmtDate, fmtDateTime, isLate, waitText } from '../components/ui'
+import ScheduleForm from '../components/ScheduleForm'
+import { getAudit, getGovOverview, getGovQueue, getGovReports } from '../services'
 
+const detailLink = id => `/government/reports/${id}`
+const PANEL = 'rounded-card bg-surface p-4 shadow-card sm:p-5'
+const HEAD = 'text-lg font-extrabold text-ink'
+const MORE = 'shrink-0 text-sm font-bold text-brand hover:underline'
+
+function ToSign({ items }) {
+  const [first, ...rest] = items
+  return (
+    <section aria-labelledby="dash-sign" className={PANEL}>
+      <div className="mb-4 flex items-center justify-between gap-3"><h2 id="dash-sign" className={HEAD}>Perlu disahkan</h2>{first && <Link to="/government/verified-reports" className={MORE}>Lihat semua</Link>}</div>
+      {!first ? <p className="py-8 text-center text-sm text-muted">Tidak ada laporan yang menunggu pengesahan.</p> : (
+        <>
+          <Link to={detailLink(first.id)} className="group flex flex-col gap-4 rounded-2xl bg-subtle p-3.5 transition hover:bg-brand-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:flex-row">
+            <Thumb report={first} className="h-44 w-full sm:w-2/5" />
+            <span className="flex min-w-0 flex-1 flex-col gap-2 py-1">
+              {first.forwardedAt && <span className={cx('self-start rounded-full px-2.5 py-1 text-xs font-bold', isLate(first.forwardedAt) ? 'bg-sun-50 text-on-sun-50' : 'bg-surface text-muted')}>Menunggu {waitText(first.forwardedAt)}</span>}
+              <span className="text-lg font-extrabold leading-snug tracking-tight text-ink group-hover:text-brand sm:text-xl">{first.title}</span>
+              {first.location && <span className="flex items-start gap-1.5 text-sm text-muted"><MapPin size={15} className="mt-0.5 shrink-0" aria-hidden="true" />{first.location}</span>}
+              <span className="mt-auto flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-ink"><Urgency level={first.criticality} /><span>{first.likesCount} dukungan</span></span>
+            </span>
+          </Link>
+          <ul className="mt-3 space-y-1">{rest.map(r => (
+            <li key={r.id}>
+              <Link to={detailLink(r.id)} className="group flex items-center gap-3.5 rounded-2xl px-2 py-2.5 transition hover:bg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:px-3.5">
+                <Thumb report={r} className="h-14 w-[68px]" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold leading-snug text-ink group-hover:text-brand">{r.title}</span>
+                  <span className="mt-1 flex flex-wrap gap-x-3.5 gap-y-0.5 text-[13px] text-muted"><Urgency level={r.criticality} /><span>{r.likesCount} dukungan</span>{r.forwardedAt && <span className={cx(isLate(r.forwardedAt) && 'font-semibold text-on-sun-50')}>Menunggu {waitText(r.forwardedAt)}</span>}</span>
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}</ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+function ToSchedule({ items, total }) {
+  if (!total) return null
+  return (
+    <section aria-labelledby="dash-schedule" className={PANEL}>
+      <div className="mb-1 flex items-center justify-between gap-3"><h2 id="dash-schedule" className={HEAD}>Perlu dijadwalkan</h2>{total > items.length && <Link to="/government/schedules" className={MORE}>Lihat semua ({total})</Link>}</div>
+      <ul className="divide-y divide-line">{items.map(r => (
+        <li key={r.id} className="flex flex-col gap-3 py-3.5 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <span className="min-w-0"><Link to={detailLink(r.id)} className="block text-[15px] font-bold leading-snug text-ink hover:text-brand">{r.title}</Link>{r.location && <span className="mt-0.5 block text-[13px] text-muted">{r.location}</span>}</span>
+          <Link to={detailLink(r.id)} aria-label={`Tetapkan jadwal ${r.title}`} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-brand/30 bg-surface px-5 text-sm font-semibold text-ink transition hover:border-brand hover:bg-brand-50 hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"><CalendarPlus size={16} aria-hidden="true" />Tetapkan jadwal</Link>
+        </li>
+      ))}</ul>
+    </section>
+  )
+}
+
+const localDay = d => new Date(`${d}T00:00:00`)
+const shortDate = d => localDay(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+// "Mulai 6 hari lagi", atau "Berlangsung" bila hari ini sudah masuk rentang pekerjaan.
+function workState({ date, endDate }) {
+  const days = Math.round((localDay(date) - new Date().setHours(0, 0, 0, 0)) / 864e5)
+  if (days <= 0) return { on: true, text: `Berlangsung${endDate ? `, selesai ${shortDate(endDate)}` : ''}` }
+  return { on: false, text: days === 1 ? 'Mulai besok' : `Mulai ${days} hari lagi` }
+}
+function Upcoming({ items }) {
+  return (
+    <section aria-labelledby="dash-work" className={PANEL}>
+      <div className="mb-4 flex items-center justify-between gap-3"><h2 id="dash-work" className={HEAD}>Pekerjaan terdekat</h2><Link to="/government/schedules" className={MORE}>Buka jadwal</Link></div>
+      {!items.length ? <p className="py-4 text-sm text-muted">Belum ada pekerjaan yang akan datang.</p> : (
+        <ul className="space-y-4">{items.slice(0, 4).map(r => {
+          const { on, text } = workState(r.schedule), d = localDay(r.schedule.date)
+          return (
+            <li key={r.id}>
+              <Link to={detailLink(r.id)} className="group flex items-center gap-3.5 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                <span className={cx('flex h-14 w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl', on ? 'bg-panel text-white' : 'bg-subtle text-ink')}><b className="text-lg font-extrabold leading-none">{d.getDate()}</b><span className="text-xs font-semibold">{d.toLocaleDateString('id-ID', { month: 'short' })}</span></span>
+                <span className="min-w-0 space-y-0.5 text-[13px]">
+                  <span className="block text-sm font-bold leading-snug text-ink group-hover:text-brand">{r.title}</span>
+                  <span className="block text-muted">{r.schedule.executor}</span>
+                  <span className={cx('block font-bold', on ? 'text-brand' : 'text-muted')}>{text}</span>
+                </span>
+              </Link>
+            </li>
+          )
+        })}</ul>
+      )}
+    </section>
+  )
+}
+
+const POSITIONS = [['scheduled', 'Sudah terjadwal', 'bg-brand'], ['gov_approved', 'Disahkan, belum terjadwal', 'bg-brand-2'], ['forwarded', 'Menunggu pengesahan', 'bg-sun']]
+function Positions({ by }) {
+  const total = POSITIONS.reduce((n, [k]) => n + by[k], 0)
+  return (
+    <section aria-labelledby="dash-positions" className={PANEL}>
+      <h2 id="dash-positions" className={HEAD}>Posisi semua laporan</h2>
+      <p className="mt-1 text-sm text-muted">{total ? `${total} laporan sudah diteruskan ke Anda.` : 'Belum ada laporan yang diteruskan ke Anda.'}</p>
+      {total > 0 && <div className="mt-4 flex h-3.5 gap-[3px] overflow-hidden rounded-full" aria-hidden="true">{POSITIONS.map(([k, , color]) => by[k] > 0 && <span key={k} className={cx('min-w-2 rounded-[4px]', color)} style={{ flexGrow: by[k] }} />)}</div>}
+      <ul className="mt-4 space-y-3">{POSITIONS.map(([k, label, color]) => <li key={k} className="flex items-center justify-between gap-3 text-sm text-ink"><span className="flex items-center gap-2.5"><span className={cx('h-3 w-3 rounded-[4px]', color)} aria-hidden="true" />{label}</span><b className="text-base font-extrabold tabular-nums">{by[k]}</b></li>)}</ul>
+    </section>
+  )
+}
+
+// Yang harus dikerjakan tampil lebih dulu: pengesahan, lalu penjadwalan.
 export function GovDashboard() {
   const s = useAsync(() => getGovOverview(), [])
   return (
-    <>
-      <PageHeader title="Dashboard Pemerintah" sub="Ringkasan laporan terverifikasi Admin yang siap disahkan dan dijadwalkan."
-        action={<Link to="/government/verified-reports"><Button><BadgeCheck size={16} />Laporan terverifikasi</Button></Link>} />
-      <Async state={s}>{({ by, queue, upcoming }) => {
-        const total = (by.forwarded || 0) + (by.gov_approved || 0) + (by.scheduled || 0)
-        return (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-              <StatCard featured label="Perlu pengesahan" value={by.forwarded || 0} to="/government/verified-reports" note={by.forwarded ? 'Menunggu tanda tangan Anda' : 'Tidak ada antrean'} />
-              <StatCard icon={Send} label="Diteruskan" value={total} />
-              <StatCard icon={BadgeCheck} label="Disahkan" value={by.gov_approved || 0} tone="brand" />
-              <StatCard icon={CalendarCheck} label="Terjadwal" value={by.scheduled || 0} tone="brand" />
-            </div>
-            <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-              <div className="space-y-4">
-                <section>
-                  <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-ink">Perlu pengesahan</h2><ArrowLink to="/government/verified-reports" label="Buka laporan terverifikasi" /></div>
-                  {queue.length ? <ReportList items={queue} base="/government/reports" showAuthor showPriority /> : <Empty text="Tidak ada laporan yang menunggu persetujuan." />}
-                </section>
-                <section>
-                  <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-ink">Jadwal pekerjaan</h2><ArrowLink to="/government/schedules" label="Buka penjadwalan" /></div>
-                  {upcoming.length ? <div className="space-y-3 lg:space-y-1 lg:overflow-hidden lg:rounded-card lg:bg-surface lg:p-2 lg:shadow-card">{upcoming.map(r => {
-                    const d = new Date(r.schedule.date + 'T00:00:00')
-                    return <Link key={r.id} to={`/government/reports/${r.id}`} className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card transition hover:bg-subtle lg:rounded-2xl lg:px-3 lg:py-3 lg:shadow-none">
-                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-panel text-white"><span className="text-base font-bold leading-none">{d.getDate()}</span><span className="text-[11px] font-semibold text-panel-muted">{d.toLocaleDateString('id-ID', { month: 'short' })}</span></div>
-                      <div className="min-w-0"><p className="truncate text-sm font-semibold text-ink">{r.title}</p><p className="truncate text-xs text-muted">{r.schedule.executor}{r.schedule.endDate && `, sampai ${fmtDate(r.schedule.endDate)}`}</p></div>
-                    </Link>
-                  })}</div> : <Empty text={by.scheduled ? 'Semua pekerjaan terjadwal sudah melewati target selesainya.' : 'Belum ada pekerjaan yang dijadwalkan.'} />}
-                </section>
-              </div>
-              <Card title="Progres laporan" className="self-start"><StatusGauge by={by} /></Card>
-            </div>
+    <Async state={s}>{({ by, queue, approved, upcoming }) => {
+      const first = queue[0]
+      const title = by.forwarded ? `${by.forwarded} laporan menunggu pengesahan Anda` : by.gov_approved ? `${by.gov_approved} laporan menunggu jadwal` : 'Semua laporan sudah ditangani'
+      const sub = by.forwarded && by.gov_approved ? `${by.gov_approved} laporan lain sudah disahkan dan tinggal dijadwalkan.`
+        : by.forwarded ? 'Diurutkan dari urgensi tertinggi, lalu dukungan terbanyak.'
+          : by.gov_approved ? 'Semua laporan yang masuk sudah disahkan.' : 'Laporan baru muncul di sini setelah diteruskan Admin.'
+      return (
+        <>
+          <PageHeader title={title} sub={sub} action={first && <Link to={detailLink(first.id)}><Button className="min-h-12 text-[15px]">Mulai mengesahkan<ArrowRight size={17} /></Button></Link>} />
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+            <div className="min-w-0 space-y-4"><ToSign items={queue} /><ToSchedule items={approved} total={by.gov_approved} /></div>
+            <div className="min-w-0 space-y-4"><Upcoming items={upcoming} /><Positions by={by} /></div>
           </div>
-        )
-      }}</Async>
-    </>
+        </>
+      )
+    }}</Async>
   )
 }
 
@@ -66,13 +148,9 @@ export function GovVerified() {
   )
 }
 
-const todayLocal = () => new Date().toLocaleDateString('en-CA')
 // Dua daftar terpisah supaya masing-masing bisa berhalaman.
 const SCHEDULE_TABS = [['gov_approved', 'Perlu dijadwalkan'], ['scheduled', 'Sudah dijadwalkan']]
-const EMPTY_FORM = { date: '', endDate: '', executor: '', note: '', reason: '' }
 
-// Jadwal baru (POST) butuh tanggal mulai, target selesai, dan pelaksana. Jadwal yang sudah ada hanya
-// bisa digeser tanggalnya dengan alasan (PATCH); jadwal tidak dapat dihapus.
 export function Schedules() {
   const { toast } = useApp()
   const [tab, setTab] = useState('gov_approved')
@@ -81,30 +159,11 @@ export function Schedules() {
   const term = useDebounced(q.trim())
   const s = useAsync(() => getGovReports({ q: term, status: tab, page }), [term, tab, page])
   const [m, setM] = useState(null)
-  const [f, setF] = useState(EMPTY_FORM)
-  const [errors, setErrors] = useState({})
-  const [busy, setBusy] = useState(false)
-  const set = k => e => setF(v => ({ ...v, [k]: e.target.value }))
-  const open = r => { setM(r); setErrors({}); setF(r.schedule ? { ...EMPTY_FORM, date: r.schedule.date, endDate: r.schedule.endDate || '' } : EMPTY_FORM) }
-
-  const save = async () => {
-    const e = {}
-    if (!f.date) e.date = 'Pilih tanggal mulai.'
-    else if (!m.schedule && f.date < todayLocal()) e.date = 'Tanggal mulai tidak boleh di masa lalu.'
-    if (!f.endDate) e.endDate = 'Pilih target selesai.'
-    else if (f.date && f.endDate < f.date) e.endDate = 'Target selesai tidak boleh sebelum tanggal mulai.'
-    if (!m.schedule && !f.executor.trim()) e.executor = 'Nama pelaksana wajib diisi.'
-    if (m.schedule && !f.reason.trim()) e.reason = 'Alasan perubahan wajib diisi.'
-    setErrors(e)
-    if (Object.keys(e).length) return
-    setBusy(true)
-    try {
-      await saveSchedule(m.id, { date: f.date, endDate: f.endDate, executor: f.executor.trim(), note: f.note.trim(), reason: f.reason.trim() }, m.schedule)
-      toast('Jadwal tersimpan.'); setM(null)
-      // Laporan yang baru dijadwalkan pindah ke daftar sebelah; halaman terakhir bisa jadi kosong.
-      if (!m.schedule && page > 1 && s.data?.items.length === 1) setPage(page - 1)
-      else s.reload()
-    } catch (err) { setErrors(err.fields || {}); toast(err.message, 'error') } finally { setBusy(false) }
+  const saved = () => {
+    toast('Jadwal tersimpan.'); setM(null)
+    // Laporan yang baru dijadwalkan pindah ke daftar sebelah; halaman terakhir bisa jadi kosong.
+    if (!m.schedule && page > 1 && s.data?.items.length === 1) setPage(page - 1)
+    else s.reload()
   }
 
   return (
@@ -121,29 +180,13 @@ export function Schedules() {
                 <Link to={`/government/reports/${r.id}`} className="mt-2 block text-[15px] font-semibold text-ink hover:text-brand lg:text-sm">{r.title}</Link>
                 <p className="mt-1 text-sm text-muted">{r.schedule ? `Pelaksana: ${r.schedule.executor}` : 'Belum dijadwalkan'}</p>
               </div>
-              <Button variant={r.schedule ? 'outline' : 'primary'} className="mt-3 w-full shrink-0 lg:mt-0 lg:w-auto" onClick={() => open(r)}>{r.schedule ? 'Geser jadwal' : 'Tetapkan jadwal'}</Button>
+              <Button variant={r.schedule ? 'outline' : 'primary'} className="mt-3 w-full shrink-0 lg:mt-0 lg:w-auto" onClick={() => setM(r)}>{r.schedule ? 'Geser jadwal' : 'Tetapkan jadwal'}</Button>
             </div>
           ))}
         </div>
         <Pager meta={meta} onPage={setPage} />
       </>)}</Async>
-      <Modal open={!!m} title={m?.schedule ? 'Geser jadwal' : 'Jadwalkan pekerjaan'} onClose={() => setM(null)}>
-        <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Tanggal mulai" type="date" value={f.date} error={errors.date || errors.start_date} onChange={set('date')} />
-            <Field label="Target selesai" type="date" value={f.endDate} error={errors.endDate || errors.target_end_date} onChange={set('endDate')} />
-          </div>
-          {m?.schedule ? (
-            <Field label="Alasan perubahan" as="textarea" rows={3} maxLength={1000} value={f.reason} error={errors.reason} onChange={set('reason')} />
-          ) : (
-            <>
-              <Field label="Pelaksana" placeholder="Contoh: Dinas PU Bina Marga" maxLength={150} value={f.executor} error={errors.executor || errors.executor_name} onChange={set('executor')} />
-              <Field label="Catatan pekerjaan (opsional)" as="textarea" rows={3} maxLength={1000} value={f.note} error={errors.note} onChange={set('note')} />
-            </>
-          )}
-          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setM(null)}>Batal</Button><Button loading={busy} onClick={save}>Simpan jadwal</Button></div>
-        </div>
-      </Modal>
+      <Modal open={!!m} title={m?.schedule ? 'Geser jadwal' : 'Jadwalkan pekerjaan'} onClose={() => setM(null)}>{m && <ScheduleForm report={m} onSaved={saved} onCancel={() => setM(null)} />}</Modal>
     </>
   )
 }

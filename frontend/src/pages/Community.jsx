@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext'
 import { useAsync, Async, Card, Empty, PageHeader, Pager, StageBar, StatusBadge, StatusPipeline, chipCls, cx, fmtDate, fmtDateTime, stageText } from '../components/ui'
 import { LocationPreviewMap } from '../components/LocationMap'
 import { getFeed, getMyReports, getMyStats, getReport, setLike, suggestTags } from '../services'
-import { ScheduleChanges } from './ReportDetail'
+import { ScheduleChanges } from '../components/ReportParts'
 import { CATEGORIES, CATEGORY_LABEL, CRITICALITY_DOT, CRITICALITY_LABEL, CRITICALITY_STYLE, FEED_STATUSES, GROUP_INFO, PIPELINE, STATUS_LABEL, STEP_NEXT, countGroups } from '../constants'
 
 // Feed Komunitas bergaya postingan: siapa yang melapor, foto, tahap penanganan, lalu tombol dukung.

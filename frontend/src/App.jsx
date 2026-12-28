@@ -16,6 +16,7 @@ const loadCalls = () => import('./pages/CallPages')
 
 const Landing = lazy(() => import('./pages/Landing'))
 const ReportDetail = lazy(() => import('./pages/ReportDetail'))
+const GovReport = lazy(() => import('./pages/GovReport'))
 const Login = lazyNamed(loadAuth, 'Login')
 const Register = lazyNamed(loadAuth, 'Register')
 const Forgot = lazyNamed(loadAuth, 'Forgot')
@@ -93,7 +94,7 @@ export default function App() {
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<GovDashboard />} />
           <Route path="verified-reports" element={<GovVerified />} />
-          <Route path="reports/:id" element={<ReportDetail />} />
+          <Route path="reports/:id" element={<GovReport />} />
           <Route path="schedules" element={<Schedules />} />
           <Route path="audit-log" element={<AuditLog />} />
         </Route>

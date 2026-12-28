@@ -13,7 +13,7 @@ const h = (status, note, actor = null) => ({ status, from: null, note, reason: n
 const users = [
   { id: 1, name: 'Budi Santoso', email: 'user@demo.com', password: 'password123', role: 'user' },
   { id: 2, name: 'Admin Kota', email: 'admin@demo.com', password: 'password123', role: 'admin' },
-  { id: 3, name: 'Dinas PU', email: 'gov@demo.com', password: 'password123', role: 'government' },
+  { id: 3, name: 'Dinas PU', email: 'gov@demo.com', password: 'password123', role: 'government', position: 'Kepala Bidang Jalan', agency: 'Dinas PU Bina Marga' },
 ]
 const seed = (id, title, tag, location, status, userId, author, likes, x = {}) => ({
   id, code: `GFR-DEMO-${String(id).padStart(4, '0')}`, title, tags: [tag], location, latitude: x.latitude ?? -7.257472, longitude: x.longitude ?? 112.752088, status, userId, author, likes, likesCount: likes.length,
@@ -230,6 +230,7 @@ export const getGovQueue = ({ q, page = 1, perPage = 20 } = {}) => wait(paginate
 export const getGovOverview = () => wait({
   by: { forwarded: byStatus('forwarded').length, gov_approved: byStatus('gov_approved').length, scheduled: byStatus('scheduled').length },
   queue: byStatus('forwarded').slice(0, 5),
+  approved: byStatus('gov_approved').slice(0, 5),
   upcoming: byStatus('scheduled').filter(r => r.schedule.endDate >= today()).sort((a, b) => a.schedule.date.localeCompare(b.schedule.date)).slice(0, 5),
 }, 300)
 export const govApprove = (id, { signature, name, title }) =>

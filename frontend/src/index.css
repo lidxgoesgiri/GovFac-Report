@@ -23,11 +23,6 @@ html:has([data-decision-bar]) [data-toasts] { top: 6.5rem; bottom: auto; }
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
-/* Arsiran diagonal untuk nilai pembanding di grafik: ciri khas referensi. */
-@utility hatch {
-  background-image: repeating-linear-gradient(-45deg, rgb(27 122 70 / .32) 0 2px, transparent 2px 7px);
-  box-shadow: inset 0 0 0 1px rgb(27 122 70 / .28);
-}
 /* Mode gelap hanya untuk area setelah login: Layout memasang kelas .dark di <html>. */
 @custom-variant dark (&:where(.dark, .dark *));
 .dark {
