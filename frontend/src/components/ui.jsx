@@ -236,25 +236,6 @@ export function StatusGauge({ by }) {
   </div>
 }
 
-// Kolom berbentuk pil: tag terbanyak hijau pekat dengan angkanya, tag lain berarsir.
-export function TagColumns({ items, limit = 7 }) {
-  const c = {}
-  items.forEach(r => (r.tags || []).forEach(t => { c[t] = (c[t] || 0) + 1 }))
-  const rows = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, limit)
-  if (!rows.length) return <p className="py-4 text-center text-sm text-muted">Belum ada data.</p>
-  const max = rows[0][1]
-  return <div className="flex h-48 items-end gap-2" role="img" aria-label={`Laporan per tag: ${rows.map(([t, n]) => `#${t} ${n}`).join(', ')}`}>
-    {rows.map(([t, n], i) => <div key={t} className="flex h-full min-w-0 flex-1 flex-col items-center gap-2">
-      <div className="flex w-full flex-1 items-end justify-center pt-7">
-        <div title={`#${t}: ${n} laporan`} className={cx('anim-rise relative w-full max-w-11 rounded-full', i === 0 ? 'bg-brand' : 'hatch')} style={{ height: `${Math.max((n / max) * 100, 14)}%`, animationDelay: `${i * 60}ms` }}>
-          {i === 0 && <span className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-bold text-brand ring-1 ring-brand/30">{n}</span>}
-        </div>
-      </div>
-      <span className="w-full truncate text-center text-[11px] text-muted">#{t}</span>
-    </div>)}
-  </div>
-}
-
 // Logo Benahi: retakan hijau muda yang berubah menjadi centang putih (rusak, lalu dibenahi).
 // Sama dengan public/brand/benahi-mark.svg; ditulis inline supaya tajam di semua ukuran tanpa memuat berkas.
 export function BrandMark({ className = 'h-10 w-10', title }) {

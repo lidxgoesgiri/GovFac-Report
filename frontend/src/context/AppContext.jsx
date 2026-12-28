@@ -36,7 +36,7 @@ export function AppProvider({ children }) {
     <Ctx.Provider value={{ user, ready, signIn, signOut, toast }}>
       {children}
       <ServerWake />
-      <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-20 z-[60] space-y-2 sm:left-auto sm:right-6 sm:w-80 lg:bottom-4">
+      <div data-toasts role="status" aria-live="polite" className="fixed inset-x-4 bottom-20 z-[60] space-y-2 sm:left-auto sm:right-6 sm:w-80 lg:bottom-4">
         {toasts.map(t => (
           <div key={t.id} className={`anim-pop rounded-ctl px-4 py-3 text-sm font-medium text-white shadow-pop ${TOAST[t.type]}`}>{t.msg}</div>
         ))}

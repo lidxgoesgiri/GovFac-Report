@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, X, ChevronRight, ArrowLeft, History, PhoneCall, ListChecks, Moon, Sun, Plus, UserPlus } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -67,10 +67,11 @@ export default function Layout() {
   const isUser = user.role === 'user'
   const more = items.filter(([to]) => !TAB[user.role]?.[to])
 
-  useEffect(() => {
-    setSheet(false)
+  // Dipanggil juga oleh Laporan masuk setelah tiap keputusan, karena di sana Admin tidak pindah halaman.
+  const refreshPending = useCallback(() => {
     if (user.role === 'admin') getAdminQueue({ perPage: 1 }).then(r => setPending(r.meta.total)).catch(() => {})
-  }, [pathname, user.role])
+  }, [user.role])
+  useEffect(() => { setSheet(false); refreshPending() }, [pathname, refreshPending])
   useEffect(() => {
     if (!sheet) return
     const esc = e => e.key === 'Escape' && setSheet(false)
@@ -139,7 +140,7 @@ export default function Layout() {
             <div className="hidden items-center gap-3 lg:flex"><Avatar name={user.name} cls="h-10 w-10" /><div className="leading-tight"><p className="text-sm font-semibold text-ink">{user.name}</p><p className="text-xs text-muted">{user.email || ROLE_LABEL[user.role]}</p></div></div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1200px] p-4 pb-28 sm:p-6 sm:pb-28 lg:px-2 lg:pb-8 lg:pt-7"><Outlet /></main>
+        <main className="mx-auto w-full max-w-[1200px] p-4 pb-28 sm:p-6 sm:pb-28 lg:px-2 lg:pb-8 lg:pt-7"><Outlet context={{ refreshPending }} /></main>
       </div>
 
       <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 rounded-t-sheet bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(18_26_22/.06)] lg:hidden print:hidden">
