@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, X, ChevronRight, ArrowLeft, History, PhoneCall, ListChecks, Moon, Sun, Plus, UserPlus } from 'lucide-react'
+import { LayoutDashboard, FilePlus, FileText, Users, Inbox, BadgeCheck, CalendarClock, ScrollText, LogOut, X, ChevronRight, ArrowLeft, History, PhoneCall, Moon, Sun, Plus, UserPlus } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { getAdminQueue } from '../services'
 import { cx, BrandMark } from '../components/ui'
@@ -14,7 +14,6 @@ const NAV = {
     ['/admin/dashboard', 'Dashboard', LayoutDashboard],
     ['/admin/reports', 'Laporan masuk', Inbox],
     ['/admin/calls', 'Hotline', PhoneCall],
-    ['/admin/calls/action-items', 'Tindak lanjut', ListChecks],
     ['/admin/history', 'Riwayat keputusan', History],
     ['/admin/accounts', 'Buat akun', UserPlus],
   ],
@@ -82,7 +81,7 @@ export default function Layout() {
   // Breadcrumb kontekstual: halaman utama, atau "Menu induk > #id" untuk detail/edit
   const cur = items.find(([to]) => to === pathname)
   const parent = cur ? null : items.filter(([to]) => pathname.startsWith(to + '/')).sort((a, b) => b[0].length - a[0].length)[0]
-  const isCall = pathname.startsWith('/admin/calls/') && pathname !== '/admin/calls/action-items'
+  const isCall = pathname.startsWith('/admin/calls/')
   const id = pathname.split('/')[3]
   const detail = isCall ? 'Detail panggilan' : 'Detail laporan'
   const crumb = cur ? [cur[1]] : parent ? [parent[1], pathname.endsWith('/edit') ? `Edit #${id}` : `#${id}`] : [detail]

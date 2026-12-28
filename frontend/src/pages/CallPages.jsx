@@ -1,9 +1,9 @@
 // Modul Hotline Pengaduan khusus Admin (PBI-28 s.d. PBI-38).
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowLeftRight, ArrowUpRight, FileCheck2, FilePlus2, Phone, RotateCcw, Search, Trash2, X } from 'lucide-react'
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, ArrowLeftRight, ArrowUpRight, Clock, FileCheck2, FilePlus2, Phone, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, Async, Button, Card, DateRange, Empty, Field, Modal, PageHeader, Pager, StatusBadge, cx, validRange } from '../components/ui'
+import { useAsync, useDebounced, Async, Button, Card, DateRange, Empty, Field, Modal, PageHeader, Pager, SearchField, Segmented, StatusBadge, cx, validRange } from '../components/ui'
 import { LocationPicker } from '../components/LocationMap'
 import {
   callAudioUrl,
@@ -42,6 +42,7 @@ const CATEGORY_STYLE = {
 
 const fmtCallTime = iso => (iso ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(new Date(iso)) : '-')
 const fmtDuration = s => (s == null ? '-' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`)
+const fmtLength = s => (s == null ? null : [s >= 60 && `${Math.floor(s / 60)} menit`, s % 60 > 0 && `${s % 60} detik`].filter(Boolean).join(' ') || '0 detik')
 const fmtOffset = ms => fmtDuration(Math.floor(ms / 1000))
 
 const CallStatusBadge = ({ status }) => (
@@ -59,16 +60,6 @@ const CallCategoryBadge = ({ category }) => {
   )
 }
 
-const ConvertedBadge = ({ reportId, report }) => {
-  if (!reportId) return null
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold text-white">
-      <FileCheck2 size={12} aria-hidden="true" />
-      {report?.code ? `Laporan ${report.code}` : `Laporan #${reportId}`}
-    </span>
-  )
-}
-
 const SuggestedTags = ({ tags }) => (
   tags?.length > 0 && (
     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -79,7 +70,7 @@ const SuggestedTags = ({ tags }) => (
   )
 )
 
-const SELECT = 'min-h-11 rounded-ctl border border-line bg-surface px-3 py-2 text-base font-medium text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-[13px]'
+const SELECT = 'min-h-11 w-full rounded-ctl border border-line bg-surface px-3 py-2 text-base font-medium text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-[13px]'
 
 // Aturan tag sesuai CreateReportFromCallRequest di backend: huruf, angka, garis bawah, atau tanda hubung.
 const cleanTag = v => v.trim().replace(/^#+/, '').replace(/\s+/g, '_').toLowerCase()
@@ -263,90 +254,143 @@ function ConvertReportModal({ open, call, onClose, onSuccess }) {
   )
 }
 
-export function CallFeed() {
-  const [filters, setFilters] = useState({ q: '', category: '', status: '', page: 1 })
-  const [range, setRange] = useState({ from: '', to: '' })
-  const [keyword, setKeyword] = useState('')
-  const { from, to } = validRange(range) ? range : { from: '', to: '' }
-  const s = useAsync(() => getCalls({ ...filters, from, to }), [filters.q, filters.category, filters.status, filters.page, from, to])
-  const apply = changes => setFilters(f => ({ ...f, page: 1, ...changes }))
-  const hasFilter = Boolean(filters.q || filters.category || filters.status || range.from || range.to)
-  const reset = () => { setKeyword(''); setRange({ from: '', to: '' }); setFilters({ q: '', category: '', status: '', page: 1 }) }
+const TABS = { calls: '', followUps: 'tindak-lanjut' }
+// Ringkasan Gemini berupa poin "- ..." per baris; di daftar ditampilkan sebagai kalimat biasa.
+const asSentence = text => text?.replace(/^\s*[-*•]\s+/gm, '').replace(/\s*\n\s*/g, ' ')
+const isWaiting = c => c.status === 'pending' || c.status === 'processing'
 
+export function CallFeed() {
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === TABS.followUps ? TABS.followUps : TABS.calls
+  const followUps = useAsync(() => getCallActionItems(), [])
+  const left = followUps.data?.filter(i => !i.done).length
   return (
     <>
       <PageHeader
         compact
         title="Hotline pengaduan"
-        sub="Rekaman telepon masuk yang ditranskripsi dan dikategorikan otomatis. Panggilan selesai dapat dijadikan laporan untuk ditinjau Admin."
+        sub="Telepon warga ditulis dan diringkas otomatis. Anda yang memutuskan mana yang jadi laporan."
+        action={<div><Segmented label="Isi halaman hotline" options={[[TABS.calls, 'Panggilan'], [TABS.followUps, left == null ? 'Tindak lanjut' : `Tindak lanjut (${left})`]]} value={tab} onChange={t => setParams(t ? { tab: t } : {}, { replace: true })} /></div>}
       />
-      <form
-        onSubmit={e => { e.preventDefault(); apply({ q: keyword.trim() }) }}
-        className="mb-4 flex flex-col gap-2.5 rounded-card bg-surface p-3 shadow-card sm:flex-row sm:flex-wrap"
-      >
-        <label className="relative min-w-[220px] flex-1">
-          <span className="sr-only">Cari kata di transkrip atau ringkasan</span>
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input
-            type="search"
-            value={keyword}
-            onChange={e => setKeyword(e.target.value)}
-            maxLength={100}
-            placeholder="Cari kata di transkrip, judul, atau ringkasan..."
-            className="min-h-11 w-full rounded-ctl border border-line bg-surface py-2 pl-10 pr-3 text-base text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-[13px]"
-          />
-        </label>
-        <select aria-label="Filter kategori panggilan" value={filters.category} onChange={e => apply({ category: e.target.value })} className={SELECT}>
-          <option value="">Semua kategori</option>
-          {Object.entries(CATEGORY_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-        <select aria-label="Filter status panggilan" value={filters.status} onChange={e => apply({ status: e.target.value })} className={SELECT}>
-          <option value="">Semua status</option>
-          {Object.entries(CALL_STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-        <div className="flex gap-2">
-          <Button type="submit" className="flex-1 sm:flex-none">Cari</Button>
-          {hasFilter && <Button type="button" variant="outline" onClick={reset}>Reset</Button>}
-        </div>
-        <DateRange className="w-full" value={range} onChange={v => { setRange(v); apply({}) }} />
-      </form>
-      <Async state={s}>{({ items, meta }) => items.length === 0 ? (
-        <Empty text={hasFilter ? 'Tidak ada panggilan hotline yang cocok dengan saringan.' : 'Belum ada panggilan hotline yang tercatat.'} />
-      ) : (
-        <>
-          <ul className="overflow-hidden rounded-card bg-surface shadow-card">
-            {items.map((c, i) => (
-              <li key={c.id} className={cx(i > 0 && 'border-t border-line')}>
-                <Link to={`/admin/calls/${c.id}`} className="group block px-4 py-3.5 transition hover:bg-brand-50/60 sm:px-5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[15px] font-semibold text-ink group-hover:text-brand sm:text-sm">
-                      {c.suggestedTitle || c.label}
-                    </span>
-                    <CallCategoryBadge category={c.category} />
-                    <CallStatusBadge status={c.status} />
-                    <ConvertedBadge reportId={c.reportId} report={c.report} />
-                    <span className="ml-auto text-xs text-muted">
-                      {fmtCallTime(c.calledAt)} · {fmtDuration(c.durationSeconds)}
-                    </span>
-                  </div>
-                  {(c.phoneNumber || (c.suggestedTitle && c.label && c.label !== c.suggestedTitle)) && (
-                    <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-muted">
-                      <Phone size={12} aria-hidden="true" />
-                      {c.phoneNumber || c.label}
-                    </p>
-                  )}
-                  <SuggestedTags tags={c.suggestedTags} />
-                  {c.match
-                    ? <p className="mt-1.5 text-sm text-ink">“{c.match}”</p>
-                    : c.excerpt && <p className="mt-1.5 line-clamp-2 text-sm text-muted">{c.excerpt}</p>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Pager meta={meta} onPage={page => setFilters(f => ({ ...f, page }))} unit="panggilan" />
-        </>
-      )}</Async>
+      {tab === TABS.followUps ? <FollowUps state={followUps} /> : <Calls />}
     </>
+  )
+}
+
+function Calls() {
+  const { toast } = useApp()
+  const { refreshPending } = useOutletContext()
+  const [q, setQ] = useState('')
+  const [category, setCategory] = useState('')
+  const [status, setStatus] = useState('')
+  const [range, setRange] = useState({ from: '', to: '' })
+  const [page, setPage] = useState(1)
+  const [showFilters, setShowFilters] = useState(false)
+  const [busy, setBusy] = useState(null)
+  const [converting, setConverting] = useState(null)
+  const term = useDebounced(q.trim())
+  const { from, to } = validRange(range) ? range : { from: '', to: '' }
+  const s = useAsync(() => getCalls({ q: term, category, status, from, to, page }), [term, category, status, from, to, page])
+  const activeCount = [category, status, from || to].filter(Boolean).length
+  const change = set => v => { set(v); setPage(1) }
+  const reset = () => { setCategory(''); setStatus(''); setRange({ from: '', to: '' }); setPage(1) }
+
+  // Selama ada rekaman yang menunggu atau diproses, daftarnya dicek ulang tiap 15 detik.
+  const waiting = s.data?.items.some(isWaiting)
+  useEffect(() => {
+    if (!waiting) return
+    const t = setInterval(() => s.reload(true), 15000)
+    return () => clearInterval(t)
+  }, [waiting, s.reload])
+
+  const run = async (id, fn) => {
+    setBusy(id)
+    try { await fn() } catch (e) { toast(e.message, 'error') } finally { setBusy(null) }
+  }
+  // Daftar hanya berisi potongan ringkasan, jadi isi lengkapnya diambil dulu untuk formulir laporan.
+  const convert = c => run(c.id, async () => setConverting(await getCall(c.id)))
+  const retry = c => run(c.id, async () => { await retryCall(c.id); toast('Panggilan masuk antrean untuk diproses ulang.'); s.reload(true) })
+
+  return (
+    <>
+      <div className="mb-4 space-y-3">
+        <div className="flex gap-2.5">
+          <SearchField className="flex-1" placeholder="Cari kata di percakapan, judul, atau ringkasan" value={q} onChange={change(setQ)} />
+          <button type="button" onClick={() => setShowFilters(v => !v)} aria-expanded={showFilters} aria-controls="call-filters" className={cx('inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', showFilters || activeCount ? 'border-brand bg-brand-50 text-brand' : 'border-line bg-surface text-ink hover:border-brand')}>
+            <SlidersHorizontal size={16} aria-hidden="true" />Saring{activeCount > 0 && ` (${activeCount})`}
+          </button>
+        </div>
+        {showFilters && (
+          <div id="call-filters" className="anim-pop flex flex-wrap items-end gap-3 rounded-card bg-surface p-4 shadow-card">
+            <label className="block min-w-[180px] flex-1 text-[13px]"><span className="mb-1 block font-semibold text-ink">Kategori</span>
+              <select value={category} onChange={e => change(setCategory)(e.target.value)} className={SELECT}><option value="">Semua kategori</option>{Object.entries(CATEGORY_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            </label>
+            <label className="block min-w-[180px] flex-1 text-[13px]"><span className="mb-1 block font-semibold text-ink">Status</span>
+              <select value={status} onChange={e => change(setStatus)(e.target.value)} className={SELECT}><option value="">Semua status</option>{Object.entries(CALL_STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            </label>
+            <DateRange value={range} onChange={change(setRange)} />
+            {activeCount > 0 && <Button type="button" variant="outline" onClick={reset}>Atur ulang</Button>}
+          </div>
+        )}
+      </div>
+      <Async state={s}>{({ items, meta }) => !items.length ? (
+        <Empty text={term || activeCount ? 'Tidak ada panggilan hotline yang cocok.' : 'Belum ada panggilan hotline yang tercatat.'} />
+      ) : (
+        <div className={cx('transition', s.loading && 'opacity-60')}>
+          <ul className="divide-y divide-line rounded-card bg-surface px-4 py-1 shadow-card sm:px-5">{items.map(c => (
+            <li key={c.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-5">
+              <div className="min-w-0 flex-1 space-y-1">
+                <Link to={`/admin/calls/${c.id}`} className="break-words text-base font-bold leading-snug text-ink hover:text-brand">{c.suggestedTitle || (c.phoneNumber ? `Panggilan dari ${c.label}` : c.label)}</Link>
+                <p className="line-clamp-2 text-sm leading-relaxed text-on-quiet">{isWaiting(c) ? 'Percakapan sedang ditulis. Halaman ini diperbarui sendiri.' : c.status === 'failed' ? 'Rekaman tidak bisa diproses.' : c.match ? `“${c.match}”` : asSentence(c.excerpt)}</p>
+                <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] text-muted">
+                  <span className="font-semibold text-ink">{c.status === 'failed' ? 'Gagal diproses' : CATEGORY_LABEL[c.category] || 'Belum dikategorikan'}</span>
+                  <span>{fmtCallTime(c.calledAt)}</span>
+                  {c.durationSeconds != null && <span>{fmtLength(c.durationSeconds)}</span>}
+                  {c.suggestedTitle && c.phoneNumber && <span>{c.phoneNumber}</span>}
+                </p>
+              </div>
+              <CallAction call={c} busy={busy} onConvert={convert} onRetry={retry} />
+            </li>
+          ))}</ul>
+          <Pager meta={meta} onPage={setPage} unit="panggilan" />
+        </div>
+      )}</Async>
+      <ConvertReportModal open={!!converting} call={converting} onClose={() => setConverting(null)} onSuccess={() => { setConverting(null); s.reload(true); refreshPending() }} />
+    </>
+  )
+}
+
+function CallAction({ call: c, busy, onConvert, onRetry }) {
+  if (isWaiting(c)) return <span className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-muted"><Clock size={16} aria-hidden="true" />{c.status === 'pending' ? 'Menunggu giliran' : 'Sedang diproses'}</span>
+  if (c.reportId) return <Link to={`/admin/reports/${c.reportId}`} className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start text-sm font-bold text-brand hover:underline sm:self-auto"><FileCheck2 size={16} aria-hidden="true" />{c.report?.code || `Laporan #${c.reportId}`}</Link>
+  if (c.status === 'failed') return <Button variant="outline" className="shrink-0" loading={busy === c.id} disabled={!!busy} onClick={() => onRetry(c)}><RotateCcw size={16} />Proses ulang</Button>
+  if (c.category === 'facility_report') return <Button className="shrink-0" loading={busy === c.id} disabled={!!busy} onClick={() => onConvert(c)}><FilePlus2 size={16} />Jadikan laporan</Button>
+  return null
+}
+
+// Yang baru dicentang tetap tampil tercoret sampai halaman dibuka lagi, jadi salah centang bisa dibatalkan.
+function FollowUps({ state }) {
+  const { toast } = useApp()
+  const [busy, setBusy] = useState(null)
+  const toggle = async item => {
+    setBusy(item.id)
+    try {
+      await setCallActionItemDone(item.id, !item.done)
+      state.mutate(list => list.map(x => (x.id === item.id ? { ...x, done: !item.done } : x)))
+    } catch (e) { toast(e.message, 'error') } finally { setBusy(null) }
+  }
+  return (
+    <Async state={state}>{items => !items.length ? <Empty text="Semua tindak lanjut hotline sudah selesai." /> : (
+      <ul className="divide-y divide-line rounded-card bg-surface px-4 py-1 shadow-card sm:px-5">{items.map(item => (
+        <li key={item.id} className="flex items-start gap-3.5 py-4">
+          <input id={`item-${item.id}`} type="checkbox" checked={item.done} disabled={busy === item.id} onChange={() => toggle(item)} className="mt-0.5 h-[22px] w-[22px] shrink-0 accent-brand" />
+          <div className="min-w-0">
+            <label htmlFor={`item-${item.id}`} className={cx('block cursor-pointer break-words text-base font-bold leading-snug', item.done ? 'text-muted line-through' : 'text-ink')}>{item.description}</label>
+            {item.call && <Link to={`/admin/calls/${item.call.id}`} className="mt-1 inline-block text-[13px] text-muted hover:text-brand">Dari panggilan {fmtCallTime(item.call.calledAt)}</Link>}
+          </div>
+        </li>
+      ))}</ul>
+    )}</Async>
   )
 }
 
@@ -609,54 +653,5 @@ export function CallDetail() {
         </Modal>
       </>
     )}</Async>
-  )
-}
-
-export function CallActionItems() {
-  const { toast } = useApp()
-  const s = useAsync(() => getCallActionItems(), [])
-  const [doneIds, setDoneIds] = useState([])
-
-  const complete = async item => {
-    setDoneIds(ids => [...ids, item.id])
-    try {
-      await setCallActionItemDone(item.id, true)
-      toast('Tindak lanjut ditandai selesai.')
-    } catch (e) {
-      setDoneIds(ids => ids.filter(x => x !== item.id))
-      toast(e.message, 'error')
-    }
-  }
-
-  return (
-    <>
-      <PageHeader compact title="Tindak lanjut hotline" sub="Daftar janji dan tindak lanjut yang belum selesai dari panggilan hotline terbaru." />
-      <Async state={s}>{items => {
-        const open = items.filter(i => !doneIds.includes(i.id))
-        if (!open.length) return <Empty text="Semua tindak lanjut hotline sudah selesai." />
-        return (
-          <ul className="overflow-hidden rounded-card bg-surface shadow-card">
-            {open.map((item, i) => (
-              <li key={item.id} className={cx('flex items-start gap-3 px-4 py-3.5 sm:px-5', i > 0 && 'border-t border-line')}>
-                <input
-                  type="checkbox"
-                  onChange={() => complete(item)}
-                  aria-label={`Tandai selesai: ${item.description}`}
-                  className="mt-0.5 h-4 w-4 accent-brand"
-                />
-                <div className="min-w-0">
-                  <p className="text-sm text-ink">{item.description}</p>
-                  {item.call && (
-                    <Link to={`/admin/calls/${item.call.id}`} className="text-xs text-muted hover:text-brand">
-                      {item.call.label} · {fmtCallTime(item.call.calledAt)}
-                    </Link>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )
-      }}</Async>
-    </>
   )
 }
