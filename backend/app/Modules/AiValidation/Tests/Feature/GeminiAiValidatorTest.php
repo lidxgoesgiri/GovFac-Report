@@ -7,6 +7,7 @@ use App\Modules\AiValidation\Contracts\AiVerdict;
 use App\Modules\AiValidation\Models\AiValidation;
 use App\Modules\AiValidation\Services\GeminiAiValidator;
 use App\Modules\AiValidation\Services\RuleBasedAiValidator;
+use App\Modules\AiValidation\Support\PhotoOrigin;
 use App\Modules\Report\Events\ReportSubmitted;
 use App\Modules\Report\Models\Report;
 use App\Modules\Report\Models\ReportPhoto;
@@ -17,6 +18,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -46,7 +48,7 @@ class GeminiAiValidatorTest extends TestCase
      */
     private function fakeAnswer(array|string $answer): void
     {
-        $text = is_string($answer) ? $answer : json_encode($answer);
+        $text = is_string($answer) ? $answer : json_encode(['photo_origin' => 'camera', ...$answer]);
 
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
             'candidates' => [['content' => ['parts' => [['text' => $text]]], 'finishReason' => 'STOP']],
@@ -138,11 +140,12 @@ class GeminiAiValidatorTest extends TestCase
     {
         return [
             'not JSON' => ['bukan json'],
-            'unknown verdict' => [json_encode(['verdict' => 'maybe', 'score' => 0.5, 'criticality' => 'low', 'reasons' => []])],
-            'score above 1' => [json_encode(['verdict' => 'pass', 'score' => 1.5, 'criticality' => 'low', 'reasons' => []])],
-            'no criticality' => [json_encode(['verdict' => 'pass', 'score' => 0.5, 'reasons' => []])],
-            'six reasons' => [json_encode(['verdict' => 'flag', 'score' => 0.5, 'criticality' => 'low', 'reasons' => ['a', 'b', 'c', 'd', 'e', 'f']])],
-            'fail without a reason' => [json_encode(['verdict' => 'fail', 'score' => 0.9, 'criticality' => 'low', 'reasons' => ['  ']])],
+            'no photo origin' => [json_encode(['verdict' => 'pass', 'score' => 0.5, 'criticality' => 'low', 'reasons' => []])],
+            'unknown verdict' => [json_encode(['photo_origin' => 'camera', 'verdict' => 'maybe', 'score' => 0.5, 'criticality' => 'low', 'reasons' => []])],
+            'score above 1' => [json_encode(['photo_origin' => 'camera', 'verdict' => 'pass', 'score' => 1.5, 'criticality' => 'low', 'reasons' => []])],
+            'no criticality' => [json_encode(['photo_origin' => 'camera', 'verdict' => 'pass', 'score' => 0.5, 'reasons' => []])],
+            'six reasons' => [json_encode(['photo_origin' => 'camera', 'verdict' => 'flag', 'score' => 0.5, 'criticality' => 'low', 'reasons' => ['a', 'b', 'c', 'd', 'e', 'f']])],
+            'fail without a reason' => [json_encode(['photo_origin' => 'camera', 'verdict' => 'fail', 'score' => 0.9, 'criticality' => 'low', 'reasons' => ['  ']])],
         ];
     }
 
@@ -182,30 +185,45 @@ class GeminiAiValidatorTest extends TestCase
         $this->assertSame('gemini-2.5-flash', $validation->model);
     }
 
-    public function test_instruction_directs_ai_generated_or_manipulated_photos_to_flag_for_admin_review(): void
+    public function test_an_ai_generated_photo_is_rejected_even_when_the_model_only_flags_it(): void
     {
         $this->fakeAnswer([
+            'photo_origin' => 'ai_generated',
             'verdict' => 'flag',
-            'score' => 0.76,
-            'criticality' => 'medium',
-            'reasons' => ['Foto terindikasi buatan AI: tekstur aspal tidak wajar dan bayangan tiang tidak konsisten.'],
+            'score' => 0.9,
+            'criticality' => 'high',
+            'reasons' => ['Ada tulisan "AI GENERATED" di tengah foto.'],
         ]);
         $report = $this->report();
 
         ReportSubmitted::dispatch($report);
 
-        $this->assertSame(ReportStatus::AdminReview, $report->fresh()->status);
+        $this->assertSame(ReportStatus::Rejected, $report->fresh()->status);
 
         $validation = AiValidation::query()->sole();
-        $this->assertSame(AiVerdict::Flag, $validation->verdict);
-        $this->assertSame(['Foto terindikasi buatan AI: tekstur aspal tidak wajar dan bayangan tiang tidak konsisten.'], $validation->reasons);
+        $this->assertSame(AiVerdict::Fail, $validation->verdict);
+        $this->assertSame([PhotoOrigin::REJECTION, 'Ada tulisan "AI GENERATED" di tengah foto.'], $validation->reasons);
+    }
 
-        Http::assertSent(function (Request $request): bool {
-            $instruction = (string) data_get($request->data(), 'systemInstruction.parts.0.text');
+    #[TestWith(['ai_suspected'])]
+    #[TestWith(['internet'])]
+    public function test_a_doubtful_photo_never_passes_without_a_flag_for_the_admin(string $origin): void
+    {
+        $this->fakeAnswer(['photo_origin' => $origin, 'verdict' => 'pass', 'score' => 0.7, 'criticality' => 'medium', 'reasons' => ['Bayangan tiang tidak konsisten.']]);
+        $report = $this->report();
 
-            return str_contains($instruction, 'buatan AI')
-                && str_contains($instruction, 'editan/manipulasi')
-                && str_contains($instruction, 'Jangan langsung "fail"');
-        });
+        ReportSubmitted::dispatch($report);
+
+        $this->assertSame(ReportStatus::AdminReview, $report->fresh()->status);
+        $this->assertSame(AiVerdict::Flag, AiValidation::query()->sole()->verdict);
+    }
+
+    public function test_the_instruction_explains_how_to_recognise_ai_generated_photos(): void
+    {
+        $this->fakeAnswer(['verdict' => 'pass', 'score' => 0.9, 'criticality' => 'low', 'reasons' => []]);
+
+        app(AiValidator::class)->validate($this->report());
+
+        Http::assertSent(fn (Request $request): bool => str_contains((string) data_get($request->data(), 'systemInstruction.parts.0.text'), PhotoOrigin::INSTRUCTION));
     }
 }
