@@ -17,8 +17,8 @@ use Illuminate\Support\LazyCollection;
 class CallRepository
 {
     /**
-     * Newest calls first. With a keyword, only calls whose transcript contains it, each with its
-     * first matching segment loaded. On PostgreSQL the search is ILIKE, served by the pg_trgm index.
+     * Newest calls first. With a keyword, only calls whose title, summary or transcript contains it, each
+     * with its first matching segment loaded. On PostgreSQL the search is ILIKE; a pg_trgm index serves the transcript.
      *
      * @return LengthAwarePaginator<int, Call>
      */
@@ -36,7 +36,10 @@ class CallRepository
         return Call::query()
             ->with(['report:id,code,title,status', 'converter:id,name'])
             ->when($keyword !== '', fn (Builder $query) => $query
-                ->whereHas('segments', $matches)
+                ->where(fn (Builder $query) => $query
+                    ->whereLike('suggested_title', '%'.$keyword.'%')
+                    ->orWhereLike('summary', '%'.$keyword.'%')
+                    ->orWhereHas('segments', $matches))
                 ->with(['segments' => fn (HasMany $segments) => $matches($segments)->limit(1)]))
             ->when($category !== null, fn (Builder $query) => $query->where('category', $category))
             ->when($tag !== null, fn (Builder $query) => $query->whereJsonContains('suggested_tags', $tag))

@@ -150,6 +150,18 @@ class CallApiTest extends CallTranscriptTestCase
         $this->getJson('/api/v1/admin/calls?per_page=51')->assertUnprocessable()->assertJsonValidationErrors('per_page');
     }
 
+    public function test_keyword_search_also_covers_titles_and_summaries(): void
+    {
+        $this->signInAsAdmin();
+        $title = Call::factory()->done()->create(['suggested_title' => 'Pembatas jalan roboh di Jl. Mastrip', 'summary' => '- Menutup satu lajur.']);
+        $summary = Call::factory()->done()->create(['suggested_title' => 'Laporan jalan', 'summary' => '- Lokasinya di Jl. MASTRIP.']);
+        Call::factory()->done()->create();
+
+        $ids = $this->getJson('/api/v1/admin/calls?q=mastrip')->assertOk()->json('data.*.id');
+
+        $this->assertEqualsCanonicalizing([$title->id, $summary->id], $ids);
+    }
+
     public function test_keyword_search_covers_every_transcript_and_shows_the_matching_line(): void
     {
         $this->signInAsAdmin();
