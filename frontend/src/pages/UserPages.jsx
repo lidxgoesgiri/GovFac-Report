@@ -88,7 +88,7 @@ function BridgeIcon({ size = 24, className }) {
 }
 const CATEGORY_ICON = { jalan_rusak: Route, trotoar: Footprints, penerangan_jalan: Lightbulb, drainase: Droplets, jembatan: BridgeIcon, fasilitas_umum: Ellipsis }
 const STEPS = ['Foto', 'Lokasi', 'Ceritakan', 'Kirim']
-const TIPS = ['Kerusakan terlihat jelas, tidak terlalu gelap.', 'Ada patokan sekitar, misalnya papan nama atau halte.', 'Hindari memotret wajah orang atau pelat nomor kendaraan.']
+const TIPS = ['Kerusakan terlihat jelas, tidak terlalu gelap.', 'Ada patokan sekitar, misalnya papan nama atau halte.', 'Hindari memotret wajah orang atau pelat nomor kendaraan.', 'Pakai foto asli. Gambar buatan AI ditolak otomatis.']
 const AFTER = ['AI memeriksa foto dan keterangan laporan serta menilai tingkat urgensinya secara otomatis.', 'Admin meninjau, lalu meneruskan laporan yang disetujui ke Pemerintah.', 'Anda mendapat notifikasi saat laporan diputuskan dan saat perbaikan dijadwalkan.']
 const STEP_TITLE = 'text-[22px] font-extrabold tracking-tight text-ink sm:text-2xl'
 

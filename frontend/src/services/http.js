@@ -62,6 +62,8 @@ export function toError(err) {
   if (!res) message = 'Tidak dapat terhubung ke server. Pastikan backend sedang berjalan.'
   else if (res.status === 422) message = Object.values(fields)[0] || res.data?.message || 'Data yang dikirim tidak valid.'
   else if (res.status >= 500) message = 'Terjadi kesalahan pada server. Coba lagi nanti.'
+  // Pesan bawaan Laravel untuk 404 memuat nama kelas, jadi diganti dengan pesan kita.
+  else if (res.status === 404 && /^(No query results|Not Found|The route)/.test(res.data?.message || '')) message = STATUS_MESSAGE[404]
   else message = (res.status !== 429 && res.data?.message) || STATUS_MESSAGE[res.status] || 'Permintaan gagal diproses.'
   const e = new Error(message)
   e.isApiError = true

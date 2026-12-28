@@ -10,6 +10,8 @@ use App\Modules\AiValidation\Contracts\StreamingAiValidator;
 use App\Modules\AiValidation\Events\AiValidationUpdated;
 use App\Modules\AiValidation\Models\AiValidation;
 use App\Modules\AiValidation\Repositories\AiValidationRepository;
+use App\Modules\AiValidation\Support\AiImageMetadata;
+use App\Modules\AiValidation\Support\PhotoOrigin;
 use App\Modules\Report\Contracts\ReportContentReviser;
 use App\Modules\Report\Contracts\ReportCriticalityWriter;
 use App\Modules\Report\Contracts\ReportDuplicates;
@@ -19,6 +21,7 @@ use App\Modules\Shared\Enums\ReasonCategory;
 use App\Modules\Shared\Enums\ReportStatus;
 use App\Modules\Shared\Exceptions\InvalidStatusTransition;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class AiValidationService
 {
@@ -42,6 +45,16 @@ class AiValidationService
 
         if ($duplicate !== null) {
             $this->record($report, $revision, $this->duplicateResult($duplicate));
+
+            return;
+        }
+
+        // Costs nothing, and still stops these images when the AI provider is down.
+        if ($this->hasGeneratedPhoto($report)) {
+            $this->record($report, $revision, new AiValidationResult(
+                AiVerdict::Fail,
+                [PhotoOrigin::REJECTION, 'Berkas foto menyimpan keterangan bahwa gambar ini dibuat dengan AI.'],
+            ));
 
             return;
         }
@@ -70,6 +83,15 @@ class AiValidationService
     private function awaitsValidation(Report $report, int $revision): bool
     {
         return $report->status === ReportStatus::AiValidation && $report->revision === $revision;
+    }
+
+    private function hasGeneratedPhoto(Report $report): bool
+    {
+        $disk = Storage::disk(config('filesystems.default'));
+
+        return $report->photos->contains(
+            fn ($photo): bool => AiImageMetadata::marksAsGenerated((string) $disk->get($photo->path)),
+        );
     }
 
     private function duplicateResult(Report $duplicate): AiValidationResult

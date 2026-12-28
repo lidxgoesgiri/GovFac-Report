@@ -8,6 +8,7 @@ use App\Modules\AiValidation\Contracts\AiValidationStreamProgress;
 use App\Modules\AiValidation\Contracts\AiVerdict;
 use App\Modules\AiValidation\Contracts\StreamingAiValidator;
 use App\Modules\AiValidation\Support\PartialValidationParser;
+use App\Modules\AiValidation\Support\PhotoOrigin;
 use App\Modules\Report\Contracts\TagCatalog;
 use App\Modules\Report\Models\Report;
 use App\Modules\Shared\Enums\Criticality;
@@ -91,15 +92,15 @@ class ClaudeAiValidator implements StreamingAiValidator
         1. Foto menunjukkan fasilitas umum atau infrastruktur, misalnya jalan, trotoar, lampu jalan, saluran air, jembatan, taman, atau halte, dan kerusakannya terlihat.
         2. Judul, deskripsi, dan tagar sesuai dengan isi foto.
         3. Laporan bukan spam dan tidak memuat konten yang tidak pantas.
-        4. Periksa apakah foto tampak buatan AI (AI-generated) atau hasil editan/manipulasi digital, misalnya tekstur atau detail tidak wajar, artefak AI, teks acak/rusak, bayangan atau pencahayaan tidak konsisten, atau tempelan objek yang mencurigakan.
+        4. Tentukan asal foto (photo_origin) dengan aturan di bagian akhir, dan periksa apakah ada hasil editan/manipulasi digital, misalnya tempelan objek atau bayangan yang tidak konsisten.
         Jangan menilai lokasi, kota, atau wilayah dari foto. Lokasi diperiksa admin.
         Pilih verdict:
-        - "pass" bila keempat pemeriksaan aman dan tidak ada indikasi foto buatan AI atau editan/manipulasi.
-        - "flag" bila kamu ragu, misalnya foto kurang jelas, hanya sebagian sesuai, tampak seperti foto dari internet, atau terindikasi buatan AI atau hasil editan/manipulasi digital. Jangan langsung "fail" hanya karena dugaan foto buatan AI atau editan; tandai "flag" dan jelaskan indikasi yang kamu temukan di reasons agar Admin dapat memverifikasi secara manual.
-        - "fail" hanya bila laporan jelas tidak layak: foto bukan fasilitas umum, tidak terlihat kerusakan, foto dan teks membahas hal yang berbeda, atau isinya spam.
+        - "pass" bila keempat pemeriksaan aman dan photo_origin "camera".
+        - "flag" bila kamu ragu, misalnya foto kurang jelas, hanya sebagian sesuai, terindikasi hasil editan/manipulasi digital, atau photo_origin "internet" atau "ai_suspected". Jelaskan indikasi yang kamu temukan di reasons agar Admin dapat memverifikasi secara manual.
+        - "fail" bila photo_origin "ai_generated", atau laporan jelas tidak layak: foto bukan fasilitas umum, tidak terlihat kerusakan, foto dan teks membahas hal yang berbeda, atau isinya spam.
         Isi score dengan keyakinanmu atas verdict itu, dari 0 sampai 1.
         Isi criticality dengan "high" bila kerusakan membahayakan keselamatan (lubang besar, kabel terbuka, pohon atau tiang hampir roboh, banjir), "low" bila hanya kosmetik (coretan, cat pudar, kotor), dan "medium" untuk selain itu.
-        Tulis reasons dalam Bahasa Indonesia: kalimat pendek yang jelas (bisa dibaca admin dan pelapor), paling banyak 5. Untuk "flag" karena indikasi foto AI/editan, sebutkan alasan visualnya secara spesifik untuk Admin. Untuk "fail", jelaskan apa yang perlu diperbaiki pelapor.
+        Tulis reasons dalam Bahasa Indonesia: kalimat pendek yang jelas (bisa dibaca admin dan pelapor), paling banyak 5. Untuk "flag" karena indikasi foto AI/editan, sebutkan alasan visualnya secara spesifik untuk Admin. Untuk "fail", tulis untuk pelapor: apa yang terlihat salah dan apa yang perlu diperbaiki.
         5. Perbaikan otomatis (corrections) berbasis foto dan teks pelapor (KETAT):
         - Hanya bila verdict "pass" atau "flag", periksa apakah judul, deskripsi, atau tagar perlu dirapikan: typo/salah ketik, singkatan tidak baku, ALL CAPS atau tanda baca berantakan, kata kasar ringan yang perlu dinetralkan, nomor HP/NIK pribadi yang perlu disensor menjadi "[disensor]", judul terlalu generik padahal isi foto dan deskripsi jelas, atau tagar kategori/opsional yang typo, duplikat, maupun kurang tepat dibanding kondisi nyata di foto.
         - Batas perbaikan KETAT: dilarang mengarang fakta baru (nama jalan, kecamatan, kota, tanggal, angka/ukuran, atau kronologi yang tidak ditulis pelapor). Wajib mempertahankan seluruh patokan lokasi yang ditulis pelapor.
@@ -136,6 +137,7 @@ class ClaudeAiValidator implements StreamingAiValidator
         return [
             'type' => 'object',
             'properties' => [
+                'photo_origin' => ['type' => 'string', 'enum' => array_column(PhotoOrigin::cases(), 'value')],
                 'verdict' => ['type' => 'string', 'enum' => array_column(AiVerdict::cases(), 'value')],
                 'score' => ['type' => 'number'],
                 'criticality' => ['type' => 'string', 'enum' => array_column(Criticality::cases(), 'value')],
@@ -153,7 +155,7 @@ class ClaudeAiValidator implements StreamingAiValidator
                     'additionalProperties' => false,
                 ],
             ],
-            'required' => ['verdict', 'score', 'criticality', 'reasons', 'corrections'],
+            'required' => ['photo_origin', 'verdict', 'score', 'criticality', 'reasons', 'corrections'],
             'additionalProperties' => false,
         ];
     }
@@ -391,7 +393,7 @@ class ClaudeAiValidator implements StreamingAiValidator
         $payload = [
             'model' => $model,
             'max_tokens' => self::MAX_TOKENS,
-            'system' => self::INSTRUCTION,
+            'system' => self::INSTRUCTION."\n".PhotoOrigin::INSTRUCTION,
             'messages' => [
                 [
                     'role' => 'user',
@@ -555,6 +557,7 @@ class ClaudeAiValidator implements StreamingAiValidator
     private function toResult(mixed $text, string $model): AiValidationResult
     {
         $data = is_string($text) ? json_decode($text, true) : null;
+        $origin = PhotoOrigin::tryFrom((string) data_get($data, 'photo_origin'));
         $verdict = AiVerdict::tryFrom((string) data_get($data, 'verdict'));
         $criticality = Criticality::tryFrom((string) data_get($data, 'criticality'));
         $score = data_get($data, 'score');
@@ -562,7 +565,7 @@ class ClaudeAiValidator implements StreamingAiValidator
         $reasons = $this->reasons(data_get($data, 'reasons'));
 
         // A rejected reporter has to learn what to fix, so `fail` without a reason is outside the schema too.
-        if ($verdict === null || $criticality === null || ! $scoreInRange || $reasons === null || ($verdict === AiVerdict::Fail && $reasons === [])) {
+        if ($origin === null || $verdict === null || $criticality === null || ! $scoreInRange || $reasons === null || ($verdict === AiVerdict::Fail && $reasons === [])) {
             throw new RuntimeException('Jawaban Claude tidak sesuai schema.');
         }
 
@@ -571,7 +574,7 @@ class ClaudeAiValidator implements StreamingAiValidator
             $verdict,
         );
 
-        return new AiValidationResult($verdict, $reasons, $criticality, (float) $score, $model, correction: $correction);
+        return $origin->enforceOn(new AiValidationResult($verdict, $reasons, $criticality, (float) $score, $model, correction: $correction));
     }
 
     /**

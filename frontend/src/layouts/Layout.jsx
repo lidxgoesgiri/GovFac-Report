@@ -127,7 +127,7 @@ export default function Layout() {
             {cur
               ? <Link to={HOME[user.role]} aria-label="Ke dashboard" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"><BrandMark className="h-10 w-10" /></Link>
               : <button onClick={back} aria-label="Kembali" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"><ArrowLeft size={18} /></button>}
-            <p className="truncate text-[17px] font-semibold text-ink">{title}</p>
+            <p className="line-clamp-2 text-[17px] font-semibold leading-5 text-ink">{title}</p>
           </div>
           <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-sm lg:flex">
             {crumb.map((c, i) => <Fragment key={c}>{i > 0 && <ChevronRight size={14} className="shrink-0 text-muted" />}<span className={cx('truncate', i === crumb.length - 1 ? 'font-semibold text-ink' : 'text-muted')}>{c}</span></Fragment>)}
