@@ -1,11 +1,29 @@
 # GovFac-Report
 
-Aplikasi pelaporan kerusakan fasilitas umum.
+Aplikasi pelaporan kerusakan fasilitas umum. Berjalan di https://govfac-report.vercel.app (server backend tidur saat tidak dipakai, jadi pembukaan pertama bisa menunggu 1–2 menit).
 
 | Folder | Isi | Panduan |
 | --- | --- | --- |
 | [`backend/`](backend) | API Laravel 13 (modular monolith), PostgreSQL, Redis, Docker | [backend/README.md](backend/README.md) |
 | [`frontend/`](frontend) | Aplikasi web React + Vite + Tailwind | [frontend/README.md](frontend/README.md) |
+
+## Tampilan
+
+Data dan foto di gambar ini hanya contoh; fotonya dari [Unsplash](https://unsplash.com/license).
+
+### Web
+
+| | |
+| --- | --- |
+| ![Halaman depan Benahi dengan ajakan membuat akun dan mengirim laporan](docs/screenshots/web-halaman-depan.webp)<br>**Halaman depan** | ![Halaman Komunitas berisi ringkasan laporan sendiri dan laporan warga lain](docs/screenshots/web-komunitas.webp)<br>**Komunitas (warga)**: pantau laporan sendiri dan dukung laporan warga lain |
+| ![Dashboard Admin dengan daftar laporan yang menunggu keputusan](docs/screenshots/web-admin-dashboard.webp)<br>**Dashboard Admin**: laporan yang paling perlu diputuskan tampil di atas | ![Laporan masuk dengan antrean di kiri dan laporan terpilih di kanan](docs/screenshots/web-laporan-masuk.webp)<br>**Laporan masuk (Admin)**: pilih di kiri, putuskan di kanan |
+| ![Daftar panggilan hotline yang sudah diringkas](docs/screenshots/web-hotline.webp)<br>**Hotline (Admin)**: telepon warga diringkas dan bisa dijadikan laporan | ![Dashboard Pemerintah dengan laporan yang perlu disahkan](docs/screenshots/web-pemerintah-dashboard.webp)<br>**Dashboard Pemerintah**: laporan yang perlu disahkan dan dijadwalkan |
+
+### HP
+
+| Komunitas | Buat laporan | Laporan saya | Laporan masuk (Admin) |
+| --- | --- | --- | --- |
+| ![Halaman Komunitas di HP](docs/screenshots/hp-komunitas.webp) | ![Langkah pertama membuat laporan di HP](docs/screenshots/hp-buat-laporan.webp) | ![Daftar laporan saya beserta tahapnya di HP](docs/screenshots/hp-laporan-saya.webp) | ![Antrean laporan Admin di HP](docs/screenshots/hp-laporan-masuk.webp) |
 
 ## Menjalankan keduanya
 
@@ -32,8 +50,8 @@ npm run dev
 
 ## Dokumen
 
-- [PRD Backend](#prd-backend): [user flow](#user-flow-per-peran), [ERD](#model-data-erd), [API contract](#api-contract), [transisi status](#transisi-status), [validasi AI (Gemini)](#validasi-ai), [hotline pengaduan](#hotline-pengaduan), [pertanyaan terbuka](#pertanyaan-terbuka)
-- [Call Transcript](backend/docs/CALL-TRANSCRIPT.md): dashboard pribadi transkrip telepon Sprint 6, termasuk setup Drive, Gemini, Telegram, dan ponsel
+- [PRD Backend](#prd-backend): [user flow](#user-flow-per-peran), [ERD](#model-data-erd), [API contract](#api-contract), [transisi status](#transisi-status), [validasi AI](#validasi-ai), [hotline pengaduan](#hotline-pengaduan), [pertanyaan terbuka](#pertanyaan-terbuka)
+- [Call Transcript](backend/docs/CALL-TRANSCRIPT.md): setup hotline (Google Drive, Gemini, dan ponsel). Bagian API di berkas itu masih menulis path lama; yang berlaku ada di [API Hotline](#hotline)
 - [Deploy dan rollback](backend/docs/DEPLOY.md): cara merilis, kembali ke versi lama, dan memulihkan basis data
 - [Aturan tim backend](backend/docs/ATURAN-TIM.md): pembagian berkas, arsitektur, dan alur kerja PR
 - [Panduan Sprint 1](backend/docs/sprint-1/README.md): pembagian PBI per developer
@@ -41,7 +59,7 @@ npm run dev
 
 ## PRD Backend
 
-Versi 29 November 2026; penomoran disamakan dengan Jira (proyek SCRUM) pada 13 Desember 2026. Nomor PBI hanya dipakai untuk user story; pekerjaan teknis dirujuk dengan kode tiket Jira (`SCRUM-n`). Acuan pengerjaan backend: user flow, ERD, API contract, dan transisi status. Semua path relatif terhadap folder `backend/`.
+Versi 29 November 2026; penomoran disamakan dengan Jira (proyek SCRUM) pada 13 Desember 2026, lalu bagian Admin, hotline, dan validasi AI disamakan dengan kode pada 29 Desember 2026. Nomor PBI hanya dipakai untuk user story; pekerjaan teknis dirujuk dengan kode tiket Jira (`SCRUM-n`). Acuan pengerjaan backend: user flow, ERD, API contract, dan transisi status. Semua path relatif terhadap folder `backend/`.
 
 ### Ringkasan
 
@@ -54,16 +72,16 @@ Backend GovFac-Report menyediakan satu API untuk tiga peran (User, Admin, Pemeri
 - Validasi AI berjalan sesaat setelah laporan dikirim, sehingga admin hanya memeriksa laporan yang sudah tersaring.
 - Pemerintah hanya menerima laporan yang sudah disetujui admin, tanpa perlu menyaring sendiri.
 - Setiap perubahan status dan jadwal tercatat, dan jadwal tidak bisa dihapus, agar komitmen perbaikan dapat dipertanggungjawabkan ke publik.
-- Warga yang tidak memakai aplikasi bisa melapor lewat telepon. Rekaman hotline ditranskrip dan diringkas Gemini secara otomatis, lalu admin menjadikannya laporan yang masuk alur yang sama (rancangan Hotline Pengaduan, belum masuk backlog).
+- Warga yang tidak memakai aplikasi bisa melapor lewat telepon. Rekaman hotline ditranskrip dan diringkas Gemini secara otomatis, lalu admin menjadikannya laporan yang masuk alur yang sama.
 
 ### Tujuan dan lingkup
 
 PRD ini mencakup logika backend untuk PBI-1 sampai PBI-34, sama dengan Jira:
 
 - PBI-1 sampai PBI-22: aplikasi pelaporan, selesai di sprint 1 sampai 5.
-- PBI-23 sampai PBI-34: Rekaman Panggilan pribadi (modul `CallTranscript`, rincian di [CALL-TRANSCRIPT.md](backend/docs/CALL-TRANSCRIPT.md)).
+- PBI-23 sampai PBI-34: rekaman panggilan (modul `CallTranscript`). Awalnya dashboard pribadi, sekarang menjadi [Hotline Pengaduan](#hotline-pengaduan) untuk semua Admin.
 
-Pekerjaan teknis tidak diberi nomor PBI dan dirujuk dengan kode tiket Jira: integrasi frontend (SCRUM-77 sampai SCRUM-80), validator AI dengan Gemini (SCRUM-81), uji end-to-end (SCRUM-93), dan deploy (SCRUM-60 sampai SCRUM-71: CI/CD, Azure, Vercel). Deploy ada di backlog dan tidak dirinci di dokumen ini. Hotline Pengaduan masih berupa rancangan dan belum masuk backlog; butirnya diberi kode HP-1 sampai HP-11 agar tidak tertukar dengan nomor PBI.
+Pekerjaan teknis tidak diberi nomor PBI dan dirujuk dengan kode tiket Jira: integrasi frontend (SCRUM-77 sampai SCRUM-80), validator AI (SCRUM-81), uji end-to-end (SCRUM-93), dan deploy (SCRUM-60 sampai SCRUM-71: CI/CD, Azure, Vercel). Deploy tidak dirinci di dokumen ini, lihat [DEPLOY.md](backend/docs/DEPLOY.md). Butir Hotline Pengaduan diberi kode HP-1 sampai HP-11 agar tidak tertukar dengan nomor PBI.
 
 **Tujuan**
 
@@ -79,15 +97,13 @@ Pekerjaan teknis tidak diberi nomor PBI dan dirujuk dengan kode tiket Jira: inte
 - Validasi AI, verifikasi admin, persetujuan dan tanda tangan pemerintah, penjadwalan.
 - Pembuatan PDF laporan dan penyimpanan foto bukti.
 - Statistik untuk dashboard User dan Admin.
-- Validasi AI dengan Google Gemini (foto dan teks).
-- Rekaman Panggilan pribadi (PBI-23 sampai PBI-34): rekaman dari HP ke Google Drive, transkrip, ringkasan, dan tugas oleh Gemini, dashboard pemilik, serta retensi.
+- Validasi AI atas foto dan teks laporan dengan Claude (Anthropic).
+- Hotline Pengaduan untuk Admin: rekaman dari HP ke Google Drive, transkrip, ringkasan, dan tindak lanjut oleh Gemini, konversi menjadi laporan, serta retensi.
 - Penyambungan layar frontend yang sudah ada ke API (SCRUM-77 sampai SCRUM-80).
 
 **Di luar lingkup saat ini**
 
-- Hotline Pengaduan untuk admin (HP-1 sampai HP-11): rancangannya ada di dokumen ini, tetapi belum masuk backlog sampai PO memutuskan.
-- Rincian deploy dan infrastruktur produksi (backlog SCRUM-60 sampai SCRUM-71).
-- Desain UI baru; integrasi frontend hanya menyambungkan layar yang sudah ada.
+- Rincian deploy dan infrastruktur produksi (SCRUM-60 sampai SCRUM-71).
 - Aplikasi perekam panggilan di HP hotline. Memakai aplikasi pihak ketiga (Cube ACR atau ACR Phone) yang menyimpan rekaman ke Google Drive.
 - Telepon real-time (IVR, antrean panggilan, transkrip langsung saat panggilan berlangsung).
 - Integrasi langsung ke sistem milik pemerintah di luar aplikasi ini; penyaluran dilakukan di dalam aplikasi dan lewat PDF.
@@ -102,7 +118,6 @@ Setiap akun memiliki tepat satu peran, dan backend menolak permintaan di luar ha
 | User (warga) | Registrasi mandiri | Membuat, mengedit, dan membatalkan laporan miliknya; melihat dan memberi like laporan orang lain; mengunduh PDF laporannya | Mengubah status laporan; melihat data pribadi pelapor lain |
 | Admin | Dibuat lewat seed atau oleh admin lain | Melihat semua laporan; approve atau reject dengan catatan; export PDF; meneruskan ke pemerintah; mengelola panggilan hotline dan menjadikannya laporan | Mengubah isi laporan warga; menandatangani atau menjadwalkan |
 | Pemerintah | Dibuat oleh admin | Melihat laporan yang sudah diteruskan admin; menyetujui dan menandatangani; membuat dan mengubah jadwal | Melihat laporan yang belum lolos admin; menghapus jadwal; mengakses rekaman hotline |
-| Klien ingest (mesin) | API key di `.env` (`HOTLINE_INGEST_KEY`) | Mengirim rekaman ke `POST /calls/ingest` | Semua endpoint lain; tidak memakai cookie JWT |
 
 Aturan kepemilikan: User hanya bisa mengubah laporan dengan `reporter_id` miliknya sendiri. Laporan orang lain tampil di feed komunitas tanpa email atau data kontak pelapor.
 
@@ -116,10 +131,11 @@ Backend dibangun dengan Laravel 13 sebagai modular monolith: satu aplikasi, dipe
 | Autentikasi | JWT yang disimpan di cookie httpOnly (paket php-open-source-saver/jwt-auth, kompatibilitas dengan Laravel 13 perlu dicek saat instalasi) |
 | Basis data | PostgreSQL 16 (asumsi, lihat pertanyaan terbuka) |
 | Antrean dan cache | Redis dengan Laravel Queue, untuk validasi AI, PDF, dan notifikasi |
-| Penyimpanan berkas | Laravel Filesystem: disk lokal saat pengembangan, S3-compatible nanti |
+| Penyimpanan berkas | Laravel Filesystem: disk lokal saat pengembangan, Azure Blob Storage di produksi |
 | PDF | `barryvdh/laravel-dompdf` |
-| AI | Google Gemini API, dipanggil lewat HTTP client bawaan Laravel (tanpa paket baru), dengan Structured Output (JSON Schema) |
-| Sinkronisasi rekaman | Google Apps Script yang memantau folder Google Drive |
+| AI | Claude (Anthropic) untuk validasi laporan dan Google Gemini untuk transkrip hotline. Keduanya dipanggil lewat HTTP client bawaan Laravel dengan keluaran JSON terstruktur |
+| Real-time | Laravel Reverb (WebSocket), untuk menampilkan proses validasi AI secara langsung |
+| Sinkronisasi rekaman | Scheduler Laravel yang membaca perubahan folder Google Drive tiap menit |
 | Kontainer | Docker multi-stage build dan Docker Compose |
 
 #### Modul
@@ -129,14 +145,13 @@ Backend dibangun dengan Laravel 13 sebagai modular monolith: satu aplikasi, dipe
 | Auth | 1, 2 | Registrasi, login, logout, reset password, pembuatan akun admin dan pemerintah | `users` |
 | Notification | 3, 14 | Menyimpan dan menyajikan notifikasi; mendengarkan event dari modul lain | `notifications` |
 | Report | 5, 7, 8, 9, 10 | Buat, edit, batal, detail, riwayat status, PDF; satu-satunya pemilik transisi status | `reports`, `report_photos`, `tags`, `report_tag`, `report_status_histories` |
-| AiValidation | 6, SCRUM-81 | Job validasi AI dan penyimpanan hasilnya; implementasi Gemini dari `AiValidator` | `ai_validations` |
-| CallTranscript | 23–34 | Rekaman panggilan pribadi: deteksi rekaman di Google Drive, transkrip, ringkasan, dan tugas dengan Gemini, dashboard pemilik, retensi | `calls`, `call_segments`, `call_action_items`, `call_sync_states` |
-| Hotline (rancangan) | HP-1–HP-11, belum masuk backlog | Ingest rekaman, pemrosesan Gemini, riwayat dan detail panggilan, tindak lanjut, konversi ke laporan, retensi audio | `calls`, `call_segments`, `call_action_items` (nama ini sudah dipakai CallTranscript, jadi perlu diganti bila Hotline dikerjakan) |
+| AiValidation | 6, SCRUM-81 | Job validasi AI dan penyimpanan hasilnya; implementasi Claude, Gemini, dan berbasis aturan dari `AiValidator` | `ai_validations` |
+| CallTranscript | 23–34, HP-1–HP-11 | Hotline Pengaduan: deteksi rekaman di Google Drive, transkrip dan ringkasan dengan Gemini, riwayat dan detail panggilan, tindak lanjut, konversi ke laporan, retensi | `calls`, `call_segments`, `call_action_items`, `call_sync_states` |
 | Community | 11, 12 | Feed, like, pencarian, dan filter | `report_likes` |
 | Verification | 15, 16, 17 | Antrean dan riwayat admin, approve, reject, teruskan ke pemerintah | tidak ada |
 | Government | 18, 19, 20, 21, 22 | Daftar laporan pemerintah, persetujuan bertanda tangan, jadwal, audit perubahan jadwal | `gov_approvals`, `schedules`, `schedule_changes` |
 | Analytics | 4, 13 | Statistik pribadi dan statistik admin (hanya membaca) | tidak ada |
-| Shared | semua | Enum status, format respons, penanganan error, helper berkas, klien HTTP Gemini (`GeminiClient`) yang dipakai AiValidation dan Hotline | tidak ada |
+| Shared | semua | Enum status, format respons, penanganan error, helper berkas | tidak ada |
 
 #### Lapisan di dalam setiap modul
 
@@ -165,11 +180,11 @@ Aturan antar lapisan dan antar modul:
 - Status laporan hanya berubah lewat `ReportStatusService` di modul Report, yang memeriksa transisi dan menulis riwayat dalam satu transaksi.
 - Setiap modul mendaftarkan route, migration, dan binding miliknya lewat ServiceProvider sendiri, sehingga pekerjaan antar anggota jarang bentrok di berkas yang sama.
 - Event utama: `ReportSubmitted`, `ReportValidated`, `ReportDecided`, `ReportForwarded`, `ReportGovApproved`, `ScheduleCreated`, `ScheduleChanged`, `CallProcessed`. Modul Notification dan AiValidation bereaksi terhadap event ini.
-- Modul Hotline membuat laporan lewat interface di `Report/Contracts` (misalnya `ReportCreator`), bukan dengan menulis tabel `reports` sendiri.
+- Modul CallTranscript membuat laporan hotline lewat interface `ReportCreator` di `Report/Contracts`, bukan dengan menulis tabel `reports` sendiri.
 
 #### Docker multi-stage build
 
-Satu `Dockerfile` menghasilkan image pengembangan dan image produksi dari dasar yang sama; deploy-nya sendiri tetap ditunda.
+Satu `Dockerfile` menghasilkan image pengembangan dan image produksi dari dasar yang sama. Cara merilisnya ada di [DEPLOY.md](backend/docs/DEPLOY.md).
 
 | Stage | Dasar | Isi |
 | --- | --- | --- |
@@ -178,7 +193,7 @@ Satu `Dockerfile` menghasilkan image pengembangan dan image produksi dari dasar 
 | `dev` | `base` | Composer, dependensi dev, Xdebug; kode di-mount sebagai volume |
 | `production` | `base` | Salinan kode dan `vendor` dari stage `vendor`, cache config dan route, user non-root |
 
-Docker Compose untuk pengembangan lokal menjalankan lima layanan: `app` (PHP-FPM, target `dev`), `nginx`, `postgres`, `redis`, dan `queue` (worker dari image yang sama).
+Docker Compose untuk pengembangan lokal menjalankan delapan layanan: `app` (PHP-FPM, target `dev`), `nginx`, `postgres`, `redis`, dan empat proses dari image yang sama: `queue` (worker umum), `calls-worker` (transkripsi hotline), `scheduler`, dan `reverb` (WebSocket).
 
 ### User flow per peran
 
@@ -230,12 +245,13 @@ Teks kecil di tiap kotak adalah status laporan selama menunggu di langkah itu. P
 #### Admin
 
 1. Login; lencana notifikasi menunjukkan laporan baru (`GET /notifications/unread-count`).
-2. Membuka dashboard statistik (`GET /admin/stats`).
-3. Membuka antrean aktif, terurut dari like terbanyak (`GET /admin/reports/queue`).
-4. Membuka detail laporan beserta hasil AI (`GET /admin/reports/{id}`).
-5. Memutuskan: approve (`POST .../approve`) atau reject dengan kategori alasan dan catatan (`POST .../reject`). Laporan otomatis pindah ke riwayat.
-6. Untuk laporan yang disetujui: mengunduh PDF dan meneruskan ke pemerintah (`POST .../forward`).
-7. Meninjau riwayat keputusan (`GET /admin/reports/history`).
+2. Membuka **Dashboard**: laporan yang harus diputuskan tampil paling atas (`GET /admin/reports/queue`), di sampingnya hasil peninjauan per 7 hari, 30 hari, semua, atau tanggal pilihan (`GET /admin/stats`), dan tindak lanjut hotline yang belum selesai.
+3. Membuka **Laporan masuk**, terurut dari like terbanyak lalu yang paling lama menunggu. Di desktop daftar ada di kiri dan laporan terpilih di kanan; di HP keduanya bergantian.
+4. Memeriksa foto, isi, dan hasil AI laporan terpilih (`GET /admin/reports/{id}`), lalu menyetujui (`POST .../approve`) atau menolak dengan kategori alasan dan catatan (`POST .../reject`). Laporan otomatis pindah ke riwayat dan laporan berikutnya terbuka.
+5. Setelah menyetujui: meneruskan ke pemerintah (`POST .../forward`) saat itu juga, atau nanti dari Riwayat keputusan.
+6. Meninjau **Riwayat keputusan** (`GET /admin/reports/history`): mencari, menyaring, dan meneruskan laporan yang sudah disetujui tetapi belum diteruskan.
+7. Bila perlu membuka detail lengkap laporan: peta, linimasa status, catatan saat menyetujui, dan unduh PDF.
+8. Membuat akun petugas Admin atau Pemerintah di **Buat akun** (`POST /admin/users`); pemilik akun membuat password sendiri lewat tautan di email.
 
 #### Pemerintah
 
@@ -248,14 +264,12 @@ Teks kecil di tiap kotak adalah status laporan selama menunggu di langkah itu. P
 
 #### Admin: Hotline Pengaduan
 
-> Rancangan, belum masuk backlog (HP-1 sampai HP-11).
-
-1. Warga menelepon nomor hotline. Rekaman masuk, ditranskrip, dan diringkas otomatis (lihat [Hotline Pengaduan](#hotline-pengaduan)); lencana notifikasi bertambah.
-2. Membuka riwayat panggilan, menyaring per kategori atau tanggal, dan mencari kata di transkrip (`GET /admin/calls`).
-3. Membuka detail: ringkasan, tindak lanjut, transkrip berbentuk percakapan, dan pemutar audio (`GET /admin/calls/{id}`, `GET /admin/calls/{id}/audio`).
-4. Mencentang tindak lanjut yang sudah dikerjakan (`PATCH /admin/action-items/{id}/toggle`).
-5. Bila pengaduan menyangkut fasilitas umum: menjadikannya laporan (`POST /admin/calls/{id}/report`). Laporan langsung masuk `admin_review` dan mengikuti alur Admin di atas.
-6. Bila pemrosesan gagal: memproses ulang (`POST /admin/calls/{id}/reprocess`).
+1. Warga menelepon nomor hotline. Rekaman ditranskrip dan diringkas otomatis (lihat [Hotline Pengaduan](#hotline-pengaduan)); semua Admin menerima notifikasi saat hasilnya siap.
+2. Membuka **Hotline**: mencari kata di percakapan, judul, atau ringkasan, dan menyaring per kategori, status, atau tanggal (`GET /admin/calls`).
+3. Bila pengaduan menyangkut fasilitas umum: menekan **Jadikan laporan** langsung dari daftar atau dari detail (`POST /admin/calls/{id}/report`) dan mengisi lokasinya. Laporan langsung masuk `admin_review` dan mengikuti alur Admin di atas.
+4. Membuka detail bila perlu: ringkasan, tindak lanjut, transkrip berbentuk percakapan, dan pemutar audio (`GET /admin/calls/{id}`, `GET /admin/calls/{id}/audio`).
+5. Mencentang janji yang sudah dikerjakan di tab **Tindak lanjut** (`PATCH /admin/calls/action-items/{id}`).
+6. Bila pemrosesan gagal: memproses ulang (`POST /admin/calls/{id}/retry`).
 
 #### Transisi status
 
@@ -324,51 +338,51 @@ Setiap PBI di bawah diterjemahkan menjadi perilaku backend dan kriteria penerima
 | --- | --- | --- |
 | SCRUM-77 Integrasi Frontend: Laporan & Dashboard User | Layar statistik, edit, pembatalan, dan unduh PDF memakai `GET /me/report-stats`, `PUT /reports/{id}`, `POST /reports/{id}/cancel`, `GET /reports/{id}/pdf`. | Tidak ada lagi data dummy untuk peran User saat `VITE_USE_MOCK=false`. Error `409` dan `422` tampil sebagai pesan yang bisa dibaca. |
 | SCRUM-78 Integrasi Frontend: Komunitas | Feed, like, pencarian, dan filter memakai `GET /feed` dan `PUT`/`DELETE /reports/{id}/like`. | Jumlah like di layar sama dengan `likes_count` dari API setelah dimuat ulang. Filter dan urutan diteruskan sebagai query. |
-| SCRUM-79 Integrasi Frontend: Admin | Statistik, notifikasi, antrean, riwayat, detail, keputusan, dan penerusan memakai endpoint `/admin/*`. | Laporan yang diputuskan hilang dari antrean tanpa memuat ulang halaman. Reject tanpa catatan ditolak di form sebelum dikirim. |
+| SCRUM-79 Integrasi Frontend: Admin | Statistik, notifikasi, antrean, riwayat, detail, keputusan, dan penerusan memakai endpoint `/admin/*`. Laporan bisa diputuskan tanpa meninggalkan daftar antrean. | Laporan yang diputuskan hilang dari antrean tanpa memuat ulang halaman. Reject tanpa alasan atau catatan ditolak di form sebelum dikirim. Laporan yang sudah diputuskan Admin lain (`409`) tampil dengan status terbarunya. |
 | SCRUM-80 Integrasi Frontend: Pemerintah | Dashboard, antrean, tanda tangan, jadwal, dan audit memakai endpoint `/gov/*`. | Tanda tangan dikirim sebagai PNG. Mengubah jadwal tanpa alasan ditolak. Riwayat perubahan jadwal tampil urut waktu. |
-| SCRUM-81 Validator AI dengan Gemini | `GeminiAiValidator` mengimplementasikan `AiValidator`: foto dan teks laporan dikirim ke Gemini dengan JSON Schema keluaran, lalu dipetakan ke `AiValidationResult`. Binding di `AiValidationServiceProvider` diganti. | Keluaran di luar schema dihitung sebagai percobaan gagal. Tanpa `GEMINI_API_KEY`, aplikasi tetap memakai `RuleBasedAiValidator`. Tes memakai `Http::fake()`, tidak memanggil Gemini sungguhan. |
-| SCRUM-93 Uji End-to-End Alur Lintas Peran | Skenario lengkap: laporan dari aplikasi sampai `scheduled`. Jalur hotline menyusul bila Hotline Pengaduan masuk backlog. | Skenario tertulis sebagai feature test lintas modul dan lolos di `php artisan test`. Bug yang ditemukan tercatat di Jira. |
+| SCRUM-81 Validator AI | `AiValidator` punya tiga implementasi: `ClaudeAiValidator` (bawaan), `GeminiAiValidator`, dan `RuleBasedAiValidator`, dipilih lewat `AI_VALIDATION_DRIVER`. Foto dan teks laporan dikirim dengan skema JSON keluaran, lalu dipetakan ke `AiValidationResult`. | Keluaran di luar skema dihitung sebagai percobaan gagal. Tanpa API key, aplikasi memakai `RuleBasedAiValidator`. Tes memakai `Http::fake()`, tidak memanggil layanan sungguhan. |
+| SCRUM-93 Uji End-to-End Alur Lintas Peran | Skenario lengkap: laporan dari aplikasi sampai `scheduled`. | Skenario tertulis sebagai feature test lintas modul dan lolos di `php artisan test`. Bug yang ditemukan tercatat di Jira. |
 
-#### Rekaman Panggilan Pribadi (PBI-23 sampai PBI-34)
+#### Rekaman Panggilan (PBI-23 sampai PBI-34)
 
-Kriteria penerimaan lengkap ada di tiket Jira masing-masing; cara kerja dan setup ada di [CALL-TRANSCRIPT.md](backend/docs/CALL-TRANSCRIPT.md).
+Kriteria penerimaan lengkap ada di tiket Jira masing-masing. Fitur ini semula untuk satu pemilik, lalu dibuka untuk semua Admin sebagai Hotline Pengaduan; tabel ini menulis keadaan sekarang.
 
 | PBI | Jira | Isi |
 | --- | --- | --- |
 | PBI-23 Keputusan teknis & persiapan | SCRUM-98 | Perekam di HP, lingkup panggilan, billing Gemini, stack, masa simpan, dan cara login ditetapkan. |
 | PBI-24 Perekaman otomatis & sinkron ke Google Drive | SCRUM-99 | Panggilan terekam dua arah di HP Android dan terunggah otomatis ke folder `Call_Recordings_Inbox`. |
-| PBI-25 Kerangka aplikasi & login privat | SCRUM-100 | Modul berjalan bersama web, queue worker, dan scheduler; hanya akun pemilik yang bisa membuka rekaman dan transkrip. |
+| PBI-25 Kerangka aplikasi & login privat | SCRUM-100 | Modul berjalan bersama web, queue worker, dan scheduler; hanya akun Admin yang bisa membuka rekaman dan transkrip. |
 | PBI-26 Deteksi rekaman baru di Google Drive | SCRUM-101 | Scheduler membaca `changes.list` tiap menit; setiap berkas diproses tepat satu kali. |
 | PBI-27 Transkrip, ringkasan & action items dengan Gemini | SCRUM-102 | Satu request Gemini menghasilkan segmen pembicara, transkrip, ringkasan, tugas, dan kategori. |
 | PBI-28 Antrean, retry & dead letter | SCRUM-103 | Status `pending` → `processing` → `done`/`failed`, coba ulang dengan jeda, dan proses ulang panggilan gagal. |
-| PBI-29 Notifikasi Telegram saat rangkuman siap | SCRUM-104 | Pemilik menerima pesan singkat tanpa isi ringkasan atau transkrip. |
-| PBI-30 Feed panggilan & ringkasan | SCRUM-105 | Daftar panggilan berhalaman dengan filter kategori dan status. |
-| PBI-31 Checklist action items | SCRUM-106 | Tugas dari panggilan bisa dicentang dan tersimpan di server. |
-| PBI-32 Transkrip percakapan & pencarian | SCRUM-107 | Transkrip per pembicara, tukar label Saya/Lawan, dan pencarian kata di semua transkrip. |
+| PBI-29 Notifikasi Telegram saat rangkuman siap | SCRUM-104 | Diganti notifikasi di dalam aplikasi untuk semua Admin. |
+| PBI-30 Feed panggilan & ringkasan | SCRUM-105 | Daftar panggilan berhalaman dengan filter kategori, status, dan tanggal. |
+| PBI-31 Checklist action items | SCRUM-106 | Tindak lanjut bisa dicentang, dan tersimpan siapa yang menyelesaikannya serta kapan. |
+| PBI-32 Transkrip percakapan & pencarian | SCRUM-107 | Transkrip per pembicara, tukar label Petugas/Penelepon, dan pencarian kata di semua transkrip. |
 | PBI-33 Pemutar audio aman | SCRUM-108 | Audio dialirkan lewat endpoint yang wajib login dan mendukung seek. |
 | PBI-34 Retensi & hapus permanen | SCRUM-109 | Data lama terhapus otomatis; hapus permanen ikut menghapus berkas di Drive dan Gemini. |
 
-#### Hotline Pengaduan (rancangan, belum masuk backlog)
+#### Hotline Pengaduan (HP-1 sampai HP-11)
 
-Rancangan ini belum punya tiket di Jira dan belum dikerjakan. Butirnya diberi kode HP-1 sampai HP-11 agar tidak tertukar dengan PBI-23 sampai PBI-34 di atas.
+Butir ini berasal dari rancangan awal dan belum punya tiket sendiri di Jira. Sisi backend dan layar Admin sudah berjalan lewat modul `CallTranscript`; yang tersisa adalah menyiapkan perekam di HP dan uji dengan telepon sungguhan (SCRUM-99). Tabel ini menulis perilaku yang berlaku sekarang.
 
 | Kode | Perilaku backend | Kriteria penerimaan |
 | --- | --- | --- |
-| HP-1 Ingest Rekaman Hotline | `POST /calls/ingest` menerima berkas audio dan nama berkas aslinya, menyimpan audio, membaca waktu panggilan dan nomor penelepon dari nama berkas, lalu mengantrekan pemrosesan. | Tanpa `X-API-KEY` atau key salah: `401`. Nama berkas tidak sesuai pola `YYYY-MM-DD_HH-MM-SS_<nomor>.<ext>`: `422`. Hanya m4a, mp3, wav, atau ogg, maksimal 50 MB (`413` bila lebih). Respons `202` dengan status `queued`. |
-| HP-2 Idempotensi Berkas Duplikat | Setiap berkas di-hash SHA-256 sebelum disimpan. `file_hash` dan `original_filename` unik. | Berkas sama dikirim ulang: `409` dengan `call_id` yang sudah ada, tanpa baris baru dan tanpa berkas baru di disk. |
-| HP-3 Sinkronisasi Google Drive | Apps Script memeriksa folder `/Call_Recordings_Inbox` setiap 1–2 menit, mengirim berkas baru ke ingest, lalu memindahkannya ke `/Processed`. | Berkas dipindah hanya bila jawabannya `202` atau `409`. Bila gagal, berkas tetap di Inbox dan dicoba lagi. Kode script disimpan di repo (`backend/tools/apps-script/`). |
-| HP-4 Transkrip & Diarization | Job mengirim audio ke Gemini dan menerima segmen percakapan: pembicara (`petugas` atau `penelepon`), detik mulai dan selesai, dan teks. | Keluaran divalidasi terhadap JSON Schema. Segmen tersimpan urut waktu di `call_segments`. Tes memakai fake `CallProcessor`. |
-| HP-5 Ringkasan, Tindak Lanjut & Klasifikasi | Dalam request yang sama, Gemini mengembalikan judul, ringkasan berpoin, daftar tindak lanjut, kategori, dan usulan tagar. | `category` hanya `facility_report`, `information`, `complaint_other`, atau `not_relevant`; nilai lain disimpan `complaint_other`. Usulan tagar memakai nama dari tabel `tags` bila cocok. |
-| HP-6 Retry & Status Pemrosesan | Status `queued` → `processing` → `done` atau `failed`. Job dicoba ulang 3 kali dengan jeda bertambah dan batas waktu 5 menit per percobaan. | Setelah 3 kali gagal: `failed` dengan `error_message`. `POST /admin/calls/{id}/reprocess` hanya untuk `failed`; selain itu `409`. |
-| HP-7 Riwayat, Filter & Pencarian | `GET /admin/calls` berhalaman, dengan filter kategori, status, rentang tanggal, dan pencarian `q` di judul, ringkasan, dan transkrip. | Peran selain Admin: `403`. Pencarian memakai full-text PostgreSQL. Menjawab di bawah 500 ms untuk 5.000 panggilan. |
+| HP-1 Ingest Rekaman Hotline | Rekaman diambil dari folder Google Drive `Call_Recordings_Inbox`. Waktu panggilan, nomor, dan nama kontak dibaca dari nama berkas. | Berkas baru diproses setelah ukuran dan checksum-nya sama pada dua pengecekan, artinya unggahan sudah selesai. Nama yang tidak terbaca tetap diproses; bagian yang tidak dikenali dikosongkan. |
+| HP-2 Idempotensi Berkas Duplikat | Tiap berkas Drive dikenali dari `drive_file_id` yang unik. | Perubahan yang dilaporkan Drive berkali-kali tidak membuat panggilan baru. |
+| HP-3 Sinkronisasi Google Drive | Scheduler menjalankan `calls:poll-drive` tiap menit dan membaca `changes.list` sejak posisi terakhir. | Posisi terakhir disimpan di `call_sync_states`, jadi rekaman yang masuk saat server tidur diambil begitu server menyala. |
+| HP-4 Transkrip & Diarization | Job mengirim audio ke Gemini dan menerima segmen percakapan: pembicara (`petugas` atau `penelepon`), waktu mulai dan selesai, dan teks. | Segmen tersimpan urut di `call_segments`. Label pembicara bisa ditukar bila terbalik. |
+| HP-5 Ringkasan, Tindak Lanjut & Klasifikasi | Dalam request yang sama, Gemini mengembalikan judul, ringkasan berpoin, daftar tindak lanjut, kategori, dan usulan tagar. | `category` hanya `facility_report`, `information`, `complaint_other`, atau `not_relevant`. Usulan tagar hanya dari tabel `tags`. |
+| HP-6 Retry & Status Pemrosesan | Status `pending` → `processing` → `done` atau `failed`. Satu percobaan dibatasi 10 menit, lalu diulang 3 kali dengan jeda 1, 5, dan 15 menit. | Setelah 4 kali gagal: `failed` dengan `error_message`. `POST /admin/calls/{id}/retry` hanya untuk `failed`, atau `pending` yang macet lebih dari 2 jam; selain itu `409`. |
+| HP-7 Riwayat, Filter & Pencarian | `GET /admin/calls` berhalaman, dengan filter kategori, status, rentang tanggal, dan pencarian `q` di judul, ringkasan, dan transkrip. | Peran selain Admin: `403`. |
 | HP-8 Detail: Transkrip & Pemutar Audio | `GET /admin/calls/{id}` mengembalikan ringkasan, tindak lanjut, dan segmen. Audio dialirkan dari `GET /admin/calls/{id}/audio`. | Audio mendukung header `Range` (`206`). Panggilan tidak ada: `404`. Audio yang sudah dihapus retensi: `410`. |
-| HP-9 Checklist Tindak Lanjut | `PATCH /admin/action-items/{id}/toggle` membalik `is_done` dan mencatat siapa dan kapan. | Item tidak ada: `404`. Respons berisi status terbaru. |
-| HP-10 Jadikan Laporan dari Panggilan | Admin membuat laporan dari panggilan `done`: judul, deskripsi, dan tagar diisi dari hasil Gemini dan boleh diubah. Laporan dibuat lewat `ReportCreator` dan langsung `admin_review`. | Panggilan belum `done`: `409`. Panggilan yang sudah punya laporan: `409`. Riwayat status laporan mencatat sumber "hotline". |
-| HP-11 Privasi & Retensi Rekaman | Job harian menghapus berkas audio yang lebih tua dari `HOTLINE_AUDIO_RETENTION_DAYS` (bawaan 90). Transkrip, ringkasan, dan tindak lanjut tetap disimpan. | Setelah dihapus: `audio_path` kosong, `audio_deleted_at` terisi, dan endpoint audio menjawab `410`. Nomor penelepon disamarkan di respons daftar (`+62812****5678`). |
+| HP-9 Checklist Tindak Lanjut | `PATCH /admin/calls/action-items/{id}` dengan `done` bernilai `true` atau `false`, dan mencatat siapa dan kapan. | Item tidak ada: `404`. Respons berisi status terbaru. |
+| HP-10 Jadikan Laporan dari Panggilan | Admin membuat laporan dari panggilan `done`: judul, deskripsi, dan tagar diisi dari hasil Gemini dan boleh diubah. Laporan dibuat lewat `ReportCreator` dan langsung `admin_review`. | Tanpa titik peta maupun nama lokasi: `422`. Panggilan belum `done` atau sudah punya laporan: `409`. Riwayat status laporan mencatat sumber "hotline". |
+| HP-11 Privasi & Retensi Rekaman | Job harian `calls:purge-expired` menghapus audio setelah `HOTLINE_AUDIO_RETENTION_DAYS` dan seluruh panggilan beserta transkripnya setelah `HOTLINE_TRANSCRIPT_RETENTION_DAYS` (bawaan masing-masing 90 hari). | Setelah audio dihapus, endpoint audio menjawab `410`. Nomor penelepon disamarkan di respons daftar (`+62812****5678`) dan tidak pernah disalin ke laporan. |
 
 ### Model data (ERD)
 
-Model data terdiri dari 12 tabel domain dengan `reports` sebagai pusat (ditambah 3 tabel Hotline, lihat [Tabel Hotline](#tabel-hotline)), ditambah tabel bawaan Laravel (`password_reset_tokens`, `jobs`, `failed_jobs`). JWT tidak memerlukan tabel token; blacklist-nya disimpan di Redis.
+Model data terdiri dari 12 tabel domain dengan `reports` sebagai pusat (ditambah 4 tabel hotline, lihat [Tabel Hotline](#tabel-hotline)), ditambah tabel bawaan Laravel (`password_reset_tokens`, `jobs`, `failed_jobs`). JWT tidak memerlukan tabel token; blacklist-nya disimpan di Redis.
 
 ```mermaid
 erDiagram
@@ -401,6 +415,9 @@ erDiagram
         bigint reporter_id FK
         string title
         text description
+        decimal latitude
+        decimal longitude
+        string location
         string status
         string criticality
         int revision
@@ -490,7 +507,7 @@ Tipe kolom di diagram bersifat indikatif; yang mengikat adalah migration. Relasi
 | Tabel | Field | Catatan |
 | --- | --- | --- |
 | `users` | `id`, `name`, `email`, `password`, `role`, `position`, `agency`, `email_verified_at`, timestamps | `email` unik. `role`: `user`, `admin`, `government`. `position` dan `agency` hanya untuk akun pemerintah. Ditambah kolom password\_changed\_at: JWT yang terbit sebelum waktu ini ditolak, sehingga reset password mencabut semua sesi lama. |
-| `reports` | `id`, `code`, `reporter_id`, `title`, `description`, `status`, `criticality`, `revision`, `likes_count`, timestamps | `code` unik, format `GFR-YYYY-NNNNNN`. `reporter_id` ke `users`. Indeks pada `status`, `reporter_id`, `likes_count`. `criticality` boleh kosong sebelum validasi AI. |
+| `reports` | `id`, `code`, `reporter_id`, `title`, `description`, `content_hash`, `latitude`, `longitude`, `location`, `status`, `criticality`, `revision`, `likes_count`, timestamps | `code` unik, format `GFR-YYYY-NNNNNN`. `content_hash` dipakai mengenali laporan kembar dari pelapor yang sama. `reporter_id` ke `users`. Indeks pada `status`, `reporter_id`, `likes_count`. `criticality` boleh kosong sebelum validasi AI. |
 | `report_photos` | `id`, `report_id`, `path`, `mime`, `size`, `sort_order`, `created_at` | 1 sampai 5 baris per laporan. |
 | `tags` | `id`, `name`, `created_at` | `name` unik, huruf kecil, tanpa tanda pagar. |
 | `report_tag` | `report_id`, `tag_id` | Primary key gabungan. |
@@ -510,68 +527,66 @@ Nilai enum:
 
 #### Tabel Hotline
 
-> Rancangan Hotline Pengaduan, belum masuk backlog. Nama `calls`, `call_segments`, dan `call_action_items` sudah dipakai modul CallTranscript (PBI-23 sampai PBI-34), jadi tabel di bawah perlu nama lain bila Hotline dikerjakan.
-
-Modul Hotline menambah tiga tabel. Satu panggilan bisa menghasilkan paling banyak satu laporan.
+Dimiliki modul `CallTranscript`. Satu panggilan bisa menghasilkan paling banyak satu laporan.
 
 ```mermaid
 erDiagram
-    calls ||--|{ call_segments : "transkrip"
+    calls ||--o{ call_segments : "transkrip"
     calls ||--o{ call_action_items : "tindak lanjut"
-    calls }o--o| reports : "dijadikan laporan"
+    calls |o--o| reports : "dijadikan laporan"
     users ||--o{ calls : "membuat laporan dari"
 
     calls {
         bigint id PK
-        string original_filename UK
-        string file_hash UK
-        string caller_number
+        string drive_file_id UK
+        string file_name
+        string phone_number
+        string contact_name
         timestamp called_at
         int duration_seconds
+        string status
+        text error_message
         string audio_path
         timestamp audio_deleted_at
-        string status
-        string title
-        json summary
+        string suggested_title
+        text summary
         string category
         json suggested_tags
         bigint report_id FK, UK
         bigint converted_by FK
-        int attempts
-        text error_message
-        string model
+        timestamp processed_at
     }
     call_segments {
         bigint id PK
         bigint call_id FK
         int position
         string speaker
-        decimal start_seconds
-        decimal end_seconds
+        int start_ms
+        int end_ms
         text text
     }
     call_action_items {
         bigint id PK
         bigint call_id FK
-        string description
-        date due_date
-        boolean is_done
-        bigint done_by FK
+        int position
+        text description
         timestamp done_at
+        bigint done_by FK
     }
 ```
 
-| Tabel | Field | Catatan |
-| --- | --- | --- |
-| `calls` | `id`, `original_filename`, `file_hash`, `caller_number`, `called_at`, `duration_seconds`, `audio_path`, `audio_mime`, `audio_size`, `audio_deleted_at`, `status`, `title`, `summary` (json, daftar poin), `category`, `suggested_tags` (json), `report_id`, `converted_by`, `attempts`, `error_message`, `model`, `processed_at`, timestamps | `original_filename` dan `file_hash` unik (idempotensi HP-2). `report_id` unik dan boleh kosong. Indeks pada `status`, `category`, `called_at`. Indeks GIN full-text pada `title` dan `summary`. `audio_path` dikosongkan oleh job retensi. |
-| `call_segments` | `id`, `call_id`, `position`, `speaker`, `start_seconds`, `end_seconds`, `text`, `created_at` | Unik pada (`call_id`, `position`). Indeks GIN full-text pada `text`. Diganti seluruhnya saat panggilan diproses ulang. |
-| `call_action_items` | `id`, `call_id`, `description`, `due_date`, `is_done`, `done_by`, `done_at`, timestamps | `due_date` diisi bila Gemini menemukan tanggal di percakapan. `done_by` ke `users`. |
+| Tabel | Catatan |
+| --- | --- |
+| `calls` | `drive_file_id` unik (idempotensi HP-2). `report_id` unik dan boleh kosong. `md5_checksum`, `size_bytes`, `observed_at`, dan `stable_at` dipakai memastikan unggahan sudah selesai. `one_sided`, `me_speaker`, `me_confidence`, dan `speakers_swapped` dipakai untuk label pembicara. |
+| `call_segments` | Urut menurut `position` per panggilan. |
+| `call_action_items` | Belum selesai selama `done_at` kosong. `done_by` ke `users`. |
+| `call_sync_states` | Posisi terakhir pembacaan perubahan Google Drive (`key`, `value`). |
 
-Nilai enum Hotline:
+Nilai enum hotline:
 
-- `calls.status`: `queued`, `processing`, `done`, `failed`.
+- `calls.status`: `pending`, `processing`, `done`, `failed`.
 - `calls.category`: `facility_report` (kerusakan fasilitas umum), `information` (bertanya), `complaint_other` (keluhan di luar fasilitas), `not_relevant` (salah sambung atau iseng).
-- `call_segments.speaker`: `petugas`, `penelepon`.
+- Pembicara di respons API: `petugas`, `penelepon`.
 
 ### API contract
 
@@ -588,13 +603,12 @@ Semua endpoint berada di bawah `/api/v1` dan berformat JSON. Autentikasi memakai
 | Kode | Arti |
 | --- | --- |
 | `200` / `201` | Berhasil / berhasil dibuat |
-| `202` | Diterima dan diproses di antrean (ingest rekaman) |
 | `206` | Sebagian isi berkas (audio dengan header `Range`) |
-| `401` | Cookie JWT tidak ada, tidak sah, atau kedaluwarsa; atau `X-API-KEY` salah |
+| `401` | Cookie JWT tidak ada, tidak sah, atau kedaluwarsa |
 | `403` | Peran atau kepemilikan tidak mengizinkan |
 | `404` | Tidak ditemukan, atau tidak boleh diketahui keberadaannya |
 | `405` | Metode tidak disediakan (misalnya hapus jadwal) |
-| `409` | Aksi tidak sah untuk status saat ini, atau rekaman duplikat |
+| `409` | Aksi tidak sah untuk status saat ini |
 | `410` | Berkas pernah ada tetapi sudah dihapus (audio lewat masa retensi) |
 | `413` | Berkas terlalu besar |
 | `422` | Validasi input gagal |
@@ -621,7 +635,7 @@ Semua endpoint berada di bawah `/api/v1` dan berformat JSON. Autentikasi memakai
 
 | Metode | Path | Akses | Fungsi | Body atau query utama |
 | --- | --- | --- | --- | --- |
-| POST | `/reports` | User | Membuat laporan, status awal `ai_validation` | `title`, `description`, `photos[]`, `tags[]` |
+| POST | `/reports` | User | Membuat laporan, status awal `ai_validation` | `title`, `description`, `latitude`, `longitude`, `location` (opsional), `photos[]`, `tags[]` |
 | GET | `/reports/mine` | User | Laporan milik sendiri | `status` |
 | GET | `/reports/{id}` | Pemilik, Admin, Pemerintah; User lain bila laporan ada di feed | Detail laporan |  |
 | PUT | `/reports/{id}` | Pemilik | Edit laporan `rejected`, kembali ke `ai_validation` | sama dengan buat laporan |
@@ -662,19 +676,19 @@ Semua endpoint berada di bawah `/api/v1` dan berformat JSON. Autentikasi memakai
 
 #### Hotline
 
-> Rancangan, belum masuk backlog (HP-1 sampai HP-11). Endpoint Rekaman Panggilan yang sudah berjalan (`/calls/*` untuk pemilik) dijelaskan di [CALL-TRANSCRIPT.md](backend/docs/CALL-TRANSCRIPT.md).
+Semua endpoint khusus Admin.
 
-`/calls/ingest` dipakai mesin (Apps Script) dan diautentikasi dengan header `X-API-KEY`, bukan cookie, sehingga tidak memerlukan `X-XSRF-TOKEN`. Endpoint lain khusus Admin.
-
-| Metode | Path | Akses | Fungsi | Body atau query utama |
-| --- | --- | --- | --- | --- |
-| POST | `/calls/ingest` | Klien ingest (`X-API-KEY`) | Menerima rekaman, `202` lalu diproses di antrean | `audio` (berkas), `filename` |
-| GET | `/admin/calls` | Admin | Riwayat panggilan berhalaman | `q`, `category`, `status`, `from`, `to` |
-| GET | `/admin/calls/{id}` | Admin | Detail: ringkasan, tindak lanjut, segmen transkrip |  |
-| GET | `/admin/calls/{id}/audio` | Admin | Mengalirkan audio, mendukung `Range` |  |
-| POST | `/admin/calls/{id}/reprocess` | Admin | Memproses ulang panggilan `failed` |  |
-| POST | `/admin/calls/{id}/report` | Admin | Membuat laporan dari panggilan, langsung `admin_review`; wajib ada titik peta atau `location` | `title`, `description`, `tags[]`, `latitude`, `longitude`, `location` |
-| PATCH | `/admin/action-items/{id}/toggle` | Admin | Membalik status selesai tindak lanjut |  |
+| Metode | Path | Fungsi | Body atau query utama |
+| --- | --- | --- | --- |
+| GET | `/admin/calls` | Riwayat panggilan berhalaman | `q`, `category`, `status`, `from`, `to` |
+| GET | `/admin/calls/{id}` | Detail: ringkasan, tindak lanjut, segmen transkrip |  |
+| GET | `/admin/calls/{id}/audio` | Mengalirkan audio, mendukung `Range` |  |
+| PATCH | `/admin/calls/{id}/speakers` | Menukar label Petugas dan Penelepon |  |
+| POST | `/admin/calls/{id}/retry` | Memproses ulang panggilan `failed` |  |
+| POST | `/admin/calls/{id}/report` | Membuat laporan dari panggilan, langsung `admin_review`; wajib ada titik peta atau `location` | `title`, `description`, `tags[]`, `latitude`, `longitude`, `location` |
+| DELETE | `/admin/calls/{id}` | Menghapus permanen panggilan, transkrip, dan rekamannya |  |
+| GET | `/admin/calls/action-items` | Tindak lanjut yang belum selesai, dari panggilan terbaru |  |
+| PATCH | `/admin/calls/action-items/{id}` | Menandai tindak lanjut selesai atau belum | `done` |
 
 #### Bentuk objek utama
 
@@ -687,6 +701,9 @@ Objek laporan, dipakai di detail dan sebagai item daftar (daftar tidak memuat `d
     "code": "GFR-2026-000123",
     "title": "Lampu jalan mati di Jl. Darmo",
     "description": "Tiga lampu mati sejak dua minggu.",
+    "latitude": -7.2913,
+    "longitude": 112.7398,
+    "location": "Jl. Raya Darmo, Surabaya",
     "status": "admin_review",
     "criticality": "medium",
     "revision": 1,
@@ -719,51 +736,29 @@ Error validasi (`422`) dan error transisi status (`409`):
 }
 ```
 
-Ingest rekaman: permintaan, jawaban `202`, dan jawaban `409` untuk berkas yang sudah pernah dikirim.
-
-```http
-POST /api/v1/calls/ingest
-X-API-KEY: <HOTLINE_INGEST_KEY>
-Content-Type: multipart/form-data
-
-filename=2026-11-29_09-15-02_+6281234565678.m4a
-audio=<berkas>
-```
-
-```json
-{ "data": { "id": 58, "status": "queued", "called_at": "2026-11-29T02:15:02Z" } }
-```
-
-```json
-{
-  "message": "Rekaman ini sudah pernah diterima.",
-  "code": "duplicate_recording",
-  "call_id": 58
-}
-```
-
-Objek panggilan di detail (`GET /admin/calls/{id}`). Daftar tidak memuat `segments` dan `action_items`.
+Objek panggilan di detail (`GET /admin/calls/{id}`), dipersingkat. Daftar tidak memuat `segments` dan `action_items`, menyamarkan nomor telepon, dan berisi `excerpt` (potongan ringkasan) serta `match` (baris transkrip yang cocok dengan `q`).
 
 ```json
 {
   "data": {
     "id": 58,
-    "caller_number": "+62812****5678",
-    "called_at": "2026-11-29T02:15:02Z",
+    "suggested_title": "Lampu jalan padam di Jl. Kertajaya",
+    "phone_number": "+6281234565678",
+    "called_at": "2026-11-29T02:15:00+00:00",
     "duration_seconds": 184,
     "status": "done",
-    "title": "Lampu jalan padam di Jl. Kertajaya",
-    "summary": ["Tiga lampu padam sejak Senin.", "Penelepon khawatir rawan kecelakaan malam hari."],
     "category": "facility_report",
-    "suggested_tags": ["lampujalan", "penerangan"],
+    "suggested_tags": ["penerangan_jalan"],
+    "summary": "- Tiga lampu padam sejak Senin.\n- Penelepon khawatir rawan kecelakaan malam hari.",
     "audio_available": true,
+    "report_id": null,
     "report": null,
     "action_items": [
-      { "id": 301, "description": "Teruskan ke dinas PU untuk pengecekan", "due_date": null, "is_done": false }
+      { "id": 301, "description": "Teruskan ke dinas PU untuk pengecekan", "done": false, "done_at": null, "done_by": null }
     ],
     "segments": [
-      { "speaker": "petugas", "start_seconds": 0.0, "end_seconds": 4.2, "text": "Hotline GovFac, ada yang bisa dibantu?" },
-      { "speaker": "penelepon", "start_seconds": 4.5, "end_seconds": 11.8, "text": "Lampu jalan di Kertajaya mati semua, Pak." }
+      { "id": 901, "speaker": "petugas", "start_ms": 0, "end_ms": 4200, "text": "Hotline GovFac, ada yang bisa dibantu?" },
+      { "id": 902, "speaker": "penelepon", "start_ms": 4500, "end_ms": 11800, "text": "Lampu jalan di Kertajaya mati semua, Pak." }
     ]
   }
 }
@@ -790,17 +785,20 @@ Validasi AI berjalan sebagai job antrean setelah laporan dibuat atau diedit, dan
 
 **Perilaku**
 
+- Foto buatan AI (terlihat dari tulisan, label, logo, ciri gambar, atau penanda di berkasnya) selalu menghasilkan `fail`. Foto yang baru sekadar diragukan atau diambil dari internet paling baik `flag`.
 - `pass` dan `flag` memindahkan laporan ke `admin_review`; `fail` memindahkannya ke `rejected` dengan pelaku sistem.
 - Job dicoba ulang maksimal 3 kali. Jika tetap gagal atau melewati 60 detik, laporan diteruskan ke `admin_review` dengan verdict `flag` dan alasan "validasi AI tidak tersedia", sehingga laporan tidak pernah tertahan.
 - Penyedia AI dibungkus interface `AiValidator` di modul AiValidation, sehingga bisa diganti tanpa menyentuh modul lain dan bisa dipalsukan saat pengujian.
 
-**Penyedia: Google Gemini (SCRUM-81)**
+**Penyedia: Claude (SCRUM-81)**
 
-Sampai sprint 4 binding-nya `RuleBasedAiValidator`, yang hanya memeriksa teks. SCRUM-81 menambah `GeminiAiValidator`:
+`ClaudeAiValidator` menjadi bawaan:
 
-1. Foto laporan (maksimal 5) dikirim sebagai data inline bersama judul, deskripsi, dan tagar, plus instruksi sistem berisi kriteria di atas.
-2. Request memakai Structured Output: `responseMimeType: application/json` dan `responseSchema` berikut, sehingga Gemini tidak bisa menjawab di luar bentuk ini.
-3. Jawaban divalidasi ulang di backend sebelum dipetakan ke `AiValidationResult`. `model` diisi nama model yang dipakai.
+1. Foto laporan (maksimal 5) dikirim bersama judul, deskripsi, dan tagar, plus instruksi berisi kriteria di atas.
+2. Jawaban diminta dalam bentuk JSON terstruktur, lalu divalidasi ulang di backend sebelum dipetakan ke `AiValidationResult`. `model` diisi nama model yang dipakai.
+3. Alasannya disiarkan lewat WebSocket (Laravel Reverb) selagi ditulis, sehingga pelapor melihat prosesnya langsung.
+
+Bentuk hasil dasarnya sama untuk semua penyedia:
 
 ```json
 {
@@ -815,13 +813,11 @@ Sampai sprint 4 binding-nya `RuleBasedAiValidator`, yang hanya memeriksa teks. S
 }
 ```
 
-Konfigurasi lewat `.env`: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT` (bawaan 30 detik). Bila `GEMINI_API_KEY` kosong, binding tetap `RuleBasedAiValidator`, sehingga pengembangan lokal dan tes tidak butuh key. Pemanggilan HTTP ke Gemini ada di `GeminiClient` (modul Shared) dan dipakai juga oleh modul Hotline.
+Konfigurasi lewat `.env`: `AI_VALIDATION_DRIVER` (`claude`, `gemini`, atau `rule_based`), `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, dan `ANTHROPIC_TIMEOUT` (bawaan 20 detik). Bila API key penyedia yang dipilih kosong, aplikasi memakai `RuleBasedAiValidator` yang hanya memeriksa teks, sehingga pengembangan lokal dan tes tidak butuh key.
 
 ### Hotline Pengaduan
 
-> Rancangan, belum masuk backlog (HP-1 sampai HP-11). Bagian ini menunggu keputusan PO.
-
-Warga yang tidak memakai aplikasi bisa melapor dengan menelepon nomor hotline yang dipegang admin. Rekaman diproses tanpa unggah manual, dan admin memutuskan apakah panggilan dijadikan laporan.
+Warga yang tidak memakai aplikasi bisa melapor dengan menelepon nomor hotline yang dipegang admin. Rekaman diproses tanpa unggah manual, dan admin memutuskan apakah panggilan dijadikan laporan. Cara menyiapkan Google Drive, Gemini, dan ponselnya ada di [CALL-TRANSCRIPT.md](backend/docs/CALL-TRANSCRIPT.md).
 
 ```mermaid
 flowchart LR
@@ -829,14 +825,10 @@ flowchart LR
         rekam["Cube ACR merekam<br/>panggilan dua arah"]
     end
     subgraph GD[Google Drive]
-        inbox["/Call_Recordings_Inbox"]
-        processed["/Processed"]
-    end
-    subgraph AS["Apps Script, tiap 1-2 menit"]
-        kirim["Kirim berkas baru"]
+        inbox["Call_Recordings_Inbox"]
     end
     subgraph BE[Backend]
-        ingest["POST /calls/ingest<br/><small>X-API-KEY, hash, queued</small>"]
+        poll["Scheduler, tiap menit<br/><small>pending</small>"]
         job["Job ProcessCall<br/><small>processing</small>"]
         gemini["Gemini<br/><small>transkrip, ringkasan, kategori</small>"]
         done(["Panggilan siap<br/><small>done</small>"])
@@ -846,55 +838,19 @@ flowchart LR
         laporan["Jadikan laporan<br/><small>admin_review</small>"]
     end
 
-    rekam --> inbox --> kirim --> ingest
-    kirim -- "202 / 409" --> processed
-    ingest --> job --> gemini --> done --> tinjau
+    rekam --> inbox --> poll --> job --> gemini --> done --> tinjau
     tinjau -- "facility_report" --> laporan
 ```
 
-**Nama berkas.** Aplikasi perekam diatur menyimpan berkas dengan pola `YYYY-MM-DD_HH-MM-SS_<nomor>.<ext>`, misalnya `2026-11-29_09-15-02_+6281234565678.m4a`. Waktu dibaca sebagai zona `Asia/Jakarta` lalu disimpan dalam UTC. Berkas dengan pola lain ditolak `422` dan tetap di Inbox, agar terlihat oleh admin.
+**Nama berkas.** Waktu, nomor, dan nama kontak dibaca dari nama berkas, misalnya `2026-11-29_19-30_+6281234567890.m4a`. Waktu dibaca sebagai zona `Asia/Jakarta`. Format yang tidak didukung adalah AMR dan 3GP, jadi perekam diatur menyimpan M4A.
 
-**Pemrosesan.** Satu job `ProcessCall` mengirim audio ke Gemini dalam satu request dan meminta satu objek JSON. Audio sampai 20 MB dikirim inline; yang lebih besar diunggah dulu lewat Files API Gemini. Pemanggilan dibungkus interface `CallProcessor` di `Hotline/Contracts` agar bisa dipalsukan saat tes.
+**Pemrosesan.** Satu job `ProcessCall` di antrean `calls` mengunggah audio ke Gemini dan meminta semua hasilnya dalam satu jawaban JSON. Setelah `done`, event `CallProcessed` membuat notifikasi untuk semua admin.
 
-```json
-{
-  "type": "object",
-  "properties": {
-    "title": { "type": "string" },
-    "summary": { "type": "array", "items": { "type": "string" }, "maxItems": 5 },
-    "category": { "type": "string", "enum": ["facility_report", "information", "complaint_other", "not_relevant"] },
-    "suggested_tags": { "type": "array", "items": { "type": "string" }, "maxItems": 5 },
-    "action_items": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": { "description": { "type": "string" }, "due_date": { "type": "string", "nullable": true } },
-        "required": ["description"]
-      }
-    },
-    "segments": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "speaker": { "type": "string", "enum": ["petugas", "penelepon"] },
-          "start_seconds": { "type": "number" },
-          "end_seconds": { "type": "number" },
-          "text": { "type": "string" }
-        },
-        "required": ["speaker", "start_seconds", "text"]
-      }
-    }
-  },
-  "required": ["title", "summary", "category", "action_items", "segments"]
-}
-```
+**Billing.** Audio hanya dikirim bila `GEMINI_PAID_TIER=true`, atau `GEMINI_ALLOW_FREE_TIER=true` untuk uji coba dan demo. Sebelum merekam penelepon sungguhan, pakai key berbayar agar data tidak dipakai untuk pelatihan model.
 
-**Status pemrosesan.** `queued` saat diterima, `processing` saat job berjalan, `done` setelah hasil tersimpan, `failed` setelah 3 percobaan gagal. Hasil disimpan dalam satu transaksi: segmen, tindak lanjut, dan ringkasan tersimpan bersama atau tidak sama sekali. Setelah `done`, event `CallProcessed` membuat notifikasi untuk semua admin.
+**Retensi.** Job harian menghapus audio di Drive dan salinannya, lalu seluruh panggilan beserta transkripnya, sesuai masa simpan di HP-11. Laporan yang sudah dibuat dari panggilan tidak ikut terhapus.
 
-**Retensi.** Job harian menghapus berkas audio yang lebih tua dari `HOTLINE_AUDIO_RETENTION_DAYS`. Teks transkrip tetap ada sebagai arsip pengaduan.
-
-**Pengembangan lokal.** Apps Script tidak bisa menjangkau `localhost`, jadi selama pengembangan ingest diuji dengan feature test dan `curl`. Sinkronisasi Drive diuji setelah backend punya alamat publik (PBI deploy).
+**Pengembangan lokal.** Tes memalsukan Drive dan Gemini, jadi tidak butuh kredensial. Di mode demo frontend (`VITE_USE_MOCK=true`), halaman Hotline tetap memanggil API asli.
 
 ### Kebutuhan non-fungsional
 
@@ -909,23 +865,22 @@ flowchart LR
 | Pengujian | Setiap modul punya feature test untuk endpoint-nya dan unit test untuk Service. Transisi status diuji lengkap, termasuk yang harus ditolak. |
 | Dokumentasi | API contract dijaga sebagai berkas OpenAPI di repositori dan diperbarui bersama perubahan endpoint. |
 | Lingkungan | Seluruh layanan berjalan dengan satu perintah `docker compose up`; konfigurasi lewat `.env`, tanpa rahasia di dalam image. |
-| API key ingest | `HOTLINE_INGEST_KEY` minimal 32 karakter acak, dibandingkan dengan `hash_equals`, dan dibatasi 30 permintaan per menit. Key hanya ada di `.env` backend dan di Script Properties Apps Script, tidak pernah di repo. Mengganti key cukup mengubah keduanya. |
-| Idempotensi | Rekaman dikenali dari SHA-256 isinya, sehingga berkas yang sama dengan nama berbeda tetap dianggap duplikat. Unggah ulang setelah timeout aman karena dijawab `409`, bukan baris baru. |
-| Berkas audio | Maksimal 50 MB per rekaman (sekitar 1 jam m4a). Batas unggah sekarang 10 MB per berkas dan 30 MB per request (`docker/php/*.ini`, `docker/nginx/default.conf`), jadi Hotline (HP-1) perlu menaikkannya; berkas bersama ini diubah Dev A. Audio tidak pernah dibaca utuh ke memori: disimpan langsung ke disk lalu di-stream saat diputar. |
+| Idempotensi | Rekaman dikenali dari ID berkasnya di Google Drive, jadi perubahan yang dilaporkan berulang tidak membuat panggilan ganda. |
+| Berkas audio | Audio diunduh dari Google Drive oleh worker, bukan diunggah lewat API, lalu dialirkan saat diputar dengan dukungan `Range`. |
 | Privasi rekaman | Penelepon diberi tahu di awal panggilan bahwa panggilan direkam dan diproses otomatis. Audio dan transkrip hanya bisa diakses Admin. Nomor penelepon disamarkan di daftar. Audio dihapus otomatis setelah masa retensi. Rekaman dikirim ke Gemini, layanan pihak ketiga; pakai API key berbayar agar data tidak dipakai untuk pelatihan model. |
-| Ketahanan AI | Gemini gagal atau lambat tidak pernah menahan alur: validasi laporan jatuh ke verdict `flag`, panggilan jatuh ke `failed` dan bisa diproses ulang. Seluruh tes memakai fake, tidak memanggil Gemini. |
+| Ketahanan AI | Claude atau Gemini gagal atau lambat tidak pernah menahan alur: validasi laporan jatuh ke verdict `flag`, panggilan jatuh ke `failed` dan bisa diproses ulang. Seluruh tes memakai fake, tidak memanggil layanan AI. |
 
 ### Pertanyaan terbuka
 
 Hal berikut belum ditetapkan di backlog; dokumen ini memakai asumsi yang tertulis sampai ada keputusan.
 
-- [ ] **Lokasi laporan.** Formulir di PBI-5 tidak memuat lokasi. Asumsi saat ini: tidak ada field lokasi. Perlu alamat atau koordinat agar dinas tahu tempat perbaikannya?
+- [x] **Lokasi laporan.** Diputuskan: titik peta wajib di formulir, nama lokasi opsional. Laporan dari hotline cukup salah satunya.
 - [ ] **Wewenang AI.** Asumsi: verdict `fail` langsung menolak laporan. Alternatifnya AI hanya memberi label dan semua keputusan tetap di admin.
 - [ ] **Sumber criticality.** Asumsi: ditentukan AI. Apakah admin boleh mengubahnya?
-- [x] **Penyedia AI.** Diputuskan: Google Gemini dengan Structured Output (SCRUM-81). Nama model diatur lewat `GEMINI_MODEL`.
+- [x] **Penyedia AI.** Diputuskan: Claude untuk validasi laporan dan Gemini untuk transkrip hotline.
 - [ ] **Nomor hotline.** HP dan nomor siapa yang dipakai untuk hotline, dan siapa yang memegangnya?
 - [ ] **Masa retensi audio.** Asumsi 90 hari. Perlu disesuaikan dengan kebijakan instansi?
-- [ ] **Validasi AI untuk laporan dari hotline.** Asumsi: dilewati karena admin sudah mendengarkan panggilannya. Atau tetap divalidasi Gemini seperti laporan dari aplikasi?
+- [ ] **Validasi AI untuk laporan dari hotline.** Asumsi: dilewati karena admin sudah mendengarkan panggilannya. Atau tetap divalidasi AI seperti laporan dari aplikasi?
 - [ ] **Pelapor laporan dari hotline.** Asumsi: tercatat atas nama admin yang membuat, dan penelepon tidak menerima notifikasi karena tidak punya akun. Perlu kabar balik lewat SMS atau WhatsApp?
 - [ ] **Basis data.** Asumsi PostgreSQL 16; MySQL 8 juga didukung Laravel bila tim lebih terbiasa.
 - [ ] **PBI-19.** Tidak ada user story untuk Verified Reports Dashboard. Asumsi: antrean laporan yang menunggu persetujuan pemerintah.
