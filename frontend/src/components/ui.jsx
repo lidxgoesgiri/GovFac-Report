@@ -82,7 +82,7 @@ export const stageText = (status, withLabel = true) => (PIPELINE.includes(status
   ? `Tahap ${PIPELINE.indexOf(status) + 1} dari ${PIPELINE.length}${withLabel ? ` · ${STATUS_LABEL[status]}` : ''}`
   : STATUS_LABEL[status] || status)
 // Tombol panah bulat di pojok kartu, hanya untuk tautan ke halaman yang benar-benar ada.
-export const ArrowLink = ({ to, label, light }) => <Link to={to} aria-label={label} title={label} className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', light ? 'border-transparent bg-surface text-panel hover:bg-brand-50' : 'border-line bg-surface text-ink hover:border-brand hover:text-brand')}><ArrowUpRight size={16} /></Link>
+export const ArrowLink = ({ to, label, light }) => <Link to={to} aria-label={label} title={label} className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', light ? 'border-transparent bg-white text-panel hover:bg-white/85' : 'border-line bg-surface text-ink hover:border-brand hover:text-brand')}><ArrowUpRight size={16} /></Link>
 export const Card = ({ title, to, linkLabel, children, className }) => <section className={cx('rounded-card bg-surface p-4 shadow-card sm:p-5', className)}>{title && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-[15px] font-semibold text-ink">{title}</h2>{to && <ArrowLink to={to} label={linkLabel || `Buka ${title.toLowerCase()}`} />}</div>}{children}</section>
 // compact: di mobile judul sudah tampil di header atas, jadi blok judul halaman disembunyikan (tetap terbaca pembaca layar).
 export const PageHeader = ({ title, sub, action, compact }) => <div className="mb-5 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between"><div><h1 className={cx('text-[24px] font-semibold tracking-tight text-ink sm:text-[34px]', compact && 'max-lg:sr-only')}>{title}</h1>{sub && <p className={cx('max-w-2xl text-sm text-muted', !compact && 'mt-1.5', compact && 'lg:mt-1.5')}>{sub}</p>}</div>{action && <div className="flex flex-wrap gap-2 max-sm:*:block max-sm:*:flex-1 max-sm:[&_button]:w-full">{action}</div>}</div>
@@ -107,10 +107,6 @@ export function Async({ state, children }) {
 }
 
 const CTL = 'min-h-11 w-full rounded-ctl border border-line bg-surface text-base text-ink outline-none transition focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-sm'
-export function Filters({ q, setQ, status, setStatus, statuses, placeholder = 'Cari judul laporan...', children }) {
-  return <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:gap-2.5"><div className="relative flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} aria-label={placeholder} className={cx(CTL, 'py-2.5 pl-10 pr-3')}/></div>{setStatus && <select value={status} onChange={e => setStatus(e.target.value)} aria-label="Saring menurut status" className={cx(CTL, 'px-3 py-2.5 font-medium sm:w-56')}><option value="">Semua status</option>{(statuses || Object.keys(STATUS_LABEL)).map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select>}{children}</div>
-}
-
 export function SearchField({ value, onChange, placeholder, className }) {
   return (
     <div className={cx('relative', className)}>

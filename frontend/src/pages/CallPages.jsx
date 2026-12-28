@@ -21,23 +21,11 @@ import { REPORT_LIMITS as LIMIT } from '../constants'
 
 // Nilai status dan kategori sama dengan enum CallStatus dan CallCategory di backend.
 const CALL_STATUS_LABEL = { pending: 'Menunggu', processing: 'Diproses', done: 'Selesai', failed: 'Gagal' }
-const CALL_STATUS_STYLE = {
-  pending: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200 dark:bg-[#232B27] dark:text-[#AEB8B2] dark:ring-[#36413B]',
-  processing: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-[#3A2A0C] dark:text-[#FCD58A] dark:ring-[#6B4E16]',
-  done: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 dark:bg-[#0D3324] dark:text-[#8EE6BD] dark:ring-[#1B5A3E]',
-  failed: 'bg-rose-50 text-rose-800 ring-1 ring-rose-200 dark:bg-[#3A1515] dark:text-[#FFB4B4] dark:ring-[#6B2424]',
-}
 const CATEGORY_LABEL = {
   facility_report: 'Laporan fasilitas',
   information: 'Informasi',
   complaint_other: 'Keluhan lain',
   not_relevant: 'Tidak relevan',
-}
-const CATEGORY_STYLE = {
-  facility_report: 'bg-brand-50 text-on-brand-50 ring-1 ring-brand/25',
-  information: 'bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-[#0C2A3D] dark:text-[#9FD8FA] dark:ring-[#1D4A66]',
-  complaint_other: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-[#3A2A0C] dark:text-[#FCD58A] dark:ring-[#6B4E16]',
-  not_relevant: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200 dark:bg-[#232B27] dark:text-[#AEB8B2] dark:ring-[#36413B]',
 }
 
 const fmtCallTime = iso => (iso ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(new Date(iso)) : '-')
@@ -45,30 +33,12 @@ const fmtDuration = s => (s == null ? '-' : `${Math.floor(s / 60)}:${String(s % 
 const fmtLength = s => (s == null ? null : [s >= 60 && `${Math.floor(s / 60)} menit`, s % 60 > 0 && `${s % 60} detik`].filter(Boolean).join(' ') || '0 detik')
 const fmtOffset = ms => fmtDuration(Math.floor(ms / 1000))
 
-const CallStatusBadge = ({ status }) => (
-  <span className={cx('inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', CALL_STATUS_STYLE[status] || CALL_STATUS_STYLE.pending)}>
-    {CALL_STATUS_LABEL[status] || status}
-  </span>
-)
+// Label netral seperti StatusBadge laporan; panggilan yang selesai tidak perlu label status.
+const CallBadges = ({ category, status }) => [CATEGORY_LABEL[category], status !== 'done' && CALL_STATUS_LABEL[status]].filter(Boolean).map(text => (
+  <span key={text} className="inline-flex shrink-0 items-center rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-ink ring-1 ring-line">{text}</span>
+))
 
-const CallCategoryBadge = ({ category }) => {
-  if (!category) return null
-  return (
-    <span className={cx('inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', CATEGORY_STYLE[category] || CATEGORY_STYLE.not_relevant)}>
-      {CATEGORY_LABEL[category] || category}
-    </span>
-  )
-}
-
-const SuggestedTags = ({ tags }) => (
-  tags?.length > 0 && (
-    <div className="mt-2 flex flex-wrap gap-1.5">
-      {tags.map(t => (
-        <span key={t} className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-muted">#{t}</span>
-      ))}
-    </div>
-  )
-)
+const SuggestedTags = ({ tags }) => tags?.map(t => <span key={t} className="rounded-full bg-subtle px-2.5 py-1 text-xs font-medium text-muted">#{t}</span>)
 
 const SELECT = 'min-h-11 w-full rounded-ctl border border-line bg-surface px-3 py-2 text-base font-medium text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-[13px]'
 
@@ -398,6 +368,7 @@ export function CallDetail() {
   const { id } = useParams()
   const nav = useNavigate()
   const { toast } = useApp()
+  const { refreshPending } = useOutletContext()
   const s = useAsync(() => getCall(id), [id])
   const [call, setCall] = useState(null)
   const [busy, setBusy] = useState('')
@@ -448,6 +419,7 @@ export function CallDetail() {
 
   const handleConverted = async created => {
     setConvertOpen(false)
+    refreshPending()
     try {
       const fresh = await getCall(id)
       setCall(fresh)
@@ -481,19 +453,18 @@ export function CallDetail() {
               )}
             </span>
           )}
-          action={(
-            <div className="flex flex-wrap items-center gap-2">
-              <CallCategoryBadge category={call.category} />
-              <CallStatusBadge status={call.status} />
-              {canConvert && (
-                <Button onClick={() => setConvertOpen(true)}>
-                  <FilePlus2 size={16} />Jadikan Laporan
-                </Button>
-              )}
+          action={canConvert && (
+            <div>
+              <Button onClick={() => setConvertOpen(true)}>
+                <FilePlus2 size={16} />Jadikan laporan
+              </Button>
             </div>
           )}
         />
-        <SuggestedTags tags={call.suggestedTags} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <CallBadges category={call.category} status={call.status} />
+          <SuggestedTags tags={call.suggestedTags} />
+        </div>
 
         {call.reportId && (
           <div className="mt-4 flex flex-col gap-3 rounded-card border border-brand/25 bg-brand-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -544,7 +515,7 @@ export function CallDetail() {
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-[15px] font-semibold text-ink">Transkrip percakapan</h2>
                   <Button variant="outline" loading={busy === 'swap'} onClick={() => run('swap', () => swapCallSpeakers(call.id), 'Label pembicara berhasil ditukar.')}>
-                    <ArrowLeftRight size={15} />Tukar Petugas &amp; Penelepon
+                    <ArrowLeftRight size={15} />Tukar petugas dan penelepon
                   </Button>
                 </div>
                 {call.oneSided && (
@@ -589,7 +560,7 @@ export function CallDetail() {
                   Buat laporan fasilitas umum dari panggilan ini agar langsung masuk antrean verifikasi Admin.
                 </p>
                 <Button className="w-full" onClick={() => setConvertOpen(true)}>
-                  <FilePlus2 size={16} />Jadikan Laporan
+                  <FilePlus2 size={16} />Jadikan laporan
                 </Button>
               </Card>
             )}

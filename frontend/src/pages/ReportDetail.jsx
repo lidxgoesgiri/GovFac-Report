@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ArrowLeft, FileDown, Pencil, Send, XCircle, BadgeCheck, ImageOff, MapPin, CalendarDays, User, ShieldCheck, AlertTriangle, Sparkles, Loader2, CheckCircle2, Radio } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAsync, Async, Button, Card, Field, Modal, SignaturePad, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime, useWide } from '../components/ui'
@@ -196,6 +196,7 @@ export function ScheduleChanges({ changes }) {
 export default function ReportDetail() {
   const { id } = useParams()
   const { user, toast } = useApp()
+  const { refreshPending } = useOutletContext()
   const nav = useNavigate()
   const role = user.role
   // Kartu tindakan di kolom kanan pada desktop, tepat di bawah isi laporan pada HP.
@@ -297,7 +298,7 @@ export default function ReportDetail() {
 
   const act = async (run, msg) => {
     setBusy(true)
-    try { await run(); toast(msg); setModal(null); s.reload() }
+    try { await run(); toast(msg); setModal(null); s.reload(); refreshPending() }
     catch (e) { toast(e.message, 'error') } finally { setBusy(false) }
   }
   const pdf = async r => {
@@ -392,7 +393,7 @@ export default function ReportDetail() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-mono text-xs text-muted">{r.code || `#${r.id}`}{r.criticality && ` · Urgensi ${CRITICALITY_LABEL[r.criticality] || r.criticality}`}</p>
-                  <span className="lg:hidden"><StatusBadge status={r.status} /></span>
+                  <span className="shrink-0 lg:hidden"><StatusBadge status={r.status} /></span>
                 </div>
                 <h1 className="mt-1.5 text-[22px] font-bold leading-snug tracking-tight text-ink sm:text-[28px]">{r.title}</h1>
                 <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-muted">

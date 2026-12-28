@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BadgeCheck, CalendarCheck, Send } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, useDebounced, Async, ArrowLink, Button, Card, Empty, Field, Filters, Modal, PageHeader, Pager, ReportList, StatCard, StatusBadge, StatusGauge, cx, fmtDate, fmtDateTime } from '../components/ui'
+import { useAsync, useDebounced, Async, ArrowLink, Button, Card, Empty, Field, Modal, PageHeader, Pager, ReportList, SearchField, Segmented, StatCard, StatusBadge, StatusGauge, fmtDate, fmtDateTime } from '../components/ui'
 import { getAudit, getGovOverview, getGovQueue, getGovReports, saveSchedule } from '../services'
 
 export function GovDashboard() {
@@ -55,7 +55,7 @@ export function GovVerified() {
   return (
     <>
       <PageHeader compact title="Laporan terverifikasi" sub="Diurutkan dari urgensi tertinggi, lalu dukungan terbanyak. Buka laporan untuk mengesahkannya dengan tanda tangan digital." />
-      <Filters placeholder="Cari judul, isi, atau kode laporan..." q={q} setQ={v => { setQ(v); setPage(1) }} />
+      <SearchField className="mb-4" placeholder="Cari judul, isi, atau kode laporan" value={q} onChange={v => { setQ(v); setPage(1) }} />
       <Async state={s}>{({ items, meta }) => !items.length ? <Empty text={term ? 'Tidak ada laporan menunggu pengesahan yang cocok.' : 'Tidak ada laporan yang menunggu pengesahan.'} /> : (
         <>
           <ReportList showAuthor showPriority base="/government/reports" items={items} />
@@ -110,12 +110,8 @@ export function Schedules() {
   return (
     <>
       <PageHeader compact title="Penjadwalan pekerjaan" sub="Jadwalkan laporan yang sudah disahkan. Jadwal tidak dapat dihapus, dan setiap perubahan tanggal dicatat beserta alasannya." />
-      <div role="group" aria-label="Daftar jadwal" className="mb-3 flex rounded-full bg-quiet p-1 sm:inline-flex">
-        {SCHEDULE_TABS.map(([v, label]) => (
-          <button key={v} type="button" aria-pressed={tab === v} onClick={() => { setTab(v); setPage(1) }} className={cx('min-h-10 flex-1 rounded-full px-4 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:flex-none', tab === v ? 'bg-surface font-bold text-ink shadow-card' : 'font-semibold text-on-quiet hover:text-ink')}>{label}</button>
-        ))}
-      </div>
-      <Filters placeholder="Cari judul, isi, atau kode laporan..." q={q} setQ={v => { setQ(v); setPage(1) }} />
+      <Segmented label="Daftar jadwal" options={SCHEDULE_TABS} value={tab} onChange={v => { setTab(v); setPage(1) }} className="mb-3 sm:w-fit" />
+      <SearchField className="mb-4" placeholder="Cari judul, isi, atau kode laporan" value={q} onChange={v => { setQ(v); setPage(1) }} />
       <Async state={s}>{({ items, meta }) => !items.length ? <Empty text={term ? 'Tidak ada laporan yang cocok.' : tab === 'scheduled' ? 'Belum ada pekerjaan yang dijadwalkan.' : 'Tidak ada laporan yang menunggu dijadwalkan.'} /> : (<>
         <div className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-line lg:overflow-hidden lg:rounded-card lg:bg-surface lg:shadow-card">
           {items.map(r => (
