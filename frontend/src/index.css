@@ -18,6 +18,8 @@
 }
 /* Selama ada bilah keputusan Admin, notifikasi tampil di atas supaya tombolnya tidak tertutup. */
 html:has([data-decision-bar]) [data-toasts] { top: 6.5rem; bottom: auto; }
+/* Tab navigasi HP ikut disembunyikan, supaya tombol Lapor yang menonjol tidak mengintip di balik bilahnya. */
+html:has([data-decision-bar]) [data-tabs] { display: none; }
 /* Baris chip yang bisa digeser di HP: tetap bisa digulir, tanpa batang gulir yang mengganggu. */
 @utility no-scrollbar {
   scrollbar-width: none;

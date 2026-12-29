@@ -1,10 +1,11 @@
 // Modul Hotline Pengaduan khusus Admin (PBI-28 s.d. PBI-38).
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowLeftRight, ArrowUpRight, Clock, FileCheck2, FilePlus2, Phone, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Clock, FileCheck2, FilePlus2, Pause, Phone, Play, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, useDebounced, Async, Button, Card, DateRange, Empty, Field, Modal, PageHeader, Pager, SearchField, Segmented, StatusBadge, cx, validRange } from '../components/ui'
+import { useAsync, useDebounced, Async, BottomBar, Button, DateRange, Empty, Field, Modal, PageHeader, Pager, SearchField, Segmented, StatusBadge, cx, useWide, validRange } from '../components/ui'
 import { LocationPicker } from '../components/LocationMap'
+import { PANEL_HEAD } from '../components/ReportParts'
 import {
   callAudioUrl,
   createReportFromCall,
@@ -32,13 +33,6 @@ const fmtCallTime = iso => (iso ? new Intl.DateTimeFormat('id-ID', { dateStyle: 
 const fmtDuration = s => (s == null ? '-' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`)
 const fmtLength = s => (s == null ? null : [s >= 60 && `${Math.floor(s / 60)} menit`, s % 60 > 0 && `${s % 60} detik`].filter(Boolean).join(' ') || '0 detik')
 const fmtOffset = ms => fmtDuration(Math.floor(ms / 1000))
-
-// Label netral seperti StatusBadge laporan; panggilan yang selesai tidak perlu label status.
-const CallBadges = ({ category, status }) => [CATEGORY_LABEL[category], status !== 'done' && CALL_STATUS_LABEL[status]].filter(Boolean).map(text => (
-  <span key={text} className="inline-flex shrink-0 items-center rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-ink ring-1 ring-line">{text}</span>
-))
-
-const SuggestedTags = ({ tags }) => tags?.map(t => <span key={t} className="rounded-full bg-subtle px-2.5 py-1 text-xs font-medium text-muted">#{t}</span>)
 
 const SELECT = 'min-h-11 w-full rounded-ctl border border-line bg-surface px-3 py-2 text-base font-medium text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 lg:text-[13px]'
 
@@ -364,6 +358,57 @@ function FollowUps({ state }) {
   )
 }
 
+const PANEL = 'rounded-card bg-surface p-4 shadow-card sm:p-5'
+const HEAD = 'text-lg font-extrabold text-ink'
+
+// Rekaman dan percakapan jadi satu: klik satu kalimat untuk memutar rekaman dari bagian itu.
+function Conversation({ call, swapping, onSwap }) {
+  const player = useRef(null)
+  const [time, setTime] = useState(0)
+  const [length, setLength] = useState(call.durationSeconds || 0)
+  const [playing, setPlaying] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const canPlay = call.audioAvailable && !failed
+  const seek = seconds => { player.current.currentTime = seconds; setTime(seconds) }
+  const play = () => player.current.play().catch(() => {})
+  const active = canPlay && (playing || time > 0) ? call.segments.findLastIndex(x => x.startMs / 1000 <= time + 0.05) : -1
+
+  return (
+    <section aria-labelledby="conversation" className={PANEL}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+        <h2 id="conversation" className={HEAD}>Percakapan</h2>
+        {call.segments.length > 0 && <button type="button" disabled={swapping} onClick={onSwap} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand hover:underline disabled:opacity-50"><ArrowLeftRight size={16} aria-hidden="true" />Petugas dan penelepon tertukar?</button>}
+      </div>
+      {canPlay ? (
+        <div className="flex items-center gap-3.5 rounded-[20px] bg-panel px-3.5 py-3 text-white">
+          <audio ref={player} src={callAudioUrl(call.id)} preload="metadata" crossOrigin="use-credentials" className="hidden"
+            onLoadedMetadata={e => Number.isFinite(e.target.duration) && setLength(e.target.duration)} onTimeUpdate={e => setTime(e.target.currentTime)}
+            onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setFailed(true)} />
+          <button type="button" onClick={() => (playing ? player.current.pause() : play())} aria-label={playing ? 'Jeda rekaman' : 'Putar rekaman'} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-panel transition hover:bg-white/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-2">{playing ? <Pause size={20} strokeWidth={2.4} /> : <Play size={20} strokeWidth={2.4} />}</button>
+          <input type="range" min="0" max={length || 0} step="0.1" value={Math.min(time, length)} onChange={e => seek(Number(e.target.value))} aria-label="Posisi rekaman" aria-valuetext={`${fmtDuration(Math.floor(time))} dari ${fmtDuration(Math.floor(length))}`} className="h-6 min-w-0 flex-1 cursor-pointer accent-brand-2" />
+          <span className="shrink-0 text-[13px] font-semibold tabular-nums">{fmtDuration(Math.floor(time))} / {fmtDuration(Math.floor(length))}</span>
+        </div>
+      ) : <p className="rounded-2xl bg-subtle px-4 py-3 text-sm text-muted">{failed ? 'Rekaman tidak bisa diputar. Coba muat ulang halaman.' : call.audioDeleted ? 'Rekaman sudah dihapus karena masa simpannya habis.' : 'Rekaman belum tersedia.'}</p>}
+      {call.oneSided && <p className="mt-3 rounded-2xl bg-sun-50 px-4 py-3 text-sm text-on-sun-50">Hanya satu suara yang terekam. Periksa pengaturan perekam di HP hotline.</p>}
+      <ol className="mt-4 space-y-2.5">{call.segments.map((x, i) => {
+        const staff = x.speaker === 'petugas'
+        return (
+          <li key={x.id} className={cx('flex', staff ? 'justify-end' : 'justify-start')}>
+            <button type="button" disabled={!canPlay} aria-current={i === active || undefined} title={canPlay ? 'Putar rekaman dari bagian ini' : undefined} onClick={() => { seek(x.startMs / 1000); play() }}
+              className={cx('max-w-[85%] rounded-[18px] border-2 px-3.5 py-2.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-default', staff ? 'bg-brand-50' : 'bg-subtle', i === active ? 'border-brand' : 'border-transparent', canPlay && i !== active && 'hover:border-brand/30')}>
+              <span className="block text-xs font-semibold text-on-quiet">{staff ? 'Petugas' : 'Penelepon'}, {fmtOffset(x.startMs)}</span>
+              <span className="mt-0.5 block text-[15px] leading-relaxed text-ink">{x.text}</span>
+            </button>
+          </li>
+        )
+      })}</ol>
+    </section>
+  )
+}
+
+// Gemini menulis ringkasan sebagai baris berawalan "- ".
+const summaryLines = text => text.split('\n').map(line => line.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean)
+
 export function CallDetail() {
   const { id } = useParams()
   const nav = useNavigate()
@@ -374,7 +419,7 @@ export function CallDetail() {
   const [busy, setBusy] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [convertOpen, setConvertOpen] = useState(false)
-  const player = useRef(null)
+  const wide = useWide()
 
   useEffect(() => { if (s.data) setCall(s.data) }, [s.data])
 
@@ -399,12 +444,6 @@ export function CallDetail() {
     } finally {
       setBusy('')
     }
-  }
-
-  const playFrom = ms => {
-    if (!player.current) return
-    player.current.currentTime = ms / 1000
-    player.current.play()
   }
 
   const toggleItem = item => run(`item-${item.id}`, async () => {
@@ -435,176 +474,91 @@ export function CallDetail() {
 
   const canConvert = call && call.status === 'done' && !call.reportId
 
+  const convertButton = <Button className="min-h-12 w-full text-[15px]" onClick={() => setConvertOpen(true)}><FilePlus2 size={17} />Jadikan laporan</Button>
+  const converted = call?.reportId && (
+    <section aria-labelledby="converted" className="rounded-card bg-brand-50 p-4 text-on-brand-50 sm:p-5">
+      <h2 id="converted" className="text-xl font-extrabold leading-snug tracking-tight">Sudah jadi laporan</h2>
+      {call.report?.title && <p className="mt-1.5 text-sm font-semibold">{call.report.title}</p>}
+      <p className="mt-1 text-[13px]">{[call.report?.code, call.converter?.name && `dibuat ${call.converter.name}`].filter(Boolean).join(', ')}</p>
+      {call.report?.status && <div className="mt-3"><StatusBadge status={call.report.status} /></div>}
+      <Link to={`/admin/reports/${call.reportId}`} className="mt-4 block"><Button className="min-h-12 w-full text-[15px]">Lihat laporan<ArrowRight size={17} /></Button></Link>
+    </section>
+  )
+  const followUps = call?.actionItems.length > 0 && (
+    <section aria-labelledby="follow-ups" className={PANEL}>
+      <h2 id="follow-ups" className={cx(HEAD, 'mb-1.5')}>Tindak lanjut</h2>
+      <ul>{call.actionItems.map(item => (
+        <li key={item.id}>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm">
+            <input type="checkbox" checked={item.done} disabled={busy === `item-${item.id}`} onChange={() => toggleItem(item)} className="mt-px h-5 w-5 shrink-0 accent-brand" />
+            <span className="min-w-0">
+              <span className={cx('font-semibold', item.done ? 'text-muted line-through' : 'text-ink')}>{item.description}</span>
+              {item.done && item.doneBy && <span className="mt-0.5 block text-[13px] text-muted">Selesai oleh {item.doneBy}, {fmtCallTime(item.doneAt)}</span>}
+            </span>
+          </label>
+        </li>
+      ))}</ul>
+    </section>
+  )
+  const removal = call && (
+    <section aria-labelledby="removal" className="px-4 sm:px-5">
+      <h2 id="removal" className="text-sm font-bold text-ink">Hapus panggilan</h2>
+      <p className="mt-0.5 text-[13px] leading-relaxed text-muted">Rekaman, percakapan, dan ringkasannya terhapus permanen.{call.reportId ? ' Laporan yang sudah dibuat tidak ikut terhapus.' : ''}</p>
+      <button type="button" disabled={call.status === 'processing'} onClick={() => setConfirmDelete(true)} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-50"><Trash2 size={16} aria-hidden="true" />Hapus permanen</button>
+    </section>
+  )
+
   return (
     <Async state={{ ...s, data: call ?? s.data }}>{() => call && (
-      <>
-        <Link to="/admin/calls" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-brand">
-          <ArrowLeft size={15} />Semua panggilan hotline
-        </Link>
-        <PageHeader
-          title={call.suggestedTitle || call.label}
-          sub={(
-            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span>{fmtCallTime(call.calledAt)} · {fmtDuration(call.durationSeconds)}</span>
-              {call.phoneNumber && (
-                <span className="inline-flex items-center gap-1 font-mono">
-                  · <Phone size={12} aria-hidden="true" />{call.phoneNumber}
-                </span>
-              )}
-            </span>
-          )}
-          action={canConvert && (
-            <div>
-              <Button onClick={() => setConvertOpen(true)}>
-                <FilePlus2 size={16} />Jadikan laporan
-              </Button>
-            </div>
-          )}
-        />
-        <div className="flex flex-wrap items-center gap-1.5">
-          <CallBadges category={call.category} status={call.status} />
-          <SuggestedTags tags={call.suggestedTags} />
-        </div>
+      <div className={cx('space-y-4 lg:space-y-5', canConvert && !wide && 'pb-28')}>
+        <header>
+          <Link to="/admin/calls" className="mb-2 hidden min-h-11 items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-brand lg:inline-flex"><ArrowLeft size={16} aria-hidden="true" />Hotline</Link>
+          <h1 className="text-[24px] font-semibold leading-tight tracking-tight text-ink sm:text-[34px]">{call.suggestedTitle || (call.phoneNumber ? `Panggilan dari ${call.label}` : call.label)}</h1>
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted">
+            {call.category && <b className="font-bold text-ink">{CATEGORY_LABEL[call.category] || call.category}</b>}
+            <span>{fmtCallTime(call.calledAt)}</span>
+            {call.phoneNumber && <span className="inline-flex items-center gap-1.5"><Phone size={15} aria-hidden="true" />{call.phoneNumber}</span>}
+            {call.suggestedTags.map(t => <span key={t}>#{t}</span>)}
+          </p>
+        </header>
 
-        {call.reportId && (
-          <div className="mt-4 flex flex-col gap-3 rounded-card border border-brand/25 bg-brand-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-on-brand-50">
-                  <FileCheck2 size={16} className="text-brand" aria-hidden="true" />
-                  Sudah dijadikan laporan
-                </span>
-                {call.report?.code && <span className="font-mono text-xs text-muted">{call.report.code}</span>}
-                {call.report?.status && <StatusBadge status={call.report.status} />}
-              </div>
-              {call.report?.title && <p className="mt-1 text-sm font-semibold text-ink">{call.report.title}</p>}
-              {call.converter?.name && <p className="mt-0.5 text-xs text-muted">Dikonversi oleh {call.converter.name}</p>}
-            </div>
-            <Link to={`/admin/reports/${call.reportId}`} className="shrink-0">
-              <Button className="w-full sm:w-auto">
-                Lihat detail laporan <ArrowUpRight size={16} />
-              </Button>
-            </Link>
-          </div>
-        )}
-
-        <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_340px]">
-          <div className="space-y-5">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0 space-y-4">
+            {!wide && converted}
             {call.status === 'failed' && (
-              <div className="rounded-card border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-[#6B2424] dark:bg-[#3A1515] dark:text-[#FFB4B4]">
-                <p>{call.error || 'Pemrosesan rekaman gagal.'}</p>
-                <Button variant="danger" className="mt-3" loading={busy === 'retry'} onClick={() => run('retry', () => retryCall(call.id), 'Panggilan masuk antrean untuk diproses ulang.')}>
-                  <RotateCcw size={15} />Proses ulang
-                </Button>
-              </div>
+              <section role="status" className="rounded-card bg-danger-50 p-4 text-on-danger-50 sm:p-5">
+                <p className="text-[15px] font-bold">Rekaman tidak bisa diproses</p>
+                {call.error && <p className="mt-1 text-sm text-ink">{call.error}</p>}
+                <Button variant="outline" className="mt-3.5" loading={busy === 'retry'} onClick={() => run('retry', () => retryCall(call.id), 'Panggilan masuk antrean untuk diproses ulang.')}><RotateCcw size={15} />Proses ulang</Button>
+              </section>
             )}
-            {waiting && (
-              <p className="rounded-card border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-[#6B4E16] dark:bg-[#3A2A0C] dark:text-[#FCD58A]">
-                Rekaman ini sedang menunggu atau diproses oleh Gemini. Halaman ini diperbarui otomatis setiap 15 detik.
-              </p>
-            )}
-
+            {waiting && <p role="status" className="flex items-start gap-2.5 rounded-card bg-sun-50 p-4 text-sm text-on-sun-50 sm:p-5"><Clock size={17} className="mt-px shrink-0" aria-hidden="true" />Percakapan sedang ditulis. Halaman ini diperbarui sendiri.</p>}
             {call.summary && (
-              <Card title="Ringkasan Gemini">
-                <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{call.summary}</p>
-              </Card>
+              <section aria-labelledby="summary" className={PANEL}>
+                <h2 id="summary" className={cx(HEAD, 'mb-2.5')}>Ringkasan</h2>
+                <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-ink marker:text-brand">{summaryLines(call.summary).map((line, i) => <li key={i}>{line}</li>)}</ul>
+              </section>
             )}
-
-            {call.segments.length > 0 && (
-              <Card>
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-[15px] font-semibold text-ink">Transkrip percakapan</h2>
-                  <Button variant="outline" loading={busy === 'swap'} onClick={() => run('swap', () => swapCallSpeakers(call.id), 'Label pembicara berhasil ditukar.')}>
-                    <ArrowLeftRight size={15} />Tukar petugas dan penelepon
-                  </Button>
-                </div>
-                {call.oneSided && (
-                  <p className="mb-3 rounded-ctl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-[#3A2A0C] dark:text-[#FCD58A]">
-                    Hanya satu suara yang terekam. Periksa pengaturan perekam pada perangkat hotline.
-                  </p>
-                )}
-                <ol className="space-y-2">
-                  {call.segments.map(seg => {
-                    const isStaff = seg.speaker === 'petugas'
-                    return (
-                      <li key={seg.id} className={cx('flex', isStaff ? 'justify-end' : 'justify-start')}>
-                        <button
-                          type="button"
-                          onClick={() => playFrom(seg.startMs)}
-                          disabled={!call.audioAvailable}
-                          title={call.audioAvailable ? 'Putar rekaman dari bagian ini' : undefined}
-                          className={cx(
-                            'max-w-[85%] rounded-2xl px-3.5 py-2 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-default',
-                            isStaff
-                              ? 'bg-brand text-white enabled:hover:bg-brand-hover'
-                              : 'border border-line bg-surface text-ink enabled:hover:bg-canvas',
-                          )}
-                        >
-                          <span className="block text-xs opacity-75">
-                            {isStaff ? 'Petugas' : 'Penelepon'} · {fmtOffset(seg.startMs)}
-                          </span>
-                          {seg.text}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ol>
-              </Card>
-            )}
+            {!wide && followUps}
+            {(call.segments.length > 0 || call.audioAvailable) && <Conversation key={call.id} call={call} swapping={busy === 'swap'} onSwap={() => run('swap', () => swapCallSpeakers(call.id), 'Label pembicara berhasil ditukar.')} />}
+            {!wide && removal}
           </div>
-
-          <div className="space-y-5">
-            {canConvert && (
-              <Card title="Konversi ke laporan">
-                <p className="mb-3 text-sm text-muted">
-                  Buat laporan fasilitas umum dari panggilan ini agar langsung masuk antrean verifikasi Admin.
-                </p>
-                <Button className="w-full" onClick={() => setConvertOpen(true)}>
-                  <FilePlus2 size={16} />Jadikan laporan
-                </Button>
-              </Card>
-            )}
-
-            <Card title="Rekaman audio">
-              {call.audioAvailable
-                ? <audio ref={player} src={callAudioUrl(call.id)} controls preload="metadata" crossOrigin="use-credentials" className="w-full" />
-                : <p className="text-sm text-muted">{call.audioDeleted ? 'Audio sudah dihapus sesuai masa simpan retensi.' : 'Audio belum tersedia.'}</p>}
-            </Card>
-
-            {call.actionItems.length > 0 && (
-              <Card title="Checklist tindak lanjut">
-                <ul className="space-y-2">
-                  {call.actionItems.map(item => (
-                    <li key={item.id}>
-                      <label className="flex items-start gap-2.5 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={item.done}
-                          disabled={busy === `item-${item.id}`}
-                          onChange={() => toggleItem(item)}
-                          className="mt-0.5 h-4 w-4 accent-brand"
-                        />
-                        <span>
-                          <span className={item.done ? 'text-muted line-through' : 'text-ink'}>{item.description}</span>
-                          {item.done && item.doneBy && <span className="block text-xs text-muted">Selesai oleh {item.doneBy}, {fmtCallTime(item.doneAt)}</span>}
-                        </span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            )}
-
-            <Card title="Hapus permanen">
-              <p className="mb-3 text-sm text-muted">
-                Rekaman di Google Drive, salinan di Gemini, transkrip, ringkasan, dan daftar tindak lanjutnya ikut terhapus.{call.reportId ? ' Laporan yang sudah dibuat dari panggilan ini tidak ikut terhapus.' : ''}
-              </p>
-              <Button variant="danger" disabled={call.status === 'processing'} onClick={() => setConfirmDelete(true)}>
-                <Trash2 size={15} />Hapus permanen
-              </Button>
-            </Card>
-          </div>
+          {wide && (
+            <div className="min-w-0 space-y-4">
+              {converted}
+              {canConvert && (
+                <section aria-labelledby="convert" className={PANEL}>
+                  <h2 id="convert" className={PANEL_HEAD}>Jadikan laporan?</h2>
+                  <p className="mb-4 mt-1.5 text-sm leading-relaxed text-muted">Judul dan keterangan sudah terisi dari ringkasan. Anda tinggal menandai lokasinya.</p>
+                  {convertButton}
+                </section>
+              )}
+              {followUps}
+              {removal}
+            </div>
+          )}
         </div>
+        {canConvert && !wide && <BottomBar>{convertButton}</BottomBar>}
 
         <ConvertReportModal
           open={convertOpen}
@@ -622,7 +576,7 @@ export function CallDetail() {
             <Button variant="danger" loading={busy === 'delete'} onClick={destroy}>Hapus permanen</Button>
           </div>
         </Modal>
-      </>
+      </div>
     )}</Async>
   )
 }

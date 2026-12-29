@@ -1,11 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Check, ImageOff, Maximize2, ThumbsUp, User } from 'lucide-react'
-import { Card, Urgency, cx, fmtDate, fmtDateTime } from './ui'
+import { ArrowLeft, Ban, CalendarCheck, Check, ImageOff, Maximize2, ThumbsUp, User, X, XCircle } from 'lucide-react'
+import { Card, StageBar, Urgency, cx, fmtDate, fmtDateTime } from './ui'
 import { LocationPreviewMap } from './LocationMap'
-import { PIPELINE } from '../constants'
+import { PIPELINE, REASON_LABEL } from '../constants'
 
 // Potongan halaman detail laporan yang bentuknya sama untuk semua peran.
+
+const stoppedBy = h => (h?.from === 'ai_validation' ? 'Tidak lolos pemeriksaan AI' : 'Ditolak Admin')
+export const PANEL_HEAD = 'text-xl font-extrabold leading-snug tracking-tight text-ink'
+// Catatan riwayat terakhir untuk satu status; laporan yang diedit bisa melewati status yang sama lebih dari sekali.
+const lastEntry = (r, status) => [...r.history].reverse().find(h => h.status === status)
 
 export function Photos({ report: r, tall }) {
   const [index, setIndex] = useState(0)
@@ -83,6 +88,41 @@ export function ScheduleChanges({ changes }) {
   )
 }
 
+export function ScheduleInfo({ schedule: s, children }) {
+  return (
+    <section aria-labelledby="schedule-dates" className="rounded-card bg-brand-50 p-4 text-on-brand-50 sm:p-5">
+      <p className="flex items-center gap-2 text-sm font-bold"><CalendarCheck size={18} aria-hidden="true" />Perbaikan sudah dijadwalkan</p>
+      <h2 id="schedule-dates" className="mt-2 text-[22px] font-extrabold leading-snug tracking-tight sm:text-2xl">{fmtDate(s.date)}{s.endDate && ` sampai ${fmtDate(s.endDate)}`}</h2>
+      {s.executor && <p className="mt-1.5 text-sm">Dikerjakan {s.executor}.</p>}
+      {s.note && <p className="mt-1.5 whitespace-pre-line text-sm">{s.note}</p>}
+      {s.changes?.length > 0 && <div className="mt-4 rounded-2xl bg-surface px-4 pb-4 [&>div]:mt-0 [&>div]:border-0"><ScheduleChanges changes={s.changes} /></div>}
+      {children}
+    </section>
+  )
+}
+
+// Laporan yang berhenti: alasan penolakan atau pembatalan tampil paling atas.
+export function StoppedInfo({ report: r, children }) {
+  const h = lastEntry(r, r.status)
+  if (r.status === 'cancelled') return (
+    <section aria-labelledby="stopped" className="rounded-card bg-surface p-4 shadow-card sm:p-5">
+      <h2 id="stopped" className="flex items-center gap-2 text-lg font-extrabold text-ink"><Ban size={18} aria-hidden="true" />Laporan dibatalkan</h2>
+      {h?.note && <p className="mt-1.5 break-words text-sm text-ink">{h.note}</p>}
+      {h && <p className="mt-1.5 text-[13px] text-muted">{fmtDate(h.at)}</p>}
+    </section>
+  )
+  const reason = h?.reason && h.reason !== 'other' ? REASON_LABEL[h.reason] : 'Laporan perlu diperbaiki'
+  return (
+    <section aria-labelledby="stopped" className="rounded-card bg-danger-50 p-4 text-on-danger-50 sm:p-5">
+      <p className="flex items-center gap-2 text-sm font-bold"><XCircle size={18} aria-hidden="true" />{stoppedBy(h)}</p>
+      <h2 id="stopped" className="mt-2 text-xl font-extrabold leading-snug tracking-tight">{reason}</h2>
+      {h?.note && <p className="mt-1.5 whitespace-pre-line break-words text-[15px] leading-relaxed text-ink">{h.note}</p>}
+      {h && <p className="mt-2 text-[13px] text-ink">{[h.actor, fmtDate(h.at)].filter(Boolean).join(', ')}</p>}
+      {children}
+    </section>
+  )
+}
+
 // Tiap tahap: nama setelah selesai, lalu nama selama masih ditunggu.
 const STEPS = {
   ai_validation: [r => `Dikirim ${r.author || 'warga'}`],
@@ -92,31 +132,71 @@ const STEPS = {
   gov_approved: [r => `Disahkan ${r.signer?.name || 'Pemerintah'}`, 'Menunggu pengesahan Pemerintah'],
   scheduled: [() => 'Dijadwalkan', 'Menunggu jadwal perbaikan'],
 }
+// Ringkasan satu baris untuk HP, karena Perjalanan laporan baru terlihat setelah foto dan peta.
+export function StageNow({ report: r }) {
+  const next = PIPELINE[PIPELINE.indexOf(r.status) + 1]
+  return (
+    <section aria-label="Tahap sekarang" className="rounded-card bg-surface p-4 shadow-card">
+      <div className="mb-2.5 flex items-center justify-between gap-3"><p className="text-[15px] font-extrabold text-ink">{next ? STEPS[next][1] : STEPS[r.status][0](r)}</p><span className="shrink-0 text-[13px] font-semibold text-muted">Tahap {PIPELINE.indexOf(r.status) + 1} dari {PIPELINE.length}</span></div>
+      <StageBar status={r.status} />
+    </section>
+  )
+}
+
+function Step({ mark, line, label, labelClass, entry, at, children }) {
+  return (
+    <li className="relative flex gap-3 pb-5 last:pb-0">
+      {line && <span className={cx('absolute -bottom-0.5 left-[11px] top-6 w-0.5', line)} aria-hidden="true" />}
+      {mark}
+      <div className="min-w-0 space-y-0.5 pt-0.5 text-[13px]">
+        <p className={cx('text-sm', labelClass)}>{label}</p>
+        {at && <p className="text-muted">{fmtDateTime(at)}{entry?.actor && `, ${entry.actor}`}</p>}
+        {children}
+      </div>
+    </li>
+  )
+}
+const MARK = 'z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2'
+
 // Tahap laporan beserta catatannya. waiting mengganti nama tahap yang sedang ditunggu, misalnya "Menunggu pengesahan Anda".
 export function ReportJourney({ report: r, waiting }) {
-  const current = PIPELINE.indexOf(r.status)
+  const stopped = !PIPELINE.includes(r.status)
+  const end = stopped ? lastEntry(r, r.status) : null
+  // Laporan yang ditolak atau dibatalkan berhenti di tahap terakhir yang sempat dicapainya.
+  const current = stopped ? Math.max(PIPELINE.indexOf(end?.from), 0) : PIPELINE.indexOf(r.status)
+  const steps = stopped ? PIPELINE.slice(0, current + 1) : PIPELINE
+  const rejections = r.history.filter(h => h.status === 'rejected' && h !== end)
   return (
     <section aria-labelledby="journey" className="rounded-card bg-surface p-4 shadow-card sm:p-5">
-      <div className="mb-4 flex items-center justify-between gap-3"><h2 id="journey" className="text-lg font-extrabold text-ink">Perjalanan laporan</h2><span className="shrink-0 text-[13px] font-semibold text-muted">Tahap {current + 1} dari {PIPELINE.length}</span></div>
-      <ol>{PIPELINE.map((status, i) => {
-        const done = i <= current, next = i === current + 1
-        const [label, pending] = STEPS[status]
-        const h = done && [...r.history].reverse().find(x => x.status === status)
-        // Laporan yang diedit melewati validasi AI lagi, jadi tanggal kirimnya diambil dari laporannya.
-        const at = i === 0 ? r.date : h?.at
-        return (
-          <li key={status} className="relative flex gap-3 pb-5 last:pb-0">
-            {i < PIPELINE.length - 1 && <span className={cx('absolute -bottom-0.5 left-[11px] top-6 w-0.5', done ? 'bg-brand' : 'bg-line')} aria-hidden="true" />}
-            <span className={cx('z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2', done ? 'border-brand bg-brand text-white' : next ? 'border-brand bg-surface' : 'border-line bg-surface')} aria-hidden="true">{done ? <Check size={13} strokeWidth={3} /> : next && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}</span>
-            <div className="min-w-0 space-y-0.5 pt-0.5 text-[13px]">
-              <p className={cx('text-sm', done ? 'font-bold text-ink' : next ? 'font-extrabold text-ink' : 'font-medium text-muted')}>{done || !next ? label(r) : waiting || pending}</p>
-              {at && <p className="text-muted">{fmtDateTime(at)}{i > 0 && h.actor && `, ${h.actor}`}</p>}
-              {i > 0 && h?.note && <p className="break-words leading-relaxed text-ink">{h.note}</p>}
+      <div className="mb-4 flex items-center justify-between gap-3"><h2 id="journey" className="text-lg font-extrabold text-ink">Perjalanan laporan</h2><span className="shrink-0 text-[13px] font-semibold text-muted">{stopped ? 'Berhenti' : `Tahap ${current + 1} dari ${PIPELINE.length}`}</span></div>
+      <ol>
+        {steps.map((status, i) => {
+          const done = i <= current, next = i === current + 1
+          const [label, pending] = STEPS[status]
+          const h = done && i > 0 ? lastEntry(r, status) : null
+          return (
+            <Step key={status} line={(stopped || i < steps.length - 1) && (done ? 'bg-brand' : 'bg-line')} entry={h}
+              mark={<span className={cx(MARK, done ? 'border-brand bg-brand text-white' : next ? 'border-brand bg-surface' : 'border-line bg-surface')} aria-hidden="true">{done ? <Check size={13} strokeWidth={3} /> : next && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}</span>}
+              label={done || !next ? label(r) : waiting || pending} labelClass={done ? 'font-bold text-ink' : next ? 'font-extrabold text-ink' : 'font-medium text-muted'}
+              // Laporan yang diedit melewati validasi AI lagi, jadi tanggal kirimnya diambil dari laporannya.
+              at={i === 0 ? r.date : h?.at}>
+              {h?.note && <p className="break-words leading-relaxed text-ink">{h.note}</p>}
               {status === 'gov_approved' && done && r.signature && <><p className="text-muted">{r.signer?.title}</p><img src={r.signature} alt={`Tanda tangan ${r.signer?.name || 'pejabat'}`} className="!mt-2 h-16 rounded-ctl bg-white p-1.5 ring-1 ring-line" /></>}
-            </div>
-          </li>
-        )
-      })}</ol>
+            </Step>
+          )
+        })}
+        {stopped && <Step entry={end} at={end?.at} labelClass="font-extrabold text-ink"
+          mark={<span className={cx(MARK, 'text-white', r.status === 'rejected' ? 'border-danger bg-danger' : 'border-muted bg-muted')} aria-hidden="true"><X size={13} strokeWidth={3} /></span>}
+          label={r.status === 'cancelled' ? 'Dibatalkan' : stoppedBy(end)} />}
+      </ol>
+      {rejections.length > 0 && (
+        <details className="mt-4 border-t border-line pt-3 text-[13px]">
+          <summary className="min-h-9 cursor-pointer py-1.5 font-bold text-ink">Pernah ditolak {rejections.length} kali</summary>
+          <ul className="space-y-3 pt-2">{[...rejections].reverse().map((h, i) => (
+            <li key={i}><p className="font-semibold text-ink">{h.reason && h.reason !== 'other' ? `${stoppedBy(h)}: ${REASON_LABEL[h.reason].toLowerCase()}` : stoppedBy(h)}</p>{h.note && <p className="break-words leading-relaxed text-ink">{h.note}</p>}<p className="text-muted">{fmtDateTime(h.at)}{h.actor && `, ${h.actor}`}</p></li>
+          ))}</ul>
+        </details>
+      )}
     </section>
   )
 }

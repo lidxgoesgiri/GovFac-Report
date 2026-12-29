@@ -64,6 +64,8 @@ export function Modal({ open, title, onClose, children }) {
   if (!open) return null
   return <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}><div role="dialog" aria-modal="true" aria-label={title} className="anim-pop max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-sheet bg-surface p-5 shadow-pop sm:rounded-sheet sm:p-6" onClick={e => e.stopPropagation()}><div className="mb-4 flex items-center justify-between"><h3 className="text-base font-semibold text-ink">{title}</h3><button onClick={onClose} aria-label="Tutup" className="rounded-lg p-1.5 text-muted hover:bg-canvas"><X size={18} /></button></div>{children}</div></div>
 }
+// Bilah tindakan yang menempel di bawah layar HP dan menutup tab navigasi; toast pindah ke atas selama bilah ini ada.
+export const BottomBar = ({ tone = 'bg-surface', className, children, ...p }) => <div data-decision-bar {...p} className={cx('fixed inset-x-0 bottom-0 z-40 !m-0 rounded-t-sheet px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 shadow-[0_-8px_24px_rgb(18_26_22/.06)] lg:hidden print:hidden', tone, className)}>{children}</div>
 // Label tahap netral: tahap dibedakan lewat ikon dan namanya, bukan warna, supaya halaman tidak penuh kombinasi warna.
 // Ikonnya sama dengan halaman depan dan login, kecuali Validasi AI (ikon Loader terlihat seperti sedang memuat).
 export const StatusBadge = ({ status }) => {

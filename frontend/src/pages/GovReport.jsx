@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowRight, BadgeCheck, CalendarCheck, CalendarPlus, CircleCheck, FileDown } from 'lucide-react'
+import { ArrowRight, BadgeCheck, CalendarPlus, CircleCheck, FileDown } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, Async, Button, Field, Modal, SignaturePad, cx, fmtDate, useWide } from '../components/ui'
-import { ReportContent, ReportHeading, ReportJourney, ScheduleChanges } from '../components/ReportParts'
+import { useAsync, Async, BottomBar, Button, Field, Modal, SignaturePad, cx, useWide } from '../components/ui'
+import { PANEL_HEAD, ReportContent, ReportHeading, ReportJourney, ScheduleInfo } from '../components/ReportParts'
 import ScheduleForm from '../components/ScheduleForm'
 import { downloadReportPdf, getGovQueue, getReport, govApprove } from '../services'
-
-const HEAD = 'text-xl font-extrabold leading-snug tracking-tight text-ink'
-const BAR = 'fixed inset-x-0 bottom-0 z-40 rounded-t-sheet px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 shadow-[0_-8px_24px_rgb(18_26_22/.06)] print:hidden'
 
 // Nama dan jabatan diambil dari akun; isiannya baru dibuka bila perlu diubah atau jabatannya belum ada di akun.
 function SignForm({ report, onSigned, onStale }) {
@@ -85,19 +82,6 @@ function NextReport({ id }) {
   return <Button className="min-h-12 w-full text-[15px]" loading={busy} onClick={go}>Laporan berikutnya<ArrowRight size={17} /></Button>
 }
 
-function ScheduleInfo({ schedule: s, children }) {
-  return (
-    <section aria-labelledby="schedule-dates" className="rounded-card bg-brand-50 p-4 text-on-brand-50 sm:p-5">
-      <p className="flex items-center gap-2 text-sm font-bold"><CalendarCheck size={18} aria-hidden="true" />Perbaikan sudah dijadwalkan</p>
-      <h2 id="schedule-dates" className="mt-2 text-[22px] font-extrabold leading-snug tracking-tight sm:text-2xl">{fmtDate(s.date)}{s.endDate && ` sampai ${fmtDate(s.endDate)}`}</h2>
-      {s.executor && <p className="mt-1.5 text-sm">Dikerjakan {s.executor}.</p>}
-      {s.note && <p className="mt-1.5 whitespace-pre-line text-sm">{s.note}</p>}
-      {s.changes?.length > 0 && <div className="mt-4 rounded-2xl bg-surface px-4 pb-4 [&>div]:mt-0 [&>div]:border-0"><ScheduleChanges changes={s.changes} /></div>}
-      {children}
-    </section>
-  )
-}
-
 // Pemerintah: sahkan dengan tanda tangan, lalu tetapkan jadwal di tempat yang sama.
 function Detail({ id }) {
   const { toast } = useApp()
@@ -138,24 +122,24 @@ function Detail({ id }) {
               {wide && info}
               {wide && canSign && (
                 <section aria-labelledby="sign" className="rounded-card bg-surface p-5 shadow-card print:hidden">
-                  <h2 id="sign" className={HEAD}>{title}</h2>
+                  <h2 id="sign" className={PANEL_HEAD}>{title}</h2>
                   <p className="mb-4 mt-1.5 text-sm leading-relaxed text-muted">Setelah Anda tanda tangani, laporan resmi masuk rencana perbaikan.</p>
                   {form}
                 </section>
               )}
-              {wide && canSchedule && <section aria-labelledby="schedule" className="space-y-2.5 rounded-card bg-brand-50 p-5 print:hidden">{signedLine}<h2 id="schedule" className={HEAD}>{title}</h2>{form}</section>}
+              {wide && canSchedule && <section aria-labelledby="schedule" className="space-y-2.5 rounded-card bg-brand-50 p-5 print:hidden">{signedLine}<h2 id="schedule" className={PANEL_HEAD}>{title}</h2>{form}</section>}
               {wide && r.status === 'gov_approved' && just === 'later' && <section role="status" className="space-y-3 rounded-card bg-brand-50 p-5 text-on-brand-50">{signedLine}<p className="text-sm leading-relaxed">Jadwalnya bisa diisi nanti. Laporan ini menunggu di Dashboard, bagian Perlu dijadwalkan.</p><NextReport id={id} /></section>}
               <ReportJourney report={r} waiting={canSign ? 'Menunggu pengesahan Anda' : undefined} />
             </div>
           </div>
           {pdfButton('w-full lg:hidden')}
 
-          {!wide && form && <div data-decision-bar className={cx(BAR, 'bg-surface')}><Button className="min-h-12 w-full text-[15px]" onClick={() => setSheet(true)}>{canSign ? <><BadgeCheck size={17} />Sahkan laporan</> : <><CalendarPlus size={17} />Tetapkan jadwal</>}</Button></div>}
+          {!wide && form && <BottomBar><Button className="min-h-12 w-full text-[15px]" onClick={() => setSheet(true)}>{canSign ? <><BadgeCheck size={17} />Sahkan laporan</> : <><CalendarPlus size={17} />Tetapkan jadwal</>}</Button></BottomBar>}
           {!wide && !form && just && (
-            <div data-decision-bar role="status" className={cx(BAR, 'space-y-3 bg-brand-50 text-on-brand-50')}>
+            <BottomBar role="status" tone="bg-brand-50 text-on-brand-50" className="space-y-3">
               <div><p className="text-[17px] font-extrabold">{just === 'scheduled' ? 'Jadwal tersimpan' : 'Laporan disahkan'}</p><p className="mt-0.5 text-sm">{just === 'scheduled' ? 'Pelapor menerima notifikasi.' : 'Jadwalnya bisa diisi nanti dari Dashboard.'}</p></div>
               <NextReport id={id} />
-            </div>
+            </BottomBar>
           )}
           <Modal open={!wide && sheet && !!form} title={title} onClose={() => setSheet(false)}>{canSchedule && just === 'signed' && <div className="-mt-2 mb-3">{signedLine}</div>}{form}</Modal>
         </div>

@@ -112,7 +112,7 @@ export default function Layout() {
           <div className="mx-3 mb-1 rounded-card bg-panel p-4">
             <p className="text-[15px] font-bold leading-snug text-white">Melihat fasilitas rusak?</p>
             <p className="mt-1.5 text-[13px] leading-relaxed text-panel-muted">Foto, pilih jenisnya, lalu kirim.</p>
-            <Link to={FAB} className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-full bg-sun text-sm font-extrabold text-ink transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"><Plus size={17} strokeWidth={2.6} aria-hidden="true" />Lapor sekarang</Link>
+            <Link to={FAB} className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-full bg-sun text-sm font-extrabold text-[#14201A] transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"><Plus size={17} strokeWidth={2.6} aria-hidden="true" />Lapor sekarang</Link>
           </div>
         )}
         <div className="m-3 rounded-card bg-subtle p-3">
@@ -142,7 +142,7 @@ export default function Layout() {
         <main className="mx-auto w-full max-w-[1200px] p-4 pb-28 sm:p-6 sm:pb-28 lg:px-2 lg:pb-8 lg:pt-7"><Outlet context={{ refreshPending }} /></main>
       </div>
 
-      <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 rounded-t-sheet bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(18_26_22/.06)] lg:hidden print:hidden">
+      <nav data-tabs aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 rounded-t-sheet bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(18_26_22/.06)] lg:hidden print:hidden">
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(([to, , Icon]) => {
             const on = to === activeTab
