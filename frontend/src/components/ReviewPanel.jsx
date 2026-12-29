@@ -11,7 +11,16 @@ const AI_TITLE = { pass: 'Lolos pemeriksaan AI', flag: 'AI meminta Anda memeriks
 // Bilah keputusan: menempel di bawah layar HP (menutup tab navigasi), dan di dasar kartu pada desktop.
 const BAR = 'fixed inset-x-0 bottom-0 z-40 rounded-t-sheet px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 shadow-[0_-8px_24px_rgb(18_26_22/.06)] lg:sticky lg:z-10 lg:rounded-none lg:px-6 lg:py-4 lg:shadow-none'
 
-function RejectForm({ busy, onSubmit, onCancel }) {
+export function AiResult({ result, className }) {
+  return (
+    <section aria-labelledby="review-ai" className={cx('self-start rounded-2xl p-4', className)}>
+      <h3 id="review-ai" className="flex items-center gap-2 text-sm font-bold text-ink"><Sparkles size={16} className="shrink-0" aria-hidden="true" />{AI_TITLE[result.verdict] || 'Hasil pemeriksaan AI'}</h3>
+      {result.reasons.length > 0 && <ul className="mt-2.5 list-disc space-y-2 pl-5 text-sm leading-relaxed text-on-quiet">{result.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+    </section>
+  )
+}
+
+export function RejectForm({ busy, onSubmit, onCancel }) {
   const [reason, setReason] = useState('')
   const [note, setNote] = useState('')
   const [errors, setErrors] = useState({})
@@ -92,12 +101,7 @@ export default function ReviewPanel({ id, position, onBack, onDecided, onNext })
                 </p>
                 <Link to={`/admin/reports/${r.id}`} className="inline-flex min-h-11 items-center text-sm font-bold text-brand hover:underline">Buka detail dan peta</Link>
               </div>
-              {r.aiValidation && (
-                <section aria-labelledby="review-ai" className="self-start rounded-2xl bg-subtle p-4">
-                  <h3 id="review-ai" className="flex items-center gap-2 text-sm font-bold text-ink"><Sparkles size={16} className="shrink-0" aria-hidden="true" />{AI_TITLE[r.aiValidation.verdict] || 'Hasil pemeriksaan AI'}</h3>
-                  {r.aiValidation.reasons.length > 0 && <ul className="mt-2.5 list-disc space-y-2 pl-5 text-sm leading-relaxed text-on-quiet">{r.aiValidation.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-                </section>
-              )}
+              {r.aiValidation && <AiResult result={r.aiValidation} className="bg-subtle" />}
             </div>
           </div>
 
