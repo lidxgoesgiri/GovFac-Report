@@ -1,20 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
-import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, CircleCheck, CircleX, ImageOff, Landmark, MailCheck, Send, ShieldCheck, UserPlus } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, CircleCheck, CircleX, Landmark, MailCheck, Send, ShieldCheck, UserPlus } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, useDebounced, useWide, Async, Button, Card, DateRange, Empty, Field, PageHeader, Pager, SearchField, Segmented, Urgency, chipCls, cx, fmtDate, isLate, validRange, waitText } from '../components/ui'
+import { useAsync, useDebounced, useWide, Async, Button, Card, DateRange, Empty, Field, PageHeader, Pager, SearchField, Segmented, Thumb, Urgency, chipCls, cx, fmtDate, isLate, validRange, waitText } from '../components/ui'
 import ReviewPanel from '../components/ReviewPanel'
 import { createStaffAccount, forwardReport, getAdminHistory, getAdminQueue, getAdminStats, getCallActionItems } from '../services'
 import { REASON_LABEL, ROLE_LABEL, STATUS_LABEL } from '../constants'
 
 const reviewLink = id => `/admin/reports?laporan=${id}`
-
-function Thumb({ report: r, className }) {
-  const cls = cx('shrink-0 rounded-ctl', className)
-  return r.photos[0]
-    ? <img src={r.photos[0].url} alt="" loading="lazy" className={cx(cls, 'object-cover')} />
-    : <span className={cx(cls, 'flex items-center justify-center bg-subtle text-muted')}><ImageOff size={18} aria-hidden="true" /></span>
-}
 
 // Backend membaca from dan to sebagai hari UTC, jadi awal rentangnya juga dihitung dalam UTC.
 const lastDays = n => new Date(Date.now() - (n - 1) * 864e5).toISOString().slice(0, 10)

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
-import { ArrowLeft, FileDown, Pencil, Send, XCircle, BadgeCheck, ImageOff, MapPin, CalendarDays, User, ShieldCheck, AlertTriangle, Sparkles, Loader2, CheckCircle2, Radio } from 'lucide-react'
+import { ArrowLeft, FileDown, Pencil, Send, XCircle, ImageOff, MapPin, CalendarDays, User, ShieldCheck, AlertTriangle, Sparkles, Loader2, CheckCircle2, Radio } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useAsync, Async, Button, Card, Field, Modal, SignaturePad, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime, useWide } from '../components/ui'
+import { useAsync, Async, Button, Card, Field, Modal, StatusBadge, StatusPipeline, cx, fmtDate, fmtDateTime, useWide } from '../components/ui'
 import { LocationPreviewMap } from '../components/LocationMap'
-import { approveReport, cancelMyReport, downloadReportPdf, forwardReport, getReport, govApprove, rejectReport } from '../services'
+import { ScheduleChanges } from '../components/ReportParts'
+import { approveReport, cancelMyReport, downloadReportPdf, forwardReport, getReport, rejectReport } from '../services'
 import { subscribeReportAi } from '../services/realtime'
 import { CANCELLABLE, CRITICALITY_LABEL, EDITABLE, PIPELINE, REASON_LABEL, STATUS_LABEL } from '../constants'
 
@@ -173,26 +174,9 @@ function AiLivePanel({ report, stream, wsState, canEdit }) {
   )
 }
 
-// Satu halaman detail untuk semua role. Aksi ditampilkan sesuai role & status, dan tiap aksi memanggil
-// endpoint-nya sendiri: setujui/tolak/teruskan (Admin) dan pengesahan bertanda tangan (Pemerintah).
+// Halaman detail untuk warga dan Admin (Pemerintah punya GovReport.jsx). Aksi ditampilkan sesuai role & status:
+// Admin menyetujui, menolak, atau meneruskan.
 // Pelapor bisa mengedit laporan yang ditolak (PBI-8) dan membatalkan sebelum pemerintah menyetujui (PBI-9).
-/** Riwayat perubahan jadwal (PBI-22), urut waktu dari yang paling awal. */
-export function ScheduleChanges({ changes }) {
-  if (!changes?.length) return null
-  return (
-    <div className="mt-4 border-t border-line pt-3">
-      <p className="mb-2 text-[13px] font-semibold text-ink">Riwayat perubahan jadwal</p>
-      <ol className="space-y-3">{[...changes].sort((a, b) => (a.at || '').localeCompare(b.at || '')).map((c, i) => (
-        <li key={i} className="text-sm">
-          <p className="text-ink"><span className="text-muted line-through">{fmtDate(c.oldDate)} s.d. {fmtDate(c.oldEndDate)}</span> menjadi <b className="font-semibold">{fmtDate(c.newDate)} s.d. {fmtDate(c.newEndDate)}</b></p>
-          <p className="text-muted">Alasan: {c.reason}</p>
-          <p className="text-xs text-muted">{fmtDateTime(c.at)}{c.actor && `, oleh ${c.actor}`}</p>
-        </li>
-      ))}</ol>
-    </div>
-  )
-}
-
 export default function ReportDetail() {
   const { id } = useParams()
   const { user, toast } = useApp()
@@ -208,7 +192,6 @@ export default function ReportDetail() {
   const [photo, setPhoto] = useState(0)
   const [cancelReason, setCancelReason] = useState('')
   const [decision, setDecision] = useState({ reason: '', note: '', errors: {} })
-  const [sign, setSign] = useState({ name: user.name, title: '', sig: null, errors: {} })
   const [aiStream, setAiStream] = useState(null)
   const [wsState, setWsState] = useState('connecting')
   const notifiedRef = useRef(null)
@@ -312,17 +295,6 @@ export default function ReportDetail() {
     setDecision(d => ({ ...d, errors }))
     if (!Object.keys(errors).length) act(() => rejectReport(id, decision.reason, decision.note.trim()), 'Laporan ditolak.')
   }
-  const approveSigned = () => {
-    const errors = {}
-    if (!sign.name.trim()) errors.name = 'Nama pejabat wajib diisi.'
-    if (!sign.title.trim()) errors.title = 'Jabatan wajib diisi.'
-    if (!sign.sig) errors.sig = 'Bubuhkan tanda tangan terlebih dahulu.'
-    setSign(v => ({ ...v, errors }))
-    if (!Object.keys(errors).length) {
-      act(() => govApprove(id, { signature: sign.sig, name: sign.name.trim(), title: sign.title.trim() }), 'Laporan disahkan.')
-    }
-  }
-
   return (
     <>
       <button onClick={() => nav(-1)} className="mb-4 hidden items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-brand lg:inline-flex print:hidden"><ArrowLeft className="h-4 w-4" />Kembali</button>
@@ -332,7 +304,6 @@ export default function ReportDetail() {
         const canCancel = role === 'user' && own && CANCELLABLE.includes(r.status)
         const canDecide = role === 'admin' && r.status === 'admin_review'
         const canForward = role === 'admin' && r.status === 'approved'
-        const canSign = role === 'government' && r.status === 'forwarded'
         const shown = r.photos[Math.min(photo, r.photos.length - 1)]
         const pdfLabel = role === 'admin' ? 'Export PDF' : 'Lihat PDF resmi'
         const showLiveAi = (role === 'admin' || own) && (r.status === 'ai_validation' || aiStream !== null)
@@ -362,19 +333,6 @@ export default function ReportDetail() {
                   <Button variant="danger-outline" disabled={busy} onClick={reject}><XCircle size={16} />Tolak</Button>
                   <Button loading={busy} onClick={() => act(() => approveReport(id, decision.note.trim()), 'Laporan disetujui.')}><ShieldCheck size={16} />Setujui</Button>
                 </div>
-              </div>
-            </Card>
-          )}
-          {canSign && (
-            <Card title="Tanda tangan digital pejabat" className="print:hidden">
-              <div className="space-y-3">
-                <Field label="Nama pejabat" autoComplete="name" maxLength={100} value={sign.name} error={sign.errors.name} onChange={e => setSign(v => ({ ...v, name: e.target.value }))} />
-                <Field label="Jabatan" placeholder="Contoh: Kepala Bidang Jalan dan Jembatan" maxLength={100} value={sign.title} error={sign.errors.title} onChange={e => setSign(v => ({ ...v, title: e.target.value }))} />
-                <div>
-                  <SignaturePad onChange={sig => setSign(v => ({ ...v, sig }))} />
-                  {sign.errors.sig && <p className="mt-1.5 text-xs font-medium text-danger">{sign.errors.sig}</p>}
-                </div>
-                <Button className="w-full" loading={busy} onClick={approveSigned}><BadgeCheck size={16} />Setujui dan sahkan</Button>
               </div>
             </Card>
           )}
@@ -428,7 +386,6 @@ export default function ReportDetail() {
                 {showLiveAi && <AiLivePanel report={r} stream={aiStream} wsState={wsState} canEdit={canEdit} />}
                 {!wide && actions}
                 {r.schedule && <Card title="Jadwal perbaikan"><p className="text-sm font-semibold text-brand">{fmtDate(r.schedule.date)}{r.schedule.endDate && ` s.d. ${fmtDate(r.schedule.endDate)}`}</p>{r.schedule.executor && <p className="mt-1 text-sm text-ink">Pelaksana: {r.schedule.executor}</p>}{r.schedule.note && <p className="mt-1 text-sm text-muted">{r.schedule.note}</p>}<ScheduleChanges changes={r.schedule.changes} /></Card>}
-                {r.signature && <Card title="Tanda tangan digital Pemerintah"><img src={r.signature} alt="Tanda tangan" className="h-20" />{r.signer && <p className="mt-2 text-sm text-muted"><b className="font-semibold text-ink">{r.signer.name}</b>, {r.signer.title}</p>}</Card>}
                 <Card title="Catatan proses">
                   {!r.history.length ? <p className="text-sm text-muted">Belum ada catatan.</p> : (
                     <ol className="space-y-4">{[...r.history].reverse().map((h, i) => (
@@ -444,8 +401,8 @@ export default function ReportDetail() {
                   )}
                 </Card>
               </div>
-              {/* Tidak sticky bila ada formulir keputusan/tanda tangan: kolom bisa lebih tinggi dari layar dan tombolnya tak terjangkau. */}
-              <aside className={`space-y-4 lg:space-y-5 lg:self-start ${canDecide || canSign ? '' : 'lg:sticky lg:top-24'}`}>
+              {/* Tidak sticky bila ada formulir keputusan: kolom bisa lebih tinggi dari layar dan tombolnya tak terjangkau. */}
+              <aside className={`space-y-4 lg:space-y-5 lg:self-start ${canDecide ? '' : 'lg:sticky lg:top-24'}`}>
                 <Card title="Linimasa status">
                   <div className="mb-4 hidden lg:block"><StatusBadge status={r.status} /></div>
                   {PIPELINE.includes(r.status) ? <StatusPipeline report={r} /> : <p className="text-sm text-muted">Laporan berstatus {STATUS_LABEL[r.status] || r.status} dan tidak melanjutkan alur penanganan.</p>}
@@ -453,7 +410,7 @@ export default function ReportDetail() {
                 {wide && actions}
               </aside>
             </div>
-            <Button className="w-full lg:hidden print:hidden" variant={canDecide || canSign || canForward ? 'outline' : 'primary'} loading={pdfBusy} onClick={() => pdf(r)}><FileDown size={16} />{pdfLabel}</Button>
+            <Button className="w-full lg:hidden print:hidden" variant={canDecide || canForward ? 'outline' : 'primary'} loading={pdfBusy} onClick={() => pdf(r)}><FileDown size={16} />{pdfLabel}</Button>
 
             <Modal open={modal === 'cancel'} title="Batalkan laporan?" onClose={() => setModal(null)}>
               <p className="mb-3 text-sm text-muted">Laporan akan ditandai Dibatalkan dan tidak diproses lebih lanjut. Pembatalan tidak bisa diurungkan.</p>

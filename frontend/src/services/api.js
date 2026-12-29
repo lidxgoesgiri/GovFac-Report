@@ -165,7 +165,7 @@ export const getGovQueue = ({ q, page = 1, perPage = 20 } = {}) =>
 export const getGovOverview = async () => {
   const [queue, approved, scheduled, upcoming] = await Promise.all([
     getGovQueue({ perPage: 5 }),
-    getGovReports({ status: 'gov_approved', perPage: 1 }),
+    getGovReports({ status: 'gov_approved', perPage: 5 }),
     getGovReports({ status: 'scheduled', perPage: 1 }),
     // Pekerjaan yang belum lewat target selesainya, mulai dari yang paling awal.
     http.get('/gov/schedules', { params: { per_page: 5 } }).then(r => r.data.data.map(toGovItem)),
@@ -173,6 +173,7 @@ export const getGovOverview = async () => {
   return {
     by: { forwarded: queue.meta.total, gov_approved: approved.meta.total, scheduled: scheduled.meta.total },
     queue: queue.items,
+    approved: approved.items,
     upcoming,
   }
 }
