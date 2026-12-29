@@ -46,6 +46,8 @@ html:has([data-decision-bar]) [data-tabs] { display: none; }
 .dark .text-danger, .dark .hover\:text-danger:hover { color: #FF9C9C; }
 .dark ::selection { background: #2A5E41; }
 @layer base {
+  /* Ketukan cepat pada tombol tidak memperbesar halaman; geser dan cubit tetap bisa. */
+  html { touch-action: manipulation; }
   body { @apply bg-canvas text-ink antialiased; }
   button { cursor: pointer; }
   ::selection { background: #CDE8D6; }

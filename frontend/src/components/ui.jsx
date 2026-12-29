@@ -108,7 +108,7 @@ export function Segmented({ options, value, onChange, label, className }) {
   return (
     <div role="group" aria-label={label} className={cx('flex rounded-full bg-quiet p-1', className)}>
       {options.map(([v, text]) => (
-        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} className={cx('min-h-10 flex-1 whitespace-nowrap rounded-full px-4 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', v === value ? 'bg-surface text-ink shadow-card' : 'text-on-quiet hover:text-ink')}>{text}</button>
+        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} className={cx('min-h-10 flex-1 whitespace-nowrap rounded-full px-2.5 text-sm sm:px-4 font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', v === value ? 'bg-surface text-ink shadow-card' : 'text-on-quiet hover:text-ink')}>{text}</button>
       ))}
     </div>
   )
